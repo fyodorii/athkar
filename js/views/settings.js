@@ -466,7 +466,20 @@ export function renderFonts(view) {
       <div class="fx-tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${fontTab === k}" class="${fontTab === k ? 'on' : ''}" data-pane="${k}">${l}</button>`).join('')}</div>
       <div class="fx-sample" data-sample>${sample(fontTab)}</div>
       ${panes[fontTab]()}`;
+    fitSamples();
   };
+  // Each font's sample on one line, smaller where a wide font would be cut at the card's edges
+  // (again once the fonts have loaded, since their widths change then).
+  const fitSamples = () => {
+    for (const b of view.querySelectorAll('.f-grid b')) {
+      b.style.fontSize = '';
+      let size = parseFloat(getComputedStyle(b).fontSize);
+      while (b.scrollWidth > b.clientWidth + 1 && size > 12) b.style.fontSize = `${(size -= 1)}px`;
+    }
+  };
+  const onFonts = () => view.isConnected && fitSamples();
+  document.fonts?.addEventListener?.('loadingdone', onFonts);
+  document.fonts?.ready?.then(onFonts);
   draw();
   // A redraw that keeps the page where it was (and a row of weights where it was scrolled).
   const redraw = (weightKey) => {
@@ -515,7 +528,12 @@ export function renderFonts(view) {
   view.oninput = (e) => {
     if (e.target.matches('[data-size-range]')) setSize(e.target.dataset.sizeRange, Number(e.target.value));
   };
-  return { destroy: () => (view.onclick = view.oninput = null) };
+  return {
+    destroy: () => {
+      view.onclick = view.oninput = null;
+      document.fonts?.removeEventListener?.('loadingdone', onFonts);
+    },
+  };
 }
 
 // ---- Reminders and the iqama ----
