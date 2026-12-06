@@ -66,16 +66,35 @@ export const TOOLS = [
   ['#/ahzab', 'تحزيب الصحابة', 'القرآن في سبعة أحزاب، حزب كل يوم: «فمي بشوق»', 'f-book_star', 'indigo'],
 ];
 
+// The tools in five kinds; within each the user's order holds, and hidden ones are left out.
+export const TOOL_GROUPS = [
+  ['صلاتي', 'm-dhuhr', ['#/prayers', '#/ends', '#/nahy', '#/rawatib', '#/sahw']],
+  ['القرآن', 'f-book_open', ['#/khatma', '#/ahzab']],
+  ['حاسبات', 'f-calendar_data_bar', ['#/vat', '#/tip', '#/datecalc', '#/timecalc', '#/timeconv', '#/debts']],
+  ['الوقت والإنجاز', 'f-clock_alarm', ['#/stopwatch', '#/pomodoro', '#/clock', '#/focus']],
+  ['العافية', 'f-heart', ['#/breathe', '#/qailulah', '#/walk']],
+];
+
 export function renderTools(view) {
+  const list = ordered('tools', TOOLS);
+  const groups = TOOL_GROUPS.map(([title, ic, hrefs]) => [title, ic, list.filter((t) => hrefs.includes(t[0]))]).filter((g) => g[2].length);
+  const rest = list.filter((t) => !TOOL_GROUPS.some((g) => g[2].includes(t[0])));
+  if (rest.length) groups.push(['أخرى', 'f-toolbox', rest]);
   view.innerHTML = `
-    ${pageHeader('الأدوات', { back: '#/home' })}
-    <section class="cat-grid">
-      ${ordered('tools', TOOLS).map(
-        ([href, title, sub, ic, tone]) => `<a class="cat tone-${tone}" href="${href}">
-          <div class="cat-icon">${icon(ic, 26)}</div>
-          <div class="cat-text"><b>${title}</b><span>${sub}</span></div>${icon('chevron', 18, 'muted')}</a>`
-      ).join('')}
-    </section>`;
+    ${pageHeader('الأدوات', { back: '#/home', actions: `<a class="icon-btn ghost" href="#/settings/order" aria-label="ترتيب الأدوات">${icon('grid', 21)}</a>` })}
+    ${groups
+      .map(
+        ([title, ic, items]) => `<h3 class="section-title small tl-title">${icon(ic, 18)} ${title}<small>${num(items.length)}</small></h3>
+      <section class="tl-grid">
+        ${items
+          .map(
+            ([href, name, sub, tic, tone]) => `<a class="tl tone-${tone}" href="${href}">
+              <span class="tl-ic">${icon(tic, 26)}</span><b>${name}</b><small>${sub}</small></a>`
+          )
+          .join('')}
+      </section>`
+      )
+      .join('') || '<p class="hint center">كل الأدوات مخفية. أظهرها من «ترتيب الرئيسية والأدوات».</p>'}`;
 }
 
 // ---- Sujud al-sahw ----

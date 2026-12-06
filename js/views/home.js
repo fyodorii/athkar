@@ -6,7 +6,7 @@ import { wirdDone } from './adhkar.js';
 import { dailyFor } from '../daily-data.js';
 import { clock, clockText, countdown, GREG_MONTHS, HIJRI_MONTHS, hijri, hijriText, minutesText, num, weekday } from '../dates.js';
 import { icon, PRAYER_ICONS } from '../icons.js';
-import { addDays, dayKey, dayTimes, DUHA_END, DUHA_START, METHODS } from '../prayer.js';
+import { addDays, dayKey, dayTimes, DUHA_END, DUHA_START } from '../prayer.js';
 import { weekStrip } from './calendar.js';
 import { firstKhatma, state } from '../store.js';
 import { hoursAt, today } from '../today.js';
@@ -249,7 +249,7 @@ function prayersCard(info) {
       ${icon(PRAYER_ICONS[key], 20)}<b>${t.name}</b><strong>${c.time}<small>${c.period}</small></strong>${sub ? `<span>${sub}</span>` : ''}</li>`;
   }).join('');
   return `<section class="card hx-times" data-prayers>
-    <div class="hx-head"><h2><a href="#/prayers">مواقيت الصلاة ${icon('back', 16)}</a></h2><a class="link" href="#/settings/method">${esc(METHODS[s.method]?.name.split(' — ')[0] || '')}</a></div>
+    <div class="hx-head"><h2><a href="#/prayers">مواقيت الصلاة ${icon('back', 16)}</a></h2><a class="link" href="#/settings/method">أم القرى</a></div>
     <div class="pday">
       <button class="icon-btn ghost sm flip" data-pday="-1" aria-label="اليوم السابق">${icon('chevron', 20)}</button>
       <button class="pday-label ${dayOffset ? 'other' : ''}" data-pday="0"><b>${label}</b><small>${weekday(d)}، ${num(d.d)} ${GREG_MONTHS[d.m - 1]} • ${hijriText(d, s.hijriAdjust)}</small></button>

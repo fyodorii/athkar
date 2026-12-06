@@ -10,13 +10,13 @@ const SYS = "-apple-system, 'SF Arabic', 'Geeza Pro', system-ui, sans-serif";
 // The app colours, chosen in the settings: [id, name, the light theme's main colour].
 // Their full palettes (light and dark) are in css/app.css under [data-accent].
 export const ACCENTS = [
-  ['sage', 'زيتي', '#2f6b5c'],
-  ['blue', 'أزرق', '#2c6fcc'],
-  ['green', 'أخضر', '#1f8a6e'],
-  ['teal', 'فيروزي', '#12819a'],
-  ['violet', 'بنفسجي', '#6b4fc8'],
-  ['rose', 'عنابي', '#b8455e'],
-  ['gold', 'ذهبي', '#a87420'],
+  ['sage', 'زمردي', '#2f6b5c'],
+  ['green', 'أخضر', '#1a7a60'],
+  ['teal', 'فيروزي', '#0e7187'],
+  ['blue', 'أزرق', '#2563b8'],
+  ['violet', 'بنفسجي', '#6347c0'],
+  ['rose', 'عنابي', '#a83c55'],
+  ['gold', 'ذهبي', '#8c6118'],
   ['graphite', 'رمادي', '#3d4a5c'],
 ];
 
@@ -71,6 +71,16 @@ export const QURAN_COLORS = {
   gold: ['ذهبي', '#8a6420', '#e6c27a'],
   burgundy: ['عنابي', '#8a2a3e', '#f0a3b4'],
   brown: ['بني', '#6b4423', '#d9b48f'],
+};
+// Colours for the adhkar's text: [name, light, dark]; the first follows the app's own ink.
+export const TEXT_COLORS = {
+  auto: ['تلقائي', '', ''],
+  black: ['أسود', '#16191b', '#f4f5f4'],
+  green: ['أخضر', '#1f5c4b', '#9fd8c3'],
+  navy: ['كحلي', '#1f3466', '#b4c7f0'],
+  brown: ['بني', '#5a3a1e', '#e2c4a2'],
+  burgundy: ['عنابي', '#7a2638', '#f2b3c1'],
+  gray: ['رمادي', '#3b4246', '#c9cfd1'],
 };
 // Weights for the verses.
 export const QURAN_WEIGHTS = [
@@ -261,4 +271,42 @@ export function ring(fraction, size = 56, stroke = 5) {
     <circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}" class="ring-fg"
       stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - f)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>
   </svg>`;
+}
+
+// Pinch to resize text: two fingers apart grow it, together shrink it. `get` gives the current
+// scale and `set` takes a new one (already bounded by the caller); `done` runs when the fingers lift.
+export function pinchZoom(el, get, set, done = () => {}) {
+  let start = 0;
+  let base = 1;
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const onStart = (e) => {
+    if (e.touches.length !== 2) return;
+    start = dist(e.touches);
+    base = get();
+  };
+  const onMove = (e) => {
+    if (!start || e.touches.length !== 2) return;
+    e.preventDefault();
+    set(base * (dist(e.touches) / start));
+  };
+  const onEnd = (e) => {
+    if (start && e.touches.length < 2) {
+      start = 0;
+      done();
+    }
+  };
+  // Safari's own page zoom would take the gesture otherwise.
+  const noZoom = (e) => e.preventDefault();
+  el.addEventListener('touchstart', onStart, { passive: true });
+  el.addEventListener('touchmove', onMove, { passive: false });
+  el.addEventListener('touchend', onEnd);
+  el.addEventListener('touchcancel', onEnd);
+  el.addEventListener('gesturestart', noZoom);
+  return () => {
+    el.removeEventListener('touchstart', onStart);
+    el.removeEventListener('touchmove', onMove);
+    el.removeEventListener('touchend', onEnd);
+    el.removeEventListener('touchcancel', onEnd);
+    el.removeEventListener('gesturestart', noZoom);
+  };
 }

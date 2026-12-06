@@ -6,15 +6,12 @@
 // which mostly comes later and is not computed), then need to sunset; Isha's to the middle of the
 // night, then need to Fajr.
 
-import { state } from './store.js';
-
 // The five windows of a day; `next` is the next day's times (Isha's time of need runs to its Fajr).
 // Each has start and end (the end of its chosen time), and either `one` (a single time, no time of
 // need) or `last` (the end of its time of need). Isha also has `third`, the end of its chosen time in
 // the Hanbali school.
 export function windows(t, next) {
-  const hanafi = state.settings.asr === 2; // Asr begins at twice the shadow: its chosen end is not that
-  const yellow = !hanafi && t.yellow.at > t.asr.at && t.yellow.at < t.maghrib.at ? t.yellow : null;
+  const yellow = t.yellow.at > t.asr.at && t.yellow.at < t.maghrib.at ? t.yellow : null;
   const shafaq = t.shafaq.at > t.maghrib.at ? t.shafaq : t.isha;
   const dawn = next && next.fajr.at > t.midnight.at ? next.fajr : null;
   const third = t.firstThird && t.firstThird.at > t.isha.at && t.firstThird.at < t.midnight.at ? t.firstThird : null;

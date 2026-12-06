@@ -1,7 +1,7 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v118'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v119'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 const CACHE = `adhkar-${VERSION}`;
 // Files the app opens without (it loads them on their own and copes when they are missing).
 const OPTIONAL = ['js/away.js'];
@@ -157,12 +157,7 @@ const FILES = [
   'icons/apple-touch-icon.png',
   'icons/alt/emerald.png',
   'icons/alt/night.png',
-  'icons/alt/violet.png',
-  'icons/alt/sky.png',
   'icons/alt/parchment.png',
-  'icons/alt/black.png',
-  'icons/alt/burgundy.png',
-  'icons/alt/gold.png',
 ];
 
 // A release is saved whole or not at all: each file is asked for with the release in its address,

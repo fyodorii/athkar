@@ -9,7 +9,7 @@ const MAKKAH = CITIES[0];
 
 export const DEFAULTS = {
   settings: {
-    accent: 'blue', // the app colour (ACCENTS in js/ui.js)
+    accent: 'sage', // the app colour (ACCENTS in js/ui.js)
     location: { name: MAKKAH.name, lat: MAKKAH.lat, lng: MAKKAH.lng, tz: MAKKAH.tz, source: 'default' },
     method: 'umm_al_qura',
     asr: 1,
@@ -19,6 +19,8 @@ export const DEFAULTS = {
     digits: 'arab',
     theme: 'auto',
     textScale: 1,
+    textColor: 'auto', // the adhkar's text colour (TEXT_COLORS in js/ui.js)
+    ayahScale: 1, // the size of the verses, 0.8…1.6
     fontText: 'tajawal', // adhkar text: a key of FONTS in js/ui.js
     fontUi: 'tajawal', // interface
     textWeight: 500, // 200…900
@@ -272,6 +274,22 @@ if (!state.migrated.sage65) {
 if (!state.migrated.beadsBg) {
   if (state.tasbeeh.style === 'beads' && (state.tasbeeh.bg || 'blue') === 'blue') state.tasbeeh.bg = 'light';
   state.migrated.beadsBg = true;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch (e) {
+    /* private mode: nothing kept */
+  }
+}
+
+// Release 118: the times follow Umm al-Qura alone (with its Asr, the shadow equal to the thing),
+// and the app keeps three icons.
+if (!state.migrated.r118) {
+  const s = state.settings;
+  s.method = 'umm_al_qura';
+  s.asr = 1;
+  s.appIcon = { sky: 'night', violet: 'night', black: 'night', gold: 'parchment', burgundy: 'emerald' }[s.appIcon] || s.appIcon;
+  if (!['emerald', 'night', 'parchment'].includes(s.appIcon)) s.appIcon = 'emerald';
+  state.migrated.r118 = true;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch (e) {

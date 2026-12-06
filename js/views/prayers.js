@@ -4,7 +4,7 @@
 import { clock, clockText, countdown, GREG_MONTHS, hijri, hijriText, num, weekday } from '../dates.js';
 import { endLabel, endNow, progress, windows } from '../ends.js';
 import { icon, PRAYER_ICONS } from '../icons.js';
-import { addDays, dayTimes, METHODS } from '../prayer.js';
+import { addDays, dayTimes } from '../prayer.js';
 import { state } from '../store.js';
 import { today } from '../today.js';
 import { esc, pageHeader } from '../ui.js';
@@ -69,7 +69,7 @@ export function render(view) {
         ${row('lastThird', 'وقت النزول الإلهي')}
       </ul>
       <a class="card pt-link" href="#/ends">${icon('clock', 22)}<span><b>أوقات خروج الصلوات</b><small>وقت الاختيار ووقت الضرورة لكل صلاة، بالدليل</small></span>${icon('back', 18)}</a>
-      <p class="hint center">طريقة الحساب: <a class="link" href="#/settings/method">${esc(METHODS[s.method]?.name || '')}</a></p>`;
+      <p class="hint center">الحساب: <a class="link" href="#/settings/method">تقويم أم القرى</a></p>`;
   };
   draw();
   view.onclick = (ev) => {
