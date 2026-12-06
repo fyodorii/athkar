@@ -1,6 +1,6 @@
 // Timers that keep running while the user moves around the app: the qailulah nap, the
-// Japanese interval walk and the ten-minute rule. Each is stored as moments in time,
-// so a timer is right again the moment the app returns from the background.
+// Japanese interval walk, the ten-minute rule and the pomodoro. Each is stored as moments in
+// time, so a timer is right again the moment the app returns from the background.
 
 import { dayKey } from './prayer.js';
 import { save, state } from './store.js';
@@ -174,6 +174,106 @@ export function resetFocus() {
   keepAwake(false);
 }
 
+// ---- Pomodoro: focus sessions with a short break after each and a long one after a set ----
+
+// The three phases, with the key of their length in the user's settings.
+export const POMO_PHASES = {
+  focus: { name: 'تركيز', len: 'focus', icon: 'brain' },
+  short: { name: 'استراحة قصيرة', len: 'short', icon: 'cup' },
+  long: { name: 'استراحة طويلة', len: 'long', icon: 'leaf' },
+};
+// Ready-made plans offered beside the custom one.
+export const POMO_PLANS = [
+  ['classic', 'بومودورو الكلاسيكي', { focus: 25, short: 5, long: 15 }],
+  ['deep', 'تركيز عميق', { focus: 50, short: 10, long: 20 }],
+  ['balanced', 'إيقاع متوازن', { focus: 45, short: 10, long: 15 }],
+];
+export const POMO_DEFAULTS = { focus: 25, short: 5, long: 15 };
+
+export const pomo = () => (tools().pomo ??= { ...POMO_DEFAULTS, every: 4, mode: 'focus', end: 0, paused: false, left: 0, round: 1, day: '', done: 0, minutes: 0, auto: true });
+
+// Minutes of the phase the timer is on.
+export const pomoLength = (p = pomo()) => Math.max(1, p[POMO_PHASES[p.mode] ? POMO_PHASES[p.mode].len : 'focus'] || 25);
+// Seconds left of it (the whole phase while it has not been started).
+export function pomoLeft(p = pomo()) {
+  if (p.paused) return Math.max(0, Math.ceil(p.left / 1000));
+  if (p.end) return Math.max(0, Math.ceil((p.end - Date.now()) / 1000));
+  return pomoLength(p) * 60;
+}
+export const pomoRunning = (p = pomo()) => !!(p.end && !p.paused);
+
+// Today's count starts again each day.
+function pomoDay(p = pomo()) {
+  const key = dayKey(today().day);
+  if (p.day !== key) Object.assign(p, { day: key, done: 0, minutes: 0 });
+  return p;
+}
+export const pomoToday = () => {
+  const p = pomoDay();
+  return { done: p.done || 0, minutes: p.minutes || 0 };
+};
+
+export function startPomo() {
+  unlockAudio();
+  const p = pomoDay();
+  p.end = Date.now() + (p.paused ? p.left : pomoLength(p) * 60000);
+  p.paused = false;
+  p.left = 0;
+  save();
+  keepAwake(true);
+}
+export function pausePomo() {
+  const p = pomo();
+  if (!p.end || p.paused) return;
+  p.left = Math.max(0, p.end - Date.now());
+  p.paused = true;
+  save();
+  keepAwake(false);
+}
+// Back to the start of this phase.
+export function resetPomo() {
+  const p = pomo();
+  Object.assign(p, { end: 0, paused: false, left: 0 });
+  save();
+  keepAwake(false);
+}
+// Moves to a phase by hand (from the three buttons), stopping whatever runs.
+export function setPomoMode(mode) {
+  const p = pomo();
+  if (!POMO_PHASES[mode]) return;
+  Object.assign(p, { mode, end: 0, paused: false, left: 0 });
+  save();
+  keepAwake(false);
+}
+// The phase that follows the one just finished: a break after focus (a long one after a set),
+// and focus after a break.
+function pomoNext(p) {
+  if (p.mode !== 'focus') return { mode: 'focus', round: p.mode === 'long' ? 1 : (p.round || 1) + 1 };
+  const every = Math.max(2, p.every || 4);
+  return { mode: (p.round || 1) % every === 0 ? 'long' : 'short', round: p.round || 1 };
+}
+// Ends the phase now and goes on to the next, as if its time had run out.
+export function skipPomo() {
+  finishPomo(pomo(), false);
+}
+function finishPomo(p, rang = true) {
+  const wasFocus = p.mode === 'focus';
+  if (wasFocus && rang) {
+    pomoDay(p);
+    p.done = (p.done || 0) + 1;
+    p.minutes = (p.minutes || 0) + pomoLength(p);
+  }
+  Object.assign(p, pomoNext(p), { end: 0, paused: false, left: 0 });
+  if (p.auto) {
+    p.end = Date.now() + pomoLength(p) * 60000;
+    keepAwake(true);
+  } else keepAwake(false);
+  save();
+  if (!rang) return;
+  chime(wasFocus ? [0, 0.3, 0.6, 1.2] : [0, 0.3]);
+  toast(wasFocus ? `${POMO_PHASES[p.mode].name}: خذ نفساً، ولا تطل` : 'انتهت الاستراحة — ارجع إلى تركيزك', 'reminder');
+}
+
 // Called every second by the app: sounds and records whatever just finished.
 export function checkTimers() {
   const t = tools();
@@ -204,6 +304,8 @@ export function checkTimers() {
       save();
     }
   }
+  const p = t.pomo;
+  if (p?.end && !p.paused && now >= p.end) finishPomo(p);
   const f = t.focus;
   if (f?.end && !f.paused && now >= f.end) {
     f.end = 0;
@@ -218,5 +320,5 @@ export function checkTimers() {
 
 export const anyTimerRunning = () => {
   const t = tools();
-  return !!(t.napEnd || (t.walk && !t.walk.paused && !t.walk.finished) || (t.focus?.end && !t.focus.paused));
+  return !!(t.napEnd || (t.walk && !t.walk.paused && !t.walk.finished) || (t.focus?.end && !t.focus.paused) || (t.pomo?.end && !t.pomo.paused));
 };
