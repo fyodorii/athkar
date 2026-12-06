@@ -95,7 +95,7 @@ const ROUTES = [
       return { destroy: () => ((v.onclick = null), (v.onchange = null), ready.then((r) => r?.destroy?.())) };
     },
   ],
-  [/^#\/settings\/fonts$/, 'settings', (v) => settings.renderFonts(v)],
+  [/^#\/settings\/fonts(?:\/(app|adhkar|quran|tsb))?$/, 'settings', (v, tab) => settings.renderFonts(v, tab)],
   [/^#\/settings\/notify$/, 'settings', (v) => settings.renderNotify(v)],
   [/^#\/settings\/account$/, 'settings', (v) => account.render(v)],
 ];

@@ -7,6 +7,7 @@ import { clockText, hijriText, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { METHODS, PRAYER_NAMES } from '../prayer.js';
 import { exportData, importData, save, state } from '../store.js';
+import { legend as tajweedLegend } from '../tajweed.js';
 import { today } from '../today.js';
 import { PRAYERS } from '../today.js';
 import { anyTimerRunning, keepAwake } from '../timers.js';
@@ -388,7 +389,8 @@ export function renderIcon(view) {
 let fontTab = 'app';
 const restyle = () => window.dispatchEvent(new Event('app:theme'));
 
-export function renderFonts(view) {
+export function renderFonts(view, tab) {
+  if (tab) fontTab = tab;
   const s = state.settings;
   const T = state.tasbeeh;
   // Each size: its value, bounds and step, and how it reads.
@@ -453,6 +455,10 @@ export function renderFonts(view) {
         </div>
         ${head('وزن الخط', QURAN_WEIGHTS.find((w) => w[0] === (s.quranWeight || 400))?.[1] || '')}
         <div class="chips scroll" data-qweight>${QURAN_WEIGHTS.map(([w, l]) => `<button class="chip-opt ${(s.quranWeight || 400) === w ? 'on' : ''}" data-v="${w}">${l}</button>`).join('')}</div>
+      </div>
+      <div class="group">
+        <div class="row">${tile('palette', 'green')}<span class="row-label">ألوان التجويد<small>في سورتي السجدة والملك · تُحمَّل من quran.com أول مرة</small></span>${toggle('msTajweed', s.msTajweed !== false)}</div>
+        ${s.msTajweed !== false ? `<div class="tj-in-set">${tajweedLegend()}</div>` : ''}
       </div>`,
     tsb: () => `
       <div class="group fonts">${head('حجم الخط', `<span data-size-out="tsb">${shown('tsb')}</span>`)}${sizer('tsb')}</div>
@@ -528,9 +534,17 @@ export function renderFonts(view) {
   view.oninput = (e) => {
     if (e.target.matches('[data-size-range]')) setSize(e.target.dataset.sizeRange, Number(e.target.value));
   };
+  view.onchange = (e) => {
+    if (e.target.name !== 'msTajweed') return;
+    s.msTajweed = e.target.checked;
+    save();
+    const y = window.scrollY;
+    draw();
+    window.scrollTo(0, y);
+  };
   return {
     destroy: () => {
-      view.onclick = view.oninput = null;
+      view.onclick = view.oninput = view.onchange = null;
       document.fonts?.removeEventListener?.('loadingdone', onFonts);
     },
   };

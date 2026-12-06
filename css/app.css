@@ -3319,3 +3319,35 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 .book-tabs button small { margin-inline-start: 6px; padding: 1px 7px; border-radius: 99px; font-size: 11.5px; font-weight: 700; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink-2); }
 .book-tabs button.on small { background: var(--primary-soft); color: var(--primary); }
 .book-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; } .book-tabs button small { margin: 0; }
+
+/* v126 — the surah pages: larger and darker verses, and the tajweed colours (as in the tajweed mushafs) */
+.ms-text { font-size: calc(clamp(23px, 6.4vw, 30px) * var(--qscale, 1)); line-height: 2.25; }
+.ms-basmala { font-size: calc(clamp(24px, 6.8vw, 31px) * var(--qscale, 1)); line-height: 2; margin: 6px 0 4px; }
+.ms-head span { font-size: 21px; }
+.tj-bar { margin: 2px 7px 14px; border-radius: 14px; background: var(--bg-2); box-shadow: 0 0 0 1px var(--line); }
+.tj-bar summary { display: flex; align-items: center; gap: 6px; padding: 10px 14px; font-weight: 700; font-size: 14px; color: var(--ink-2); cursor: pointer; list-style: none; }
+.tj-bar summary::-webkit-details-marker { display: none; }
+.tj-bar .tj-legend { box-shadow: none; padding-top: 0; }
+.tj-bar a { display: block; padding: 0 14px 12px; font-size: 13px; color: var(--primary); }
+.tj-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 10px 14px; font-size: 13.5px; color: var(--ink); }
+.tj-in-set .tj-legend { padding: 4px 16px 14px; }
+.tj-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.tj-dot { width: 14px; height: 14px; border-radius: 50%; background: currentColor; flex: none; }
+
+/* v127 — the verses on white: the Quran cards in the adhkar and the surah pages (the dark theme keeps its dark card) */
+:root:not([data-theme='dark']) .dhikr.quran { background: #fff; box-shadow: var(--shadow), inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
+[data-theme='dark'] .dhikr.quran { background: var(--card); }
+:root:not([data-theme='dark']) .ms-page { background: #fff; box-shadow: 0 0 0 1px #d8c79a, 0 0 0 6px #fff, 0 0 0 7px #c9b37a, 0 14px 30px -18px rgba(60, 45, 10, 0.5); }
+
+/* v127 — two more tajweed colours: the two-count madd and the heavy letters */
+
+/* v127 — the surah pages in the King Fahd mushaf font (v2, or the colour v4 for tajweed) */
+.ms-text.qcf { font-size: calc(clamp(25px, 7vw, 32px) * var(--qscale, 1)); line-height: 2.05; text-align: justify; text-align-last: center; word-spacing: 0; opacity: 0; transition: opacity 0.25s; color: #0d1730; font-weight: 400; }
+.ms-text.qcf.ready { opacity: 1; }
+[data-theme='dark'] .ms-text.qcf { color: #f3ead3; }
+.tj-dot.tj-sl { color: #a5a5a5; } .tj-dot.tj-m2 { color: #ce9e00; } .tj-dot.tj-mf { color: #ff7b00; } .tj-dot.tj-mt { color: #f40000; }
+.tj-dot.tj-lz { color: #b50000; } .tj-dot.tj-gh { color: #09b000; } .tj-dot.tj-q { color: #2fadff; } .tj-dot.tj-tf { color: #3f48e6; }
+[data-theme='dark'] .tj-dot.tj-sl { color: #9d9999; } [data-theme='dark'] .tj-dot.tj-m2 { color: #ffc1e0; } [data-theme='dark'] .tj-dot.tj-mf { color: #ff8e3b; } [data-theme='dark'] .tj-dot.tj-mt { color: #ff5e8e; }
+[data-theme='dark'] .tj-dot.tj-lz { color: #e30000; } [data-theme='dark'] .tj-dot.tj-gh { color: #26b55d; } [data-theme='dark'] .tj-dot.tj-q { color: #00deff; } [data-theme='dark'] .tj-dot.tj-tf { color: #3c84d5; }
+.ms .ms-basmala.hafs { color: #0d1730 !important; }
+[data-theme='dark'] .ms .ms-basmala.hafs { color: #f3ead3 !important; }
