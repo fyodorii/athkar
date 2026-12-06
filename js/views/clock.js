@@ -45,19 +45,47 @@ function dateLine() {
   return `${weekday(day)} · ${hijriText(day, state.settings.hijriAdjust)} · ${num(day.d)} ${GREG_MONTHS[day.m - 1]}`;
 }
 
-// The face itself, drawn into `.clock-face`; `scale` is how large relative to its box.
+// The face itself, drawn into `.clock-face`. Everything inside `.clock-fit` is sized in em, so
+// `fit()` can grow it to fill its box whatever the screen's orientation.
 function face(c = clock()) {
   const p = parts();
   const date = c.date ? `<span class="clock-date">${dateLine()}</span>` : '';
+  const extra = (c.seconds ? `<u>${p.s}</u>` : '') + (p.period ? `<span class="clock-period">${p.period}</span>` : '');
   if (c.style === 'flip') {
     const card = (v) => `<span class="flip-card">${v}</span>`;
-    return `<div class="clock-flip">${[p.h, p.m, ...(c.seconds ? [p.s] : [])].map(card).join('')}</div>
-      ${p.period ? `<span class="clock-period">${p.period}</span>` : ''}${date}`;
+    return `<div class="clock-fit"><div class="clock-flip">${[p.h, p.m, ...(c.seconds ? [p.s] : [])].map(card).join('')}</div>
+      ${p.period ? `<span class="clock-period">${p.period}</span>` : ''}</div>${date}`;
   }
   const digital = c.style === 'digital';
-  return `<div class="clock-time ${digital ? 'digital' : ''}">
-      <b>${p.h}<i>:</i>${p.m}</b>${c.seconds ? `<u>${p.s}</u>` : ''}${p.period ? `<span class="clock-period">${p.period}</span>` : ''}
-    </div>${date}`;
+  return `<div class="clock-fit"><div class="clock-time ${digital ? 'digital' : ''}">
+      <b><span>${p.h}</span><i>:</i><span>${p.m}</span></b>${extra ? `<em>${extra}</em>` : ''}
+    </div></div>${date}`;
+}
+
+// How much of its box the time fills, from the size slider (80–220٪).
+const fill = (size) => Math.min(0.96, Math.max(0.4, 0.45 + ((size - 0.8) / 1.4) * 0.5));
+
+// Sizes the face to its box: stacked (hours over minutes) when the box is tall, in a row when
+// it is wide, then scaled so the time takes the same share of the box either way.
+function fit(el, size) {
+  const box = el.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const cs = getComputedStyle(el);
+  const W = box.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const H = box.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  el.classList.toggle('tall', H > W * 1.15);
+  const inner = el.querySelector('.clock-fit');
+  const date = el.querySelector('.clock-date');
+  if (!inner) return;
+  const base = Math.min(W, H) / 4;
+  if (date) date.style.fontSize = `${Math.max(12, Math.min(W / 24, H / 14, 34))}px`;
+  const room = H - (date ? date.offsetHeight + parseFloat(cs.rowGap || 0) : 0);
+  inner.style.fontSize = `${base}px`;
+  const w = inner.scrollWidth;
+  const h = inner.scrollHeight;
+  if (!w || !h) return;
+  const k = Math.min((W * fill(size)) / w, (room * fill(size)) / h);
+  inner.style.fontSize = `${Math.max(8, base * k)}px`;
 }
 
 export function render(view) {
@@ -65,13 +93,13 @@ export function render(view) {
   let full = null; // the full-screen layer while it is open
   let timer = 0;
 
-  const faceStyle = (scale) => `background:${colour(c.bg)};color:${colour(c.ink)};--clock-scale:${scale}`;
+  const faceStyle = () => `background:${colour(c.bg)};color:${colour(c.ink)}`;
   const draw = () => {
     view.innerHTML = `
       ${pageHeader('الساعة', { back: '#/tools', sub: 'ساعة بملء الشاشة، للمكتب أو بجوارك في الليل' })}
       <section class="card clock-card">
         <div class="card-head"><h2>${icon('clock', 18)} معاينة</h2><small class="muted">${STYLES.find(([id]) => id === c.style)[1]}</small></div>
-        <div class="clock-face preview" data-face style="${faceStyle(c.size * 0.42)}">${face(c)}</div>
+        <div class="clock-face preview" data-face style="${faceStyle()}">${face(c)}</div>
       </section>
 
       <h3 class="section-title">${icon('palette', 18)} نمط الساعة</h3>
@@ -137,9 +165,10 @@ export function render(view) {
     full = document.createElement('div');
     full.className = 'clock-full';
     full.innerHTML = `<button class="icon-btn ghost clock-close" data-close aria-label="إغلاق">${icon('close', 22)}</button>
-      <div class="clock-face" data-face style="${faceStyle(c.size)}">${face(c)}</div>`;
+      <div class="clock-face" data-face style="${faceStyle()}">${face(c)}</div>`;
     document.body.appendChild(full);
     document.body.classList.add('sheet-open');
+    paint(true);
     full.querySelector('[data-close]').onclick = closeFull;
     // Tapping the face hides the close button, then shows it again.
     full.onclick = (e) => {
@@ -158,14 +187,29 @@ export function render(view) {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   };
 
-  const paint = () => {
-    for (const el of document.querySelectorAll('[data-face]')) {
+  // The size is worked out again only when something that changes it does (the face, a
+  // setting, the screen turning).
+  const faces = () => document.querySelectorAll('[data-face]');
+  const paint = (again) => {
+    for (const el of faces()) {
+      // Each second only the digits change, so the sizes worked out last time carry over.
+      const keep = [el.querySelector('.clock-fit')?.style.fontSize, el.querySelector('.clock-date')?.style.fontSize];
       el.innerHTML = face(c);
-      el.setAttribute('style', faceStyle(el.classList.contains('preview') ? c.size * 0.42 : c.size));
+      el.setAttribute('style', faceStyle());
+      if (again === true || !keep[0]) fit(el, c.size);
+      else {
+        el.querySelector('.clock-fit').style.fontSize = keep[0];
+        const d = el.querySelector('.clock-date');
+        if (d && keep[1]) d.style.fontSize = keep[1];
+        else if (d) fit(el, c.size);
+      }
     }
   };
+  const onResize = () => paint(true);
+  window.addEventListener('resize', onResize);
 
   draw();
+  paint(true);
   timer = setInterval(paint, 1000);
 
   view.onclick = (e) => {
@@ -174,14 +218,16 @@ export function render(view) {
       c.style = s.dataset.style;
       save();
       haptic();
-      return draw();
+      draw();
+      return paint(true);
     }
     const col = e.target.closest('[data-col]');
     if (col) {
       c[col.dataset.col] = col.dataset.v;
       save();
       haptic();
-      return draw();
+      draw();
+      return paint(true);
     }
     if (e.target.closest('[data-full]')) {
       haptic();
@@ -192,7 +238,7 @@ export function render(view) {
     if (e.target.matches('[data-range]')) {
       c.size = Number(e.target.value) / 100;
       view.querySelector('[data-size]').textContent = `${num(e.target.value)}٪`;
-      paint();
+      paint(true);
       save();
     } else if (e.target.matches('[data-colin]')) {
       c[e.target.dataset.colin] = e.target.value;
@@ -204,18 +250,19 @@ export function render(view) {
     if (e.target.matches('[name="clock24"]')) {
       state.settings.clock24 = e.target.checked;
       save();
-      return paint();
+      return paint(true);
     }
     if (e.target.matches('[name="seconds"]')) c.seconds = e.target.checked;
     else if (e.target.matches('[name="date"]')) c.date = e.target.checked;
-    else if (e.target.matches('[data-colin]')) return draw();
+    else if (e.target.matches('[data-colin]')) return draw(), paint(true);
     else return;
     save();
-    paint();
+    paint(true);
   };
   return {
     destroy: () => {
       clearInterval(timer);
+      window.removeEventListener('resize', onResize);
       closeFull();
       view.onclick = view.oninput = view.onchange = null;
     },

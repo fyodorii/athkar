@@ -427,7 +427,7 @@ export function renderFonts(view) {
       app: `<div class="fx-prev app"><b>مواقيت الصلاة</b><p>نص الواجهة بخط ${FONT_NAMES[s.fontUi]}، وهذا لون التطبيق.</p><span class="fx-btn">${icon('check', 16)} زر</span></div>`,
       adhkar: `<div class="fx-prev"><p class="dhikr-text" style="--scale:${s.textScale || 1}">سبحان الله وبحمده، سبحان الله العظيم</p></div>`,
       quran: `<div class="fx-prev quran"><p class="dhikr-text hafs">﴿ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ﴾</p></div>`,
-      tsb: `<div class="fx-prev tsb"><p class="tsb-sample" style="font-size:${Math.min(56, T.fontSize || 40)}px">سبحان الله وبحمده</p></div>`,
+      tsb: `<div class="fx-prev fx-tsb"><p class="tsb-sample" style="font-size:${Math.min(56, T.fontSize || 40)}px">سبحان الله وبحمده</p></div>`,
     })[k];
   const panes = {
     app: () => `
