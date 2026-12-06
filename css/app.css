@@ -3249,3 +3249,15 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 .tc-ends i { font-style: normal; font-size: 12px; color: var(--ink-3); }
 .tc-log { font-variant-numeric: tabular-nums; color: var(--primary); font-size: 14.5px; text-align: left; }
 .section-title button.link { margin-inline-start: auto; font-size: 13.5px; }
+
+/* ---------- Version 120: small screens ---------- */
+@media (max-width: 360px) {
+  .hx-sq { padding: 14px 12px; }
+  .hx-sq > b { font-size: 18px !important; }
+  .ord { gap: 4px; }
+  .ord-move { display: none; } /* the handle is enough where room is short */
+  .ord-grip { width: 30px; }
+  .fx-tabs button { font-size: 13px; }
+}
+/* The share card in the app's own colour (it kept the old blue). */
+.share-card { background: radial-gradient(90% 70% at 85% 0%, rgba(255, 236, 190, 0.22), transparent 70%), linear-gradient(165deg, color-mix(in srgb, var(--primary) 78%, #fff), var(--primary) 55%, color-mix(in srgb, var(--primary) 70%, #000)); }

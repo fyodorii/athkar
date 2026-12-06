@@ -138,6 +138,10 @@ export function render(view) {
           <button class="ct-btn" data-go="1" ${c.mode === 'pages' && items.length > 1 ? '' : 'disabled'} aria-label="الذكر التالي">${icon('chevron', 22)}</button>
         </div>
       </section>`;
+    // A long dhikr on a small screen: smaller until it fits whole, never cut.
+    const t = $('.ct-text', view);
+    let size = parseFloat(t.style.fontSize);
+    while (t.scrollHeight > t.clientHeight + 1 && size > 15) t.style.fontSize = `${(size -= 1)}px`;
   };
   redraw = draw;
   draw();

@@ -5,7 +5,7 @@ import { FONTS, QURAN_COLORS, QURAN_FONTS, TEXT_COLORS } from './ui.js';
 import { icon } from './icons.js';
 import { checkForUpdate, isIOS, isStandalone, registerServiceWorker } from './push.js';
 import { onChange, persistStorage, state } from './store.js';
-import { $, esc, toast } from './ui.js';
+import { $, closeSheets, esc, toast } from './ui.js';
 import * as home from './views/home.js';
 import * as adhkar from './views/adhkar.js';
 import * as notebook from './views/notebook.js';
@@ -100,7 +100,15 @@ const ROUTES = [
   [/^#\/settings\/location$/, 'settings', (v) => settings.renderLocation(v)],
   [/^#\/settings\/method$/, 'settings', (v) => settings.renderMethod(v)],
   [/^#\/settings\/icon$/, 'settings', (v) => settings.renderIcon(v)],
-  [/^#\/settings\/order$/, 'settings', (v) => (settings.renderOrder(v), { destroy: () => ((v.onclick = null), (v.onchange = null)) })],
+  [
+    /^#\/settings\/order$/,
+    'settings',
+    (v) => {
+      // Loaded in parts: its own clean-up (the drag listeners) comes when it is ready.
+      const ready = settings.renderOrder(v);
+      return { destroy: () => ((v.onclick = null), (v.onchange = null), ready.then((r) => r?.destroy?.())) };
+    },
+  ],
   [/^#\/settings\/fonts$/, 'settings', (v) => settings.renderFonts(v)],
   [/^#\/settings\/notify$/, 'settings', (v) => settings.renderNotify(v)],
   [/^#\/settings\/account$/, 'settings', (v) => account.render(v)],
@@ -112,6 +120,7 @@ let currentHash = '';
 
 function route() {
   const hash = location.hash || '#/home';
+  closeSheets(); // a sheet left open belongs to the page being left
   // Links to what the app no longer has (memorization, widget) open the home screen.
   if (/^#\/(quran|hifz|reminders|calendar\/[\d-]+|surah\/\w+|qibla|settings\/widget)$/.test(hash)) {
     location.replace('#/home');

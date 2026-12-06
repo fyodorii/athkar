@@ -141,7 +141,7 @@ export function shareApp() {
   const text = `تطبيق «${APP_NAME}» 🌙\nمواقيت الصلاة والأذكار، السبحة، متابعة العبادات، الختمة والسنن الرواتب — بلا إعلانات، ويعمل دون إنترنت.\n«من دلّ على خير فله مثل أجر فاعله»`;
   openSheet(
     `<div class="share-card">
-       <img src="icons/alt/sky.png" alt="" width="84" height="84">
+       <img src="icons/alt/emerald.png" alt="" width="84" height="84">
        <b>${APP_NAME}</b>
        <p>مواقيت الصلاة والأذكار، السبحة، متابعة العبادات، الختمة والسنن الرواتب</p>
        <ul><li>${icon('check', 16)} بلا إعلانات</li><li>${icon('check', 16)} يعمل دون إنترنت</li><li>${icon('check', 16)} بياناتك على جهازك</li></ul>
