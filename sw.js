@@ -1,7 +1,7 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v118'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v119'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 const CACHE = `adhkar-${VERSION}`;
 // Files the app opens without (it loads them on their own and copes when they are missing).
 const OPTIONAL = ['js/away.js'];
@@ -38,6 +38,11 @@ const FILES = [
   'js/ui.js',
   'js/wird-data.js',
   'js/views/adhkar.js',
+  'js/views/pomodoro.js',
+  'js/views/clock.js',
+  'js/views/convert.js',
+  'js/views/tip.js',
+  'js/views/timecalc.js',
   'js/views/home.js',
   'js/views/notebook.js',
   'js/views/radio.js',

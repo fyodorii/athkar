@@ -68,7 +68,19 @@ export const DEFAULTS = {
   worshipCustom: [],
   diary: {},
   migrated: {}, // one-time data changes done
-  tools: { ahzab: { start: '', done: {} }, nap: 20, napEnd: 0, walk: null, focus: { minutes: 10, task: '', count: 0, total: 0, end: 0 } },
+  tools: {
+    ahzab: { start: '', done: {} },
+    nap: 20,
+    napEnd: 0,
+    walk: null,
+    focus: { minutes: 10, task: '', count: 0, total: 0, end: 0 },
+    // «مؤقّت بومودورو»: the lengths in minutes, where the timer has reached, and today's count.
+    pomo: { focus: 25, short: 5, long: 15, every: 4, auto: true, mode: 'focus', end: 0, paused: false, left: 0, round: 1, day: '', done: 0, minutes: 0 },
+    clock: { style: 'plain', size: 1.5, seconds: true, date: true, bg: '#000000', ink: '' }, // «الساعة»
+    conv: { unit: 'h', value: '5' }, // «تحويل الوقت»
+    tip: { currency: 'SAR', pct: 15, custom: 0, people: 1, bill: '' }, // «حاسبة البقشيش»
+    timecalc: { tab: 'diff', precise: false, dir: 1, h: 1, m: 0, s: 0, log: [] }, // «حاسبة الوقت»
+  },
   // Khatmas (see js/khatma.js); `khatmaLog` keeps the finished and restarted ones.
   khatmas: [],
   khatmaLog: [],

@@ -26,6 +26,11 @@ import * as prayersView from './views/prayers.js';
 import * as breathe from './views/breathe.js';
 import * as baqarah from './views/baqarah.js';
 import * as calc from './views/calc.js';
+import * as pomodoro from './views/pomodoro.js';
+import * as clockView from './views/clock.js';
+import * as convert from './views/convert.js';
+import * as tip from './views/tip.js';
+import * as timecalc from './views/timecalc.js';
 import * as surahView from './views/surah.js';
 import { takeRedirect } from './google.js';
 import { CATEGORY_BY_ID } from './adhkar-data.js';
@@ -67,6 +72,12 @@ const ROUTES = [
   [/^#\/read\/(\d+)$/, 'mine', (v, n) => surahView.render(v, n)],
   [/^#\/vat$/, 'tools', (v) => calc.renderVat(v)],
   [/^#\/stopwatch$/, 'tools', (v) => calc.renderStopwatch(v)],
+  [/^#\/pomodoro$/, 'tools', (v) => pomodoro.render(v)],
+  [/^#\/pomodoro\/time$/, 'tools', (v) => pomodoro.renderDuration(v)],
+  [/^#\/clock$/, 'tools', (v) => clockView.render(v)],
+  [/^#\/timeconv$/, 'tools', (v) => convert.render(v)],
+  [/^#\/tip$/, 'tools', (v) => tip.render(v)],
+  [/^#\/timecalc$/, 'tools', (v) => timecalc.render(v)],
   [/^#\/masjid$/, 'tools', (v) => adhkar.renderWird(v, 'masjid')],
   [/^#\/prayers$/, 'prayers', (v) => prayersView.render(v)],
   [/^#\/ends$/, 'prayers', (v) => prayersView.renderEnds(v)],

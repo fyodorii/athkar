@@ -46,6 +46,11 @@ function duration(min, after = false) {
 export const TOOLS = [
   ['#/vat', 'حاسبة الضريبة', 'ضريبة القيمة المضافة ١٥٪: إضافتها أو استخراجها', 'f-coin_multiple', 'amber'],
   ['#/stopwatch', 'مؤقت وعداد', 'مؤقت تنازلي بالساعات والدقائق، وعدّاد وقت باللفات', 'f-clock_alarm', 'indigo'],
+  ['#/pomodoro', 'مؤقّت بومودورو', 'جلسات تركيز بينها استراحات، بخطط جاهزة أو مدة تختارها', 'f-lightbulb_filament', 'rose'],
+  ['#/clock', 'الساعة', 'ساعة بملء الشاشة لمكتبك: ثلاثة أنماط وألوان وحجم', 'f-clock', 'teal'],
+  ['#/timecalc', 'حاسبة الوقت', 'الفرق بين وقتين، والوقت بعد مدة أو قبلها', 'f-clock_alarm', 'teal'],
+  ['#/timeconv', 'تحويل الوقت', 'من الثواني إلى السنين، بكل الوحدات دفعة واحدة', 'f-number_symbol_square', 'indigo'],
+  ['#/tip', 'حاسبة البقشيش', 'الإكرامية بنسبتها، وقسمة الفاتورة على الحاضرين', 'f-coin_multiple', 'amber'],
   ['#/breathe', 'تمارين التنفّس', 'تنفّس ٥-٣-٧ و٤-٧-٨ — للاسترخاء قبل النوم أو عند القلق', 'f-breath', 'teal'],
   ['#/prayers', 'مواقيت الصلاة', 'مواقيت اليوم والأيام القادمة، والإقامة', 'f-clock', 'indigo'],
   ['#/ends', 'خروج الصلوات', 'متى ينتهي وقت كل صلاة، بأدلته من السنة', 'f-clock_alarm', 'amber'],
@@ -61,12 +66,13 @@ export const TOOLS = [
   ['#/ahzab', 'تحزيب الصحابة', 'القرآن في سبعة أحزاب، حزب كل يوم: «فمي بشوق»', 'f-book_star', 'indigo'],
 ];
 
-// The tools in four kinds; within each the user's order holds, and hidden ones are left out.
+// The tools in five kinds; within each the user's order holds, and hidden ones are left out.
 export const TOOL_GROUPS = [
   ['صلاتي', 'm-dhuhr', ['#/prayers', '#/ends', '#/nahy', '#/rawatib', '#/sahw']],
   ['القرآن', 'f-book_open', ['#/khatma', '#/ahzab']],
-  ['حاسبات', 'f-calendar_data_bar', ['#/vat', '#/datecalc', '#/debts', '#/stopwatch']],
-  ['العافية والإنجاز', 'f-heart', ['#/breathe', '#/qailulah', '#/walk', '#/focus']],
+  ['حاسبات', 'f-calendar_data_bar', ['#/vat', '#/tip', '#/datecalc', '#/timecalc', '#/timeconv', '#/debts']],
+  ['الوقت والإنجاز', 'f-clock_alarm', ['#/stopwatch', '#/pomodoro', '#/clock', '#/focus']],
+  ['العافية', 'f-heart', ['#/breathe', '#/qailulah', '#/walk']],
 ];
 
 export function renderTools(view) {
