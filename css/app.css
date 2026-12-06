@@ -3319,3 +3319,37 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 .book-tabs button small { margin-inline-start: 6px; padding: 1px 7px; border-radius: 99px; font-size: 11.5px; font-weight: 700; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink-2); }
 .book-tabs button.on small { background: var(--primary-soft); color: var(--primary); }
 .book-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; } .book-tabs button small { margin: 0; }
+
+/* v126 — the surah pages: larger and darker verses, and the tajweed colours (as in the tajweed mushafs) */
+.ms-text { font-size: calc(clamp(23px, 6.4vw, 30px) * var(--qscale, 1)); line-height: 2.25; }
+.ms-basmala { font-size: calc(clamp(24px, 6.8vw, 31px) * var(--qscale, 1)); line-height: 2; margin: 6px 0 4px; }
+.ms-head span { font-size: 21px; }
+.ms.tj .hafs.ms-text, .ms.tj .hafs.ms-basmala { color: #14213d !important; }
+[data-theme='dark'] .ms.tj .hafs.ms-text, [data-theme='dark'] .ms.tj .hafs.ms-basmala { color: #f3ead3 !important; }
+.tj-bar { display: grid; gap: 10px; margin: 2px 7px 14px; }
+.tj-switch { justify-self: start; display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px 8px 16px; border-radius: 999px; background: var(--bg-2); box-shadow: 0 0 0 1px var(--line); font-weight: 700; font-size: 15px; color: var(--ink); }
+.tj-switch i { position: relative; width: 38px; height: 22px; border-radius: 99px; background: var(--line); transition: background 0.2s; }
+.tj-switch i::after { content: ''; position: absolute; top: 3px; right: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s; }
+.tj-switch.on i { background: var(--primary); }
+.tj-switch.on i::after { transform: translateX(-16px); }
+.tj-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 12px; border-radius: 14px; background: var(--bg-2); box-shadow: 0 0 0 1px var(--line); font-size: 13px; color: var(--ink-2); }
+.tj-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tj-dot { width: 12px; height: 12px; border-radius: 50%; background: currentColor; flex: none; }
+.ms.tj .tj-lz, .tj-dot.tj-lz { color: #9b1c1c; }
+.ms.tj .tj-mt, .tj-dot.tj-mt { color: #e0241b; }
+.ms.tj .tj-mf, .tj-dot.tj-mf { color: #ee7d00; }
+.ms.tj .tj-gh, .tj-dot.tj-gh { color: #15934a; }
+.ms.tj .tj-q, .tj-dot.tj-q { color: #1a8fd6; }
+.ms.tj .tj-sl, .tj-dot.tj-sl { color: #a3a3a3; }
+[data-theme='dark'] .ms.tj .tj-lz, [data-theme='dark'] .tj-dot.tj-lz { color: #ff6b6b; }
+[data-theme='dark'] .ms.tj .tj-mt, [data-theme='dark'] .tj-dot.tj-mt { color: #ff8a7a; }
+[data-theme='dark'] .ms.tj .tj-mf, [data-theme='dark'] .tj-dot.tj-mf { color: #ffb44d; }
+[data-theme='dark'] .ms.tj .tj-gh, [data-theme='dark'] .tj-dot.tj-gh { color: #4fd18a; }
+[data-theme='dark'] .ms.tj .tj-q, [data-theme='dark'] .tj-dot.tj-q { color: #5cc2ff; }
+[data-theme='dark'] .ms.tj .tj-sl, [data-theme='dark'] .tj-dot.tj-sl { color: #8a8a8a; }
+.tj-credit { font-size: 12px; margin: 0 0 12px; opacity: 0.8; }
+
+/* v127 — the verses on white: the Quran cards in the adhkar and the surah pages (the dark theme keeps its dark card) */
+:root:not([data-theme='dark']) .dhikr.quran { background: #fff; box-shadow: var(--shadow), inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
+[data-theme='dark'] .dhikr.quran { background: var(--card); }
+:root:not([data-theme='dark']) .ms-page { background: #fff; box-shadow: 0 0 0 1px #d8c79a, 0 0 0 6px #fff, 0 0 0 7px #c9b37a, 0 14px 30px -18px rgba(60, 45, 10, 0.5); }

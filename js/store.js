@@ -21,6 +21,7 @@ export const DEFAULTS = {
     textScale: 1,
     textColor: 'auto', // the adhkar's text colour (TEXT_COLORS in js/ui.js)
     ayahScale: 1, // the size of the verses, 0.8…1.6
+    msTajweed: true, // the tajweed colours on the surah pages (as-Sajdah, al-Mulk)
     fontText: 'tajawal', // adhkar text: a key of FONTS in js/ui.js
     fontUi: 'tajawal', // interface
     textWeight: 500, // 200…900
