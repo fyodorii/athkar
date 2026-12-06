@@ -1,7 +1,7 @@
 // App shell: hash routes, the side menu, theme and the one-second tick (countdowns, timers, reminders).
 
 import { latinDigits, setDigits, toLatin } from './dates.js';
-import { FONTS, QURAN_COLORS, QURAN_FONTS } from './ui.js';
+import { FONTS, QURAN_COLORS, QURAN_FONTS, TEXT_COLORS } from './ui.js';
 import { icon } from './icons.js';
 import { checkForUpdate, isIOS, isStandalone, registerServiceWorker } from './push.js';
 import { onChange, persistStorage, state } from './store.js';
@@ -242,7 +242,7 @@ const media = window.matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
   const dark = state.settings.theme === 'dark' || (state.settings.theme === 'auto' && media.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.documentElement.dataset.accent = state.settings.accent || 'blue';
+  document.documentElement.dataset.accent = state.settings.accent || 'sage';
   paintStatusBar();
   setDigits(state.settings.digits);
   fixDigits(document.body);
@@ -256,6 +256,15 @@ function applyTheme() {
   const qc = QURAN_COLORS[s.quranColor] || QURAN_COLORS.blue;
   root.setProperty('--ayah-light', qc[1]);
   root.setProperty('--ayah-dark', qc[2]);
+  root.setProperty('--qscale', String(s.ayahScale || 1));
+  const tc = TEXT_COLORS[s.textColor] || TEXT_COLORS.auto;
+  if (tc[1]) {
+    root.setProperty('--adhkar-light', tc[1]);
+    root.setProperty('--adhkar-dark', tc[2]);
+  } else {
+    root.removeProperty('--adhkar-light');
+    root.removeProperty('--adhkar-dark');
+  }
   if (s.awake) keepAwake(true);
   root.setProperty('--text-weight', s.textWeight || 500);
   root.setProperty('--font-tsb', FONTS[s.fontTsb] || FONTS.tajawal);
@@ -264,6 +273,7 @@ function applyTheme() {
   root.setProperty('--head-scale', s.headScale || 1);
 }
 media.addEventListener?.('change', applyTheme);
+window.addEventListener('app:theme', applyTheme); // a setting of the look changed (js/views/settings.js)
 
 // ---- Radio mini player (above the tabs while a station is on) ----
 

@@ -10,10 +10,13 @@ import { exportData, importData, save, state } from '../store.js';
 import { today } from '../today.js';
 import { PRAYERS } from '../today.js';
 import { anyTimerRunning, keepAwake } from '../timers.js';
-import { $, ACCENTS, copyText, esc, FONT_NAMES, FONTS, haptic, openSheet, pageHeader, QURAN_COLORS, QURAN_FONTS, QURAN_WEIGHTS, toast, toggle, WEIGHTS } from '../ui.js';
+import { $, ACCENTS, copyText, esc, FONT_NAMES, FONTS, haptic, openSheet, pageHeader, QURAN_COLORS, QURAN_FONTS, QURAN_WEIGHTS, TEXT_COLORS, toast, toggle, WEIGHTS } from '../ui.js';
 
-const row = (href, ic, label, value = '') =>
-  `<a class="row" href="${href}"><span class="row-icon">${icon(ic, 20)}</span><span class="row-label">${label}</span><span class="row-value">${value}</span>${icon('chevron', 18, 'muted')}</a>`;
+// A row whose icon sits on a coloured tile, as in the phone's own settings.
+const tile = (ic, tone) => `<span class="row-icon tile t-${tone}">${icon(ic, 18)}</span>`;
+const row = (href, ic, tone, label, value = '') =>
+  `<a class="row" href="${href}">${tile(ic, tone)}<span class="row-label">${label}</span><span class="row-value">${value}</span>${icon('chevron', 18, 'muted')}</a>`;
+const iconName = (id) => (APP_ICONS.some((x) => x[0] === id) ? id : 'emerald');
 
 // ---- Main list ----
 
@@ -21,51 +24,56 @@ export function render(view) {
   const s = state.settings;
   view.innerHTML = `
     ${pageHeader('الإعدادات', { back: '#/home' })}
-    <div class="group">
-      <h4>الموقع والأوقات</h4>
-      ${row('#/settings/location', 'pin', 'الموقع', esc(s.location.name))}
-      ${row('#/settings/method', 'sun', 'طريقة الحساب', esc(METHODS[s.method]?.name.split(' — ')[0]))}
-      ${row('#/settings/notify', 'clock', 'الإقامة', 'المدة بين الأذان والإقامة')}
-      ${row('#/settings/order', 'rows', 'ترتيب الرئيسية والأدوات', 'إظهار وإخفاء وترتيب')}
-      ${row('#/settings/icon', 'stars', 'أيقونة التطبيق', APP_ICONS.find((x) => x[0] === s.appIcon)?.[1] || '')}
+    <a class="set-hero" href="#/settings/location">
+      <img src="icons/alt/${iconName(s.appIcon)}.png" alt="" width="58" height="58">
+      <span><b>${APP_NAME}</b><small>${icon('pin', 14)} ${esc(s.location.name)} · تقويم أم القرى</small></span>
+      ${icon('chevron', 18, 'muted')}
+    </a>
+    <div class="group set">
+      <h4>الصلاة</h4>
+      ${row('#/settings/location', 'pin', 'red', 'الموقع', esc(s.location.name))}
+      ${row('#/settings/method', 'sun', 'amber', 'الحساب والتعديل', 'أم القرى')}
+      ${row('#/settings/notify', 'clock', 'indigo', 'الإقامة', 'بعد الأذان')}
+      <div class="row">${tile('calendar', 'teal')}<span class="row-label">التاريخ الهجري<small>${hijriText(today().day, s.hijriAdjust)}</small></span>
+        <div class="stepper" data-hijri><button data-d="-1" aria-label="يوم قبل">−</button><b>${num(s.hijriAdjust > 0 ? '+' + s.hijriAdjust : s.hijriAdjust)}</b><button data-d="1" aria-label="يوم بعد">+</button></div></div>
     </div>
-    <div class="group">
-      <h4>الاهتزاز</h4>
-      <div class="row"><span class="row-icon">${icon('vibrate', 20)}</span><span class="row-label">الاهتزاز<small>${s.haptics ? 'مفعّل: عند العدّ والتسجيل وتنبيه الأعداد' : 'متوقف: لا يهتز التطبيق أبداً'}</small></span>${toggle('haptics', s.haptics)}</div>
-      <p class="hint">على الآيفون يُحَسّ الاهتزاز بعد تفعيل «اللمس الاهتزازي للنظام» في إعدادات الجهاز ← الأصوات واللمس.</p>
-    </div>
-    <div class="group">
-      <h4>السبحة</h4>
-      <button class="row" data-tasbeeh><span class="row-icon">${icon('beads', 20)}</span><span class="row-label">إعدادات السبحة<small>الشكل والخط والألوان، الهدف، تنبيه الأعداد، المجموعات</small></span>${icon('chevron', 18, 'muted')}</button>
-    </div>
-    <div class="group">
-      <h4>العرض</h4>
-      <div class="row"><span class="row-icon">${icon('palette', 20)}</span><span class="row-label">المظهر</span>
+    <div class="group set">
+      <h4>المظهر</h4>
+      <div class="row">${tile('palette', 'violet')}<span class="row-label">الوضع</span>
         <div class="seg-mini" data-theme>
           ${[['auto', 'تلقائي'], ['light', 'فاتح'], ['dark', 'داكن']].map(([v, l]) => `<button class="${s.theme === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}
         </div></div>
-      <div class="row"><span class="row-icon">${icon('layers', 20)}</span><span class="row-label">تصميم مسطّح<small>ضوء مسطّح وألوان أقل، بلا زجاج سائل</small></span>${toggle('flat', s.flat)}</div>
-      ${row('#/settings/fonts', 'type', 'الخطوط والألوان', `${ACCENTS.find((a) => a[0] === (s.accent || 'blue'))?.[1] || ''} · ${FONT_NAMES[s.fontUi] || ''}`)}
-      <div class="row"><span class="row-icon">${icon('clock', 20)}</span><span class="row-label">نظام ٢٤ ساعة</span>${toggle('clock24', s.clock24)}</div>
-      <div class="row"><span class="row-icon">${icon('clock', 20)}</span><span class="row-label">إظهار الساعة أعلى الرئيسية</span>${toggle('topClock', s.topClock)}</div>
-      <div class="row"><span class="row-icon">${icon('sun', 20)}</span><span class="row-label">إبقاء الشاشة مضاءة<small>لا تنطفئ الشاشة ولا يُقفل الجوال والتطبيق مفتوح</small></span>${toggle('awake', s.awake)}</div>
-      <div class="row"><span class="row-icon">${icon('digits', 20)}</span><span class="row-label">نوع الأرقام</span>
+      ${row('#/settings/fonts', 'type', 'green', 'الخطوط والألوان', `<i class="set-dot" style="--c:${ACCENTS.find((a) => a[0] === s.accent)?.[2] || ACCENTS[0][2]}"></i>${esc(FONT_NAMES[s.fontText] || '')}`)}
+      ${row('#/settings/icon', 'stars', 'gold', 'أيقونة التطبيق', APP_ICONS.find((x) => x[0] === iconName(s.appIcon))[1])}
+      <div class="row">${tile('layers', 'gray')}<span class="row-label">تصميم مسطّح<small>بلا زجاج سائل</small></span>${toggle('flat', s.flat)}</div>
+      <div class="row">${tile('digits', 'blue')}<span class="row-label">الأرقام</span>
         <div class="seg-mini" data-digits>
           ${[['arab', '١٢٣'], ['latn', '123']].map(([v, l]) => `<button class="${s.digits === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}
         </div></div>
-      <div class="row"><span class="row-icon">${icon('calendar', 20)}</span><span class="row-label">تعديل التاريخ الهجري</span>
-        <div class="stepper" data-hijri><button data-d="-1">−</button><b>${num(s.hijriAdjust > 0 ? '+' + s.hijriAdjust : s.hijriAdjust)}</b><button data-d="1">+</button></div></div>
-      <p class="hint">اليوم: ${hijriText(today().day, s.hijriAdjust)}. عدّله يوماً إن خالف رؤية الهلال في بلدك.</p>
+      <div class="row">${tile('clock', 'indigo')}<span class="row-label">نظام ٢٤ ساعة</span>${toggle('clock24', s.clock24)}</div>
     </div>
-    <div class="group">
+    <div class="group set">
+      <h4>الرئيسية والأدوات</h4>
+      ${row('#/settings/order', 'grid', 'teal', 'ترتيب الرئيسية والأدوات', 'إظهار وترتيب')}
+      <div class="row">${tile('clock', 'gray')}<span class="row-label">ساعة أعلى الرئيسية</span>${toggle('topClock', s.topClock)}</div>
+    </div>
+    <div class="group set">
+      <h4>السبحة والعداد</h4>
+      <button class="row" data-tasbeeh>${tile('beads', 'green')}<span class="row-label">إعدادات السبحة<small>الشكل والألوان والهدف وتنبيه الأعداد</small></span>${icon('chevron', 18, 'muted')}</button>
+      <button class="row" data-counter>${tile('hash', 'blue')}<span class="row-label">إعدادات العداد<small>الاهتزاز والتنبيه والخط وشكل الصفحات</small></span>${icon('chevron', 18, 'muted')}</button>
+      <div class="row">${tile('vibrate', 'red')}<span class="row-label">الاهتزاز<small>${s.haptics ? 'عند العدّ والتسجيل وتنبيه الأعداد' : 'متوقف في كل التطبيق'}</small></span>${toggle('haptics', s.haptics)}</div>
+      <div class="row">${tile('sun', 'amber')}<span class="row-label">إبقاء الشاشة مضاءة<small>والتطبيق مفتوح</small></span>${toggle('awake', s.awake)}</div>
+      <p class="hint">على الآيفون يُحَسّ الاهتزاز بعد تفعيل «اللمس الاهتزازي للنظام» في إعدادات الجهاز ← الأصوات واللمس.</p>
+    </div>
+    <div class="group set">
       <h4>بياناتك</h4>
-      ${row('#/settings/account', 'upload', 'حساب Google', googleAccount().email ? esc(googleAccount().email) : 'الدخول والحفظ في Drive')}
-      <button class="row" data-export><span class="row-icon">${icon('download', 20)}</span><span class="row-label">نسخة احتياطية</span><span class="row-value">تصدير</span></button>
-      <label class="row"><span class="row-icon">${icon('upload', 20)}</span><span class="row-label">استعادة نسخة</span><span class="row-value">استيراد</span><input type="file" accept="application/json,.json" hidden data-import></label>
+      ${row('#/settings/account', 'upload', 'blue', 'حساب Google', googleAccount().email ? esc(googleAccount().email) : 'الحفظ في Drive')}
+      <button class="row" data-export>${tile('download', 'green')}<span class="row-label">نسخة احتياطية</span><span class="row-value">تصدير</span></button>
+      <label class="row">${tile('upload', 'gray')}<span class="row-label">استعادة نسخة</span><span class="row-value">استيراد</span><input type="file" accept="application/json,.json" hidden data-import></label>
       <p class="hint">بياناتك محفوظة على جهازك. ادخل بحساب Google لتُحفظ في حسابك، أو صدّر نسخة إلى ملفاتك أو iCloud بين حين وآخر.</p>
     </div>
     <div class="group about">
-      <img src="icons/alt/${APP_ICONS.some((x) => x[0] === s.appIcon) ? s.appIcon : 'sky'}.png" alt="" width="72" height="72">
+      <img src="icons/alt/${iconName(s.appIcon)}.png" alt="" width="72" height="72">
       <b>${APP_NAME}</b>
       <p>«ألا بذكر الله تطمئن القلوب»</p>
       <button class="btn primary" data-share-app>${icon('share', 20)} شارك التطبيق</button>
@@ -98,28 +106,23 @@ export function render(view) {
       return;
     }
     save();
-    if (t.name === 'clock24' || t.name === 'haptics') render(view);
+    if (t.name === 'haptics') render(view);
+  };
+  const again = () => {
+    const y = window.scrollY;
+    save();
+    render(view);
+    window.scrollTo(0, y);
   };
   const onClick = (e) => {
     const dg = e.target.closest('[data-digits] [data-v]');
-    if (dg) {
-      s.digits = dg.dataset.v;
-      save();
-      return render(view);
-    }
+    if (dg) return ((s.digits = dg.dataset.v), again());
     const th = e.target.closest('[data-theme] [data-v]');
-    if (th) {
-      s.theme = th.dataset.v;
-      save();
-      return render(view);
-    }
+    if (th) return ((s.theme = th.dataset.v), again());
     const hd = e.target.closest('[data-hijri] [data-d]');
-    if (hd) {
-      s.hijriAdjust = Math.max(-2, Math.min(2, s.hijriAdjust + Number(hd.dataset.d)));
-      save();
-            return render(view);
-    }
+    if (hd) return ((s.hijriAdjust = Math.max(-2, Math.min(2, s.hijriAdjust + Number(hd.dataset.d)))), again());
     if (e.target.closest('[data-tasbeeh]')) import('./adhkar.js').then((m) => m.tasbeehSettings());
+    if (e.target.closest('[data-counter]')) import('./counter.js').then((m) => m.counterSettings());
     if (e.target.closest('[data-export]')) exportBackup();
     if (e.target.closest('[data-share-app]')) shareApp();
   };
@@ -211,11 +214,10 @@ export function renderLocation(view) {
     <div class="group list" data-cities></div>`;
   draw();
 
-  const pick = (loc, method) => {
+  const pick = (loc) => {
     s.location = loc;
-    if (method) s.method = method;
     save();
-      };
+  };
 
   view.oninput = (e) => {
     if (!e.target.matches('[data-q]')) return;
@@ -226,8 +228,8 @@ export function renderLocation(view) {
     const c = e.target.closest('[data-city]');
     if (c) {
       const city = CITIES[Number(c.dataset.city)];
-      pick({ name: city.name, lat: city.lat, lng: city.lng, tz: city.tz, source: 'city' }, city.method);
-      toast(`${icon('check', 18)} ${esc(city.name)} — ${esc(METHODS[city.method].name.split(' — ')[0])}`);
+      pick({ name: city.name, lat: city.lat, lng: city.lng, tz: city.tz, source: 'city' });
+      toast(`${icon('check', 18)} ${esc(city.name)}`);
       location.replace('#/home');
       return;
     }
@@ -262,7 +264,7 @@ function locate(pick) {
       }
       // The device's own zone, since this is where the phone is now.
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || null;
-      pick({ name: name || 'موقعي الحالي', lat, lng, tz, source: 'gps' }, near.km < 600 ? near.city.method : null);
+      pick({ name: name || 'موقعي الحالي', lat, lng, tz, source: 'gps' });
       toast(`${icon('check', 18)} ${esc(name || 'موقعك الحالي')}`);
       location.replace('#/home');
     },
@@ -277,59 +279,57 @@ function locate(pick) {
 
 // What each manual correction moves, now that the five prayers themselves are not listed.
 const EDIT_NOTE = {
-  dhuhr: 'يحدد قيام الشمس (وقت النهي) قبل الظهر',
-  asr: 'يحدد بدء وقت النهي بعد العصر',
-  maghrib: 'يحدد نهاية وقت النهي وبداية الليل',
-  fajr: 'يحدد بدء وقت النهي بعد الفجر ونهاية الليل',
+  fajr: 'ونهاية الليل',
+  sunrise: 'والضحى بعده',
+  dhuhr: 'ووقت النهي قبله',
+  asr: 'ووقت النهي بعده',
+  maghrib: 'والعشاء معه',
 };
 
+// «الحساب والتعديل»: the times follow the Umm al-Qura calendar; a few minutes' correction each
+// brings them to the local mosque.
 export function renderMethod(view) {
   const s = state.settings;
+  const m = METHODS.umm_al_qura;
   const draw = () => {
     const t = today().times;
+    const at = (k) => clockText(t[k].hours, s.clock24);
     view.innerHTML = `
-      ${pageHeader('طريقة الحساب', { back: '#/settings' })}
-      <div class="group list">
-        ${Object.entries(METHODS)
-          .map(
-            ([k, m]) => `<button class="row ${s.method === k ? 'on' : ''}" data-m="${k}">
-              <span class="row-label">${esc(m.name)}<small>الفجر ${num(m.fajr)}° • العشاء ${m.ishaMinutes ? `${num(m.ishaMinutes)} دقيقة بعد المغرب` : `${num(m.isha)}°`}</small></span>
-              ${s.method === k ? icon('check', 20) : ''}</button>`
-          )
-          .join('')}
-      </div>
-      <div class="group">
-        <h4>صلاة العصر</h4>
-        <div class="seg-mini wide" data-asr>
-          <button class="${s.asr === 1 ? 'on' : ''}" data-v="1">الجمهور (ظل الشيء مثله)</button>
-          <button class="${s.asr === 2 ? 'on' : ''}" data-v="2">الحنفي (مثلاه)</button>
-        </div>
-      </div>
+      ${pageHeader('الحساب والتعديل', { back: '#/settings' })}
+      <section class="card calc-card">
+        <div class="calc-head"><span>${icon('sun', 24)}</span><div><b>${esc(m.name)}</b><small>المعتمد في المملكة العربية السعودية</small></div></div>
+        <ul class="calc-rules">
+          <li><b>الفجر</b><span>انخفاض الشمس ${num(m.fajr)}° تحت الأفق</span></li>
+          <li><b>الظهر</b><span>زوال الشمس عن وسط السماء</span></li>
+          <li><b>العصر</b><span>مصير ظل الشيء مثله</span></li>
+          <li><b>المغرب</b><span>غروب قرص الشمس</span></li>
+          <li><b>العشاء</b><span>${num(m.ishaMinutes)} دقيقة بعد المغرب، و${num(m.ramadanIshaMinutes)} في رمضان</span></li>
+        </ul>
+        <p class="hint">تُحسب على جهازك من موقع الشمس في ${esc(s.location.name)}، وتُقرَّب إلى الدقيقة كما في التقويم: وقت الصلاة لا يُعرض قبل دخوله، والشروق لا يُعرض بعد طلوعه.</p>
+      </section>
       <div class="group">
         <h4>تعديل يدوي بالدقائق</h4>
-        ${['sunrise', 'dhuhr', 'asr', 'maghrib', 'fajr']
+        ${['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha']
           .map(
-            (k) => `<div class="row"><span class="row-label">${PRAYER_NAMES[k]}<small>${k === 'sunrise' ? `الشروق ${clockText(t.sunrise.hours, s.clock24)} • الضحى ${clockText(t.duha.hours, s.clock24)} إلى ${clockText(t.duhaEnd.hours, s.clock24)}` : EDIT_NOTE[k]}</small></span>
-              <div class="stepper" data-off="${k}"><button data-d="-1">−</button><b>${num(s.offsets[k] > 0 ? '+' + s.offsets[k] : s.offsets[k])}</b><button data-d="1">+</button></div></div>`
+            (k) => `<div class="row"><span class="row-label">${PRAYER_NAMES[k]}<small>${at(k)}${EDIT_NOTE[k] ? ` · ${EDIT_NOTE[k]}` : ''}</small></span>
+              <div class="stepper" data-off="${k}"><button data-d="-1" aria-label="دقيقة قبل">−</button><b>${num(s.offsets[k] > 0 ? '+' + s.offsets[k] : s.offsets[k] || 0)}</b><button data-d="1" aria-label="دقيقة بعد">+</button></div></div>`
           )
           .join('')}
-        <p class="hint">استعمله ليطابق التطبيق تقويم مسجدك أو وزارة الأوقاف في بلدك. وتتبعه أوقات الضحى ومنتصف الليل والثلث الأخير وأوقات النهي.</p>
+        ${Object.values(s.offsets).some(Boolean) ? `<button class="btn ghost wide" data-zero>${icon('reset', 18)} إلغاء التعديل</button>` : ''}
+        <p class="hint">استعمله ليطابق التطبيق تقويم مسجدك. والعشاء تتبع تعديل المغرب، وتتبع الصلواتِ أوقاتُ الضحى ومنتصف الليل والثلث الأخير وأوقات النهي.</p>
       </div>`;
   };
   draw();
   view.onclick = (e) => {
-    const m = e.target.closest('[data-m]');
-    if (m) s.method = m.dataset.m;
-    const a = e.target.closest('[data-asr] [data-v]');
-    if (a) s.asr = Number(a.dataset.v);
     const o = e.target.closest('[data-off] [data-d]');
     if (o) {
       const k = o.closest('[data-off]').dataset.off;
-      s.offsets[k] = Math.max(-30, Math.min(30, s.offsets[k] + Number(o.dataset.d)));
+      s.offsets[k] = Math.max(-30, Math.min(30, (s.offsets[k] || 0) + Number(o.dataset.d)));
     }
-    if (m || a || o) {
+    if (e.target.closest('[data-zero]')) for (const k of Object.keys(s.offsets)) s.offsets[k] = 0;
+    if (o || e.target.closest('[data-zero]')) {
       save();
-            const y = window.scrollY;
+      const y = window.scrollY;
       draw();
       window.scrollTo(0, y);
     }
@@ -338,14 +338,9 @@ export function renderMethod(view) {
 }
 
 export const APP_ICONS = [
-  ['emerald', 'زمردي'],
-  ['sky', 'أزرق'],
-  ['night', 'ليلي'],
-  ['violet', 'بنفسجي'],
-  ['parchment', 'ورق المصحف'],
-  ['black', 'أسود'],
-  ['burgundy', 'عنابي'],
-  ['gold', 'ذهبي'],
+  ['emerald', 'زمردي', 'محراب ذهبي على أخضر'],
+  ['night', 'ليلي', 'محراب ذهبي في سماء الليل'],
+  ['parchment', 'عاجي', 'محراب أخضر على ورق المصحف'],
 ];
 
 // The home-screen icon. iOS takes it when the app is added to the home screen, so a new
@@ -356,8 +351,8 @@ export function renderIcon(view) {
     const link = `${location.origin}${location.pathname}?icon=${s.appIcon}`;
     view.innerHTML = `
       ${pageHeader('أيقونة التطبيق', { back: '#/settings', sub: 'اختر أيقونة جديدة للتطبيق' })}
-      <div class="icon-grid">
-        ${APP_ICONS.map(([id, name]) => `<button class="icon-pick ${s.appIcon === id ? 'on' : ''}" data-icon="${id}"><img src="icons/alt/${id}.png?v=4" alt="" width="90" height="90"><span>${name}</span></button>`).join('')}
+      <div class="icon-grid three">
+        ${APP_ICONS.map(([id, name, sub]) => `<button class="icon-pick ${s.appIcon === id ? 'on' : ''}" data-icon="${id}"><img src="icons/alt/${id}.png?v=5" alt="" width="96" height="96"><span>${name}</span><small>${sub}</small>${s.appIcon === id ? `<i>${icon('check', 14)}</i>` : ''}</button>`).join('')}
       </div>
       <div class="group">
         <h4>كيف تظهر الأيقونة الجديدة؟</h4>
@@ -377,7 +372,7 @@ export function renderIcon(view) {
       s.appIcon = b.dataset.icon;
       save();
       const l = document.querySelector('link[rel=apple-touch-icon]');
-      if (l) l.href = `icons/alt/${s.appIcon}.png?v=4`; // ?v= as in index.html: a new address so iOS fetches the icon afresh
+      if (l) l.href = `icons/alt/${s.appIcon}.png?v=5`; // ?v= as in index.html: a new address so iOS fetches the icon afresh
       return draw();
     }
     const c = e.target.closest('[data-icon-link]');
@@ -386,151 +381,138 @@ export function renderIcon(view) {
   return { destroy: () => (view.onclick = null) };
 }
 
-// ---- Fonts ----
+// ---- Fonts and colours ----
+// Four tabs: the app (its colour, the interface font, the headings), the adhkar, the verses and the
+// tasbeeh; each shows a live sample at its head.
+
+let fontTab = 'app';
+const restyle = () => window.dispatchEvent(new Event('app:theme'));
 
 export function renderFonts(view) {
   const s = state.settings;
-  const picker = (key, weightKey, title) => `
-    <div class="group fonts">
-      <div class="f-head"><h4>${title}</h4><span>${FONT_NAMES[s[key]]}</span></div>
-      <div class="f-grid" data-font="${key}">
-        ${Object.keys(FONTS)
-          .map(
-            (v) => `<button class="${s[key] === v ? 'on' : ''}" data-v="${v}">
-              <small>${FONT_NAMES[v]}</small>${s[key] === v ? `<i>${icon('check', 14)}</i>` : ''}
-              <b style="font-family:${FONTS[v]}">أبجد هوز · ${num(123)}</b></button>`
-          )
-          .join('')}
-      </div>
-      <div class="f-head"><h4>وزن الخط</h4><span>${WEIGHTS.find((w) => w[0] === s[weightKey])?.[1] || ''}</span></div>
-      <div class="chips scroll" data-weight="${weightKey}">
-        ${WEIGHTS.map(([w, l]) => `<button class="chip-opt ${s[weightKey] === w ? 'on' : ''}" data-v="${w}" style="font-family:${FONTS[s[key]]};font-weight:${w}">${l}</button>`).join('')}
-      </div>
-    </div>`;
-  // A size with − and + and a slider: the adhkar's text scale, or the tasbeeh dhikr's pixels.
+  const T = state.tasbeeh;
+  // Each size: its value, bounds and step, and how it reads.
   const SIZES = {
-    text: { get: () => s.textScale, set: (v) => (s.textScale = Math.round(Math.max(0.85, Math.min(1.5, v)) * 100) / 100), min: 0.85, max: 1.5, step: 0.05, show: (v) => `${num(Math.round(v * 100))}%` },
-    tsb: { get: () => state.tasbeeh.fontSize || 40, set: (v) => (state.tasbeeh.fontSize = Math.round(Math.max(22, Math.min(110, v)))), min: 22, max: 110, step: 2, show: (v) => num(v) },
+    head: { get: () => s.headScale || 1, set: (v) => (s.headScale = v), min: 0.8, max: 1.3, step: 0.02, pct: true },
+    text: { get: () => s.textScale || 1, set: (v) => (s.textScale = v), min: 0.85, max: 1.6, step: 0.05, pct: true },
+    ayah: { get: () => s.ayahScale || 1, set: (v) => (s.ayahScale = v), min: 0.8, max: 1.6, step: 0.05, pct: true },
+    tsb: { get: () => T.fontSize || 40, set: (v) => (T.fontSize = v), min: 22, max: 110, step: 2 },
   };
-  const sizer = (k, title, shown) => `
-    <div class="group fonts">
-      <div class="f-head"><h4>${title}</h4><span data-size-out="${k}">${shown}</span></div>
-      <div class="f-size">
-        <button class="icon-btn ghost" data-size="${k}" data-d="-1" aria-label="أصغر">${icon('minus', 22)}</button>
-        <input type="range" min="${SIZES[k].min}" max="${SIZES[k].max}" step="${SIZES[k].step}" value="${SIZES[k].get()}" data-size-range="${k}">
-        <button class="icon-btn ghost" data-size="${k}" data-d="1" aria-label="أكبر">${icon('plus', 22)}</button>
-      </div>
+  const shown = (k) => (SIZES[k].pct ? `${num(Math.round(SIZES[k].get() * 100))}٪` : num(SIZES[k].get()));
+  const head = (title, value = '') => `<div class="f-head"><h4>${title}</h4><span>${value}</span></div>`;
+  const fonts = (key) => `
+    <div class="f-grid" data-font="${key}">
+      ${Object.keys(FONTS)
+        .map((v) => `<button class="${s[key] === v ? 'on' : ''}" data-v="${v}"><small>${FONT_NAMES[v]}</small>${s[key] === v ? `<i>${icon('check', 14)}</i>` : ''}<b style="font-family:${FONTS[v]}">أبجد هوز · ${num(123)}</b></button>`)
+        .join('')}
     </div>`;
-  const setSize = (k, v) => {
-    const z = SIZES[k];
-    z.set(v);
-    save();
-    $(`[data-size-out="${k}"]`, view).textContent = z.show(z.get());
-    $(`[data-size-range="${k}"]`, view).value = z.get();
-    if (k === 'text') $('[data-text-sample]', view).style.fontSize = `calc(1.3rem * ${s.textScale})`;
-    else $('[data-tsb-sample]', view).style.fontSize = `${Math.min(48, z.get())}px`;
-  };
-  const draw = () => {
-    view.innerHTML = `
-      ${pageHeader('الخطوط والألوان', { back: '#/settings' })}
+  const weights = (key, fontKey) => `
+    <div class="chips scroll" data-weight="${key}">
+      ${WEIGHTS.map(([w, l]) => `<button class="chip-opt ${s[key] === w ? 'on' : ''}" data-v="${w}" style="font-family:${FONTS[s[fontKey]]};font-weight:${w}">${l}</button>`).join('')}
+    </div>`;
+  const sizer = (k) => `
+    <div class="f-size">
+      <button class="icon-btn ghost" data-size="${k}" data-d="-1" aria-label="أصغر">${icon('minus', 22)}</button>
+      <input type="range" min="${SIZES[k].min}" max="${SIZES[k].max}" step="${SIZES[k].step}" value="${SIZES[k].get()}" data-size-range="${k}" aria-label="الحجم">
+      <button class="icon-btn ghost" data-size="${k}" data-d="1" aria-label="أكبر">${icon('plus', 22)}</button>
+    </div>`;
+  const swatches = (name, map, cur) => `
+    <div class="q-colors" data-swatch="${name}">
+      ${Object.entries(map)
+        .map(([v, [label, c]]) => `<button class="${cur === v ? 'on' : ''} ${c ? '' : 'auto'}" data-v="${v}" style="--c:${c || 'var(--ink)'}" aria-label="${label}" title="${label}">${cur === v ? icon('check', 16) : ''}</button>`)
+        .join('')}
+    </div>`;
+  const sample = (k) =>
+    ({
+      app: `<div class="fx-prev app"><b>مواقيت الصلاة</b><p>نص الواجهة بخط ${FONT_NAMES[s.fontUi]}، وهذا لون التطبيق.</p><span class="fx-btn">${icon('check', 16)} زر</span></div>`,
+      adhkar: `<div class="fx-prev"><p class="dhikr-text" style="--scale:${s.textScale || 1}">سبحان الله وبحمده، سبحان الله العظيم</p></div>`,
+      quran: `<div class="fx-prev quran"><p class="dhikr-text hafs">﴿ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ﴾</p></div>`,
+      tsb: `<div class="fx-prev tsb"><p class="tsb-sample" style="font-size:${Math.min(56, T.fontSize || 40)}px">سبحان الله وبحمده</p></div>`,
+    })[k];
+  const panes = {
+    app: () => `
       <div class="group fonts">
-        <div class="f-head"><h4>لون التطبيق</h4><span>${esc(ACCENTS.find((a) => a[0] === (s.accent || 'blue'))?.[1] || '')}</span></div>
-        <div class="accent-pick" data-accent-pick>
-          ${ACCENTS.map(([id, name, c]) => `<button class="${(s.accent || 'blue') === id ? 'on' : ''}" data-v="${id}" style="--c:${c}" aria-label="${name}">${(s.accent || 'blue') === id ? icon('check', 18) : ''}</button>`).join('')}
+        ${head('لون التطبيق', esc(ACCENTS.find((a) => a[0] === s.accent)?.[1] || ''))}
+        <div class="accent-pick named" data-accent-pick>
+          ${ACCENTS.map(([id, name, c]) => `<button class="${s.accent === id ? 'on' : ''}" data-v="${id}" style="--c:${c}"><i>${s.accent === id ? icon('check', 18) : ''}</i><small>${name}</small></button>`).join('')}
         </div>
       </div>
-      ${picker('fontUi', 'uiWeight', 'خط الواجهة')}
-      <div class="group fonts">
-        <div class="f-head"><h4>حجم العناوين</h4><span data-head-pct>${num(Math.round(s.headScale * 100))}%</span></div>
-        <div class="f-size">
-          <button class="icon-btn ghost" data-head="-0.02" aria-label="أصغر">${icon('minus', 22)}</button>
-          <input type="range" min="0.8" max="1.3" step="0.01" value="${s.headScale}" data-head-range>
-          <button class="icon-btn ghost" data-head="0.02" aria-label="أكبر">${icon('plus', 22)}</button>
-        </div>
-        <button class="link" data-head-reset>الحجم الأصلي · ${num(100)}%</button>
-        <p class="hint">كل حجم نسبة إلى تصميم التطبيق. العناوين البارزة تحتفظ بوزن أثقل لتبقى واضحة.</p>
-      </div>
-      ${picker('fontText', 'textWeight', 'خط الأذكار')}
-      <div class="group fonts">
-        <div class="f-head"><h4>خط الآيات القرآنية</h4><span>${QURAN_FONTS[s.fontQuran || 'hafs'][0]}</span></div>
+      <div class="group fonts">${head('خط الواجهة', FONT_NAMES[s.fontUi])}${fonts('fontUi')}${head('وزن الخط', WEIGHTS.find((w) => w[0] === s.uiWeight)?.[1] || '')}${weights('uiWeight', 'fontUi')}</div>
+      <div class="group fonts">${head('حجم العناوين', `<span data-size-out="head">${shown('head')}</span>`)}${sizer('head')}</div>`,
+    adhkar: () => `
+      <div class="group fonts">${head('حجم الخط', `<span data-size-out="text">${shown('text')}</span>`)}${sizer('text')}
+        ${head('لون الخط', (TEXT_COLORS[s.textColor] || TEXT_COLORS.auto)[0])}${swatches('textColor', TEXT_COLORS, s.textColor || 'auto')}</div>
+      <div class="group fonts">${head('نوع الخط', FONT_NAMES[s.fontText])}${fonts('fontText')}${head('وزن الخط', WEIGHTS.find((w) => w[0] === s.textWeight)?.[1] || '')}${weights('textWeight', 'fontText')}</div>`,
+    quran: () => `
+      <div class="group fonts">${head('حجم الخط', `<span data-size-out="ayah">${shown('ayah')}</span>`)}${sizer('ayah')}
+        <p class="hint">${icon('zoomIn', 16)} وفي صفحات الأذكار والسور: باعد بين إصبعين على النص للتكبير، وقرّبهما للتصغير.</p>
+        ${head('لون الآيات', (QURAN_COLORS[s.quranColor] || QURAN_COLORS.blue)[0])}${swatches('quranColor', QURAN_COLORS, s.quranColor || 'blue')}</div>
+      <div class="group fonts">${head('نوع الخط', QURAN_FONTS[s.fontQuran || 'hafs'][0])}
         <div class="f-grid q-grid" data-qfont>
           ${Object.entries(QURAN_FONTS).map(([v, [name, fam]]) => `<button class="${(s.fontQuran || 'hafs') === v ? 'on' : ''}" data-v="${v}"><small>${name}</small>${(s.fontQuran || 'hafs') === v ? `<i>${icon('check', 14)}</i>` : ''}<b style="font-family:${fam}">ٱلۡحَمۡدُ لِلَّهِ</b></button>`).join('')}
         </div>
-        <div class="f-head"><h4>لون الآيات</h4><span>${(QURAN_COLORS[s.quranColor] || QURAN_COLORS.blue)[0]}</span></div>
-        <div class="q-colors" data-qcolor>
-          ${Object.entries(QURAN_COLORS).map(([v, [name, c]]) => `<button class="${(s.quranColor || 'blue') === v ? 'on' : ''}" data-v="${v}" style="--c:${c}" aria-label="${name}">${(s.quranColor || 'blue') === v ? icon('check', 16) : ''}</button>`).join('')}
-        </div>
-        <div class="f-head"><h4>وزن خط الآيات</h4><span>${QURAN_WEIGHTS.find((w) => w[0] === (s.quranWeight || 400))?.[1] || ''}</span></div>
-        <div class="chips scroll" data-qweight>
-          ${QURAN_WEIGHTS.map(([w, l]) => `<button class="chip-opt ${(s.quranWeight || 400) === w ? 'on' : ''}" data-v="${w}">${l}</button>`).join('')}
-        </div>
-        <p class="hafs q-sample" style="font-size:24px;line-height:2;text-align:center;margin:12px 0 0">﴿ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ﴾</p>
-      </div>
-      ${sizer('text', 'حجم خط الأذكار', `${num(Math.round(s.textScale * 100))}%`)}
-      <p class="sample amiri" data-text-sample style="font-size:calc(1.3rem * ${s.textScale})">سبحان الله وبحمده، سبحان الله العظيم</p>
-      <p class="hint center">لآيات القرآن خطها ولونها ووزنها في «خط الآيات القرآنية» أعلاه.</p>
-      ${picker('fontTsb', 'tsbWeight', 'خط السبحة')}
-      ${sizer('tsb', 'حجم خط السبحة', num(state.tasbeeh.fontSize || 40))}
-      <p class="sample tsb-sample" data-tsb-sample style="font-size:${Math.min(48, state.tasbeeh.fontSize || 40)}px">سبحان الله وبحمده</p>`;
+        ${head('وزن الخط', QURAN_WEIGHTS.find((w) => w[0] === (s.quranWeight || 400))?.[1] || '')}
+        <div class="chips scroll" data-qweight>${QURAN_WEIGHTS.map(([w, l]) => `<button class="chip-opt ${(s.quranWeight || 400) === w ? 'on' : ''}" data-v="${w}">${l}</button>`).join('')}</div>
+      </div>`,
+    tsb: () => `
+      <div class="group fonts">${head('حجم الخط', `<span data-size-out="tsb">${shown('tsb')}</span>`)}${sizer('tsb')}</div>
+      <div class="group fonts">${head('نوع الخط', FONT_NAMES[s.fontTsb])}${fonts('fontTsb')}${head('وزن الخط', WEIGHTS.find((w) => w[0] === s.tsbWeight)?.[1] || '')}${weights('tsbWeight', 'fontTsb')}</div>
+      <p class="hint center">ولون السبحة وشكلها في «إعدادات السبحة».</p>`,
+  };
+  const TABS = [['app', 'التطبيق'], ['adhkar', 'الأذكار'], ['quran', 'الآيات'], ['tsb', 'السبحة']];
+  const draw = () => {
+    view.innerHTML = `
+      ${pageHeader('الخطوط والألوان', { back: '#/settings' })}
+      <div class="fx-tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${fontTab === k}" class="${fontTab === k ? 'on' : ''}" data-pane="${k}">${l}</button>`).join('')}</div>
+      <div class="fx-sample" data-sample>${sample(fontTab)}</div>
+      ${panes[fontTab]()}`;
   };
   draw();
-  const setHead = (v) => {
-    s.headScale = Math.round(Math.max(0.8, Math.min(1.3, v)) * 100) / 100;
+  // A redraw that keeps the page where it was (and a row of weights where it was scrolled).
+  const redraw = (weightKey) => {
+    const y = window.scrollY;
+    const x = weightKey ? $(`[data-weight="${weightKey}"]`, view)?.scrollLeft : 0;
+    draw();
+    window.scrollTo(0, y);
+    if (weightKey) $(`[data-weight="${weightKey}"]`, view).scrollLeft = x;
+  };
+  const setSize = (k, v) => {
+    const z = SIZES[k];
+    const round = z.pct ? 100 : 1;
+    z.set(Math.round(Math.max(z.min, Math.min(z.max, v)) * round) / round);
     save();
-    $('[data-head-pct]', view).textContent = `${num(Math.round(s.headScale * 100))}%`;
-    $('[data-head-range]', view).value = s.headScale;
+    restyle();
+    $(`[data-size-out="${k}"]`, view).textContent = shown(k);
+    $(`[data-size-range="${k}"]`, view).value = z.get();
+    $('[data-sample]', view).innerHTML = sample(fontTab);
   };
   view.onclick = (e) => {
+    const tb = e.target.closest('[data-pane]');
+    if (tb) {
+      fontTab = tb.dataset.pane;
+      return draw();
+    }
     const ac = e.target.closest('[data-accent-pick] [data-v]');
-    if (ac) {
-      s.accent = ac.dataset.v;
-      save();
-      const y = window.scrollY;
-      draw();
-      return window.scrollTo(0, y);
-    }
-    const qc = e.target.closest('[data-qcolor] [data-v]');
+    if (ac) s.accent = ac.dataset.v;
+    const sw = e.target.closest('[data-swatch] [data-v]');
+    if (sw) s[sw.closest('[data-swatch]').dataset.swatch] = sw.dataset.v;
     const qw = e.target.closest('[data-qweight] [data-v]');
-    if (qc || qw) {
-      if (qc) s.quranColor = qc.dataset.v;
-      if (qw) s.quranWeight = Number(qw.dataset.v);
-      save();
-      const c = QURAN_COLORS[s.quranColor] || QURAN_COLORS.blue;
-      const r = document.documentElement.style;
-      r.setProperty('--ayah-light', c[1]);
-      r.setProperty('--ayah-dark', c[2]);
-      r.setProperty('--quran-weight', String(s.quranWeight || 400));
-      return draw();
-    }
+    if (qw) s.quranWeight = Number(qw.dataset.v);
     const qf = e.target.closest('[data-qfont] [data-v]');
-    if (qf) {
-      s.fontQuran = qf.dataset.v;
-      save();
-      document.documentElement.style.setProperty('--font-quran', QURAN_FONTS[s.fontQuran][1]);
-      return draw();
-    }
+    if (qf) s.fontQuran = qf.dataset.v;
     const f = e.target.closest('[data-font] [data-v]');
-    const w = e.target.closest('[data-weight] [data-v]');
     if (f) s[f.closest('[data-font]').dataset.font] = f.dataset.v;
+    const w = e.target.closest('[data-weight] [data-v]');
     if (w) s[w.closest('[data-weight]').dataset.weight] = Number(w.dataset.v);
-    if (f || w) {
+    if (ac || sw || qw || qf || f || w) {
       save();
-      const y = window.scrollY;
-      const x = w ? w.parentElement.scrollLeft : 0;
-      const which = w?.closest('[data-weight]').dataset.weight;
-      draw();
-      window.scrollTo(0, y);
-      if (which) $(`[data-weight="${which}"]`, view).scrollLeft = x;
-      return;
+      restyle();
+      return redraw(w?.closest('[data-weight]').dataset.weight);
     }
     const z = e.target.closest('[data-size]');
-    if (z) return setSize(z.dataset.size, SIZES[z.dataset.size].get() + Number(z.dataset.d) * SIZES[z.dataset.size].step);
-    const h = e.target.closest('[data-head]');
-    if (h) return setHead(s.headScale + Number(h.dataset.head));
-    if (e.target.closest('[data-head-reset]')) setHead(1);
+    if (z) setSize(z.dataset.size, SIZES[z.dataset.size].get() + Number(z.dataset.d) * SIZES[z.dataset.size].step);
   };
   view.oninput = (e) => {
-    if (e.target.matches('[data-head-range]')) setHead(Number(e.target.value));
     if (e.target.matches('[data-size-range]')) setSize(e.target.dataset.sizeRange, Number(e.target.value));
   };
   return { destroy: () => (view.onclick = view.oninput = null) };
@@ -569,57 +551,156 @@ export function renderNotify(view) {
   return { destroy: () => (view.onclick = null) };
 }
 
-// «ترتيب الرئيسية والأدوات»: move each shortcut and tool up or down, or hide it.
+// «ترتيب الرئيسية والأدوات»: three tabs (the home's sections, its shortcuts, the tools). Each item
+// is dragged by its handle to a new place, or hidden with the eye and shown again from below.
+let orderTab = 'sections';
+
 export async function renderOrder(view) {
   const [{ QUICK, SECTIONS }, { TOOLS }, { ordered }] = await Promise.all([import('./home.js'), import('./tools.js'), import('../order.js')]);
   if (location.hash !== '#/settings/order') return; // the user left while it loaded
-  const LISTS = { sections: ['أقسام الرئيسية', SECTIONS], home: ['اختصارات الرئيسية', QUICK], tools: ['الأدوات', TOOLS] };
+  const LISTS = { sections: ['أقسام الرئيسية', SECTIONS], home: ['الاختصارات', QUICK], tools: ['الأدوات', TOOLS] };
   const s = state.settings;
   const conf = (k) => (s.order ??= {})[k] ??= { list: [], hidden: [] };
+  const iconOf = (k, x) => (k === 'tools' ? x[3] : x[2]);
   const draw = () => {
+    const k = orderTab;
+    const all = ordered(k, LISTS[k][1], true);
+    const hidden = conf(k).hidden;
+    const shown = all.filter((x) => !hidden.includes(x[0]));
+    const off = all.filter((x) => hidden.includes(x[0]));
     view.innerHTML = `
       ${pageHeader('ترتيب الرئيسية والأدوات', { back: '#/settings' })}
-      ${Object.entries(LISTS).map(([k, [title, list]]) => {
-        const all = ordered(k, list, true);
-        const hidden = conf(k).hidden;
-        return `<div class="group"><h4>${title}</h4>
-          ${all.map(([href, name, a, b], i) => {
-            const ic = k === 'tools' ? b : a;
-            const off = hidden.includes(href);
-            return `<div class="row ord ${off ? 'off' : ''}"><span class="row-icon">${icon(ic, 20)}</span><span class="row-label">${esc(name)}</span>
-              <button class="icon-btn ghost sm" data-mv="${k}|${i}|-1" ${i ? '' : 'disabled'} aria-label="لأعلى">${icon('up', 18)}</button>
-              <button class="icon-btn ghost sm" data-mv="${k}|${i}|1" ${i < all.length - 1 ? '' : 'disabled'} aria-label="لأسفل">${icon('down', 18)}</button>
-              ${toggle(`show:${k}|${href}`, !off)}</div>`;
-          }).join('')}
-          <button class="btn ghost wide" data-reset-order="${k}">${icon('reset', 18)} الترتيب الأصلي</button></div>`;
-      }).join('')}`;
+      <div class="fx-tabs" role="tablist">${Object.entries(LISTS)
+        .map(([id, [title, list]]) => `<button role="tab" aria-selected="${id === k}" class="${id === k ? 'on' : ''}" data-pane="${id}">${title}<small>${num(ordered(id, list).length)}</small></button>`)
+        .join('')}</div>
+      <p class="hint ord-hint">${icon('grip', 16)} اسحب من المقبض لتغيير الترتيب، و${icon('eye', 16)} للإخفاء.</p>
+      <div class="group ord-list" data-list>
+        ${shown
+          .map(
+            (x) => `<div class="ord" data-href="${esc(x[0])}">
+              <button class="ord-grip" data-grip aria-label="اسحب لتغيير الترتيب">${icon('grip', 20)}</button>
+              <span class="ord-ic">${icon(iconOf(k, x), 22)}</span><b>${esc(x[1])}</b>
+              <button class="ord-move" data-mv="-1" aria-label="لأعلى">${icon('up', 16)}</button>
+              <button class="ord-eye" data-hide="${esc(x[0])}" aria-label="إخفاء">${icon('eye', 20)}</button>
+            </div>`
+          )
+          .join('') || '<p class="hint center">كل العناصر مخفية</p>'}
+      </div>
+      ${
+        off.length
+          ? `<h3 class="section-title small">${icon('eyeOff', 16)} مخفية · ${num(off.length)}</h3>
+        <div class="group ord-list off">
+          ${off.map((x) => `<div class="ord"><span class="ord-ic">${icon(iconOf(k, x), 22)}</span><b>${esc(x[1])}</b><button class="btn ghost sm" data-show="${esc(x[0])}">${icon('plus', 16)} إظهار</button></div>`).join('')}
+        </div>`
+          : ''
+      }
+      <button class="btn ghost wide" data-reset-order>${icon('reset', 18)} الترتيب الأصلي لـ«${LISTS[k][0]}»</button>`;
   };
   draw();
+  // The order on the page, the hidden ones after it, kept as the saved order.
+  const commit = () => {
+    const c = conf(orderTab);
+    const now = [...view.querySelectorAll('[data-list] [data-href]')].map((el) => el.dataset.href);
+    c.list = [...now, ...ordered(orderTab, LISTS[orderTab][1], true).map((x) => x[0]).filter((h) => !now.includes(h))];
+    save();
+  };
+  const keep = (fn) => {
+    const y = window.scrollY;
+    fn();
+    draw();
+    window.scrollTo(0, y);
+  };
+
+  // Dragging: the row follows the finger, and the others make way as it passes their middle.
+  let drag = null;
+  const onDown = (e) => {
+    const g = e.target.closest('[data-grip]');
+    if (!g) return;
+    e.preventDefault();
+    const rowEl = g.closest('.ord');
+    drag = { rowEl, y: e.clientY, id: e.pointerId };
+    rowEl.classList.add('dragging');
+    g.setPointerCapture?.(e.pointerId);
+    haptic(10);
+  };
+  const onMove = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    const { rowEl } = drag;
+    rowEl.style.transform = `translateY(${e.clientY - drag.y}px)`;
+    const list = rowEl.parentElement;
+    const rows = [...list.children].filter((r) => r !== rowEl && r.matches('.ord'));
+    for (const r of rows) {
+      const b = r.getBoundingClientRect();
+      const mid = b.top + b.height / 2;
+      const before = rowEl.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_PRECEDING;
+      if (before && e.clientY < mid) {
+        const top = rowEl.getBoundingClientRect().top;
+        list.insertBefore(rowEl, r);
+        drag.y += rowEl.getBoundingClientRect().top - top;
+        rowEl.style.transform = `translateY(${e.clientY - drag.y}px)`;
+        haptic(8);
+        break;
+      }
+      if (!before && e.clientY > mid) {
+        const top = rowEl.getBoundingClientRect().top;
+        list.insertBefore(rowEl, r.nextSibling);
+        drag.y += rowEl.getBoundingClientRect().top - top;
+        rowEl.style.transform = `translateY(${e.clientY - drag.y}px)`;
+        haptic(8);
+      }
+    }
+  };
+  const onUp = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.rowEl.classList.remove('dragging');
+    drag.rowEl.style.transform = '';
+    drag = null;
+    commit();
+  };
+  view.addEventListener('pointerdown', onDown);
+  view.addEventListener('pointermove', onMove);
+  view.addEventListener('pointerup', onUp);
+  view.addEventListener('pointercancel', onUp);
+
   view.onclick = (e) => {
-    const m = e.target.closest('[data-mv]');
-    if (m) {
-      const [k, i, d] = m.dataset.mv.split('|');
-      const list = ordered(k, LISTS[k][1], true).map((x) => x[0]);
-      const a = Number(i), b = a + Number(d);
-      [list[a], list[b]] = [list[b], list[a]];
-      conf(k).list = list;
-      save();
+    const tb = e.target.closest('[data-pane]');
+    if (tb) {
+      orderTab = tb.dataset.pane;
       return draw();
     }
-    const r = e.target.closest('[data-reset-order]');
-    if (r) {
-      s.order[r.dataset.resetOrder] = { list: [], hidden: [] };
-      save();
-      draw();
+    const mv = e.target.closest('[data-mv]');
+    if (mv) {
+      const r = mv.closest('.ord');
+      if (r.previousElementSibling) r.parentElement.insertBefore(r, r.previousElementSibling);
+      return keep(commit);
     }
+    const h = e.target.closest('[data-hide]');
+    if (h)
+      return keep(() => {
+        conf(orderTab).hidden.push(h.dataset.hide);
+        save();
+      });
+    const sh = e.target.closest('[data-show]');
+    if (sh)
+      return keep(() => {
+        const c = conf(orderTab);
+        c.hidden = c.hidden.filter((x) => x !== sh.dataset.show);
+        save();
+      });
+    if (e.target.closest('[data-reset-order]'))
+      keep(() => {
+        s.order[orderTab] = { list: [], hidden: [] };
+        save();
+      });
   };
-  view.onchange = (e) => {
-    if (!e.target.name?.startsWith('show:')) return;
-    const [k, href] = e.target.name.slice(5).split('|');
-    const h = conf(k).hidden;
-    conf(k).hidden = e.target.checked ? h.filter((x) => x !== href) : [...h, href];
-    save();
-    draw();
+  return {
+    destroy() {
+      view.onclick = null;
+      view.removeEventListener('pointerdown', onDown);
+      view.removeEventListener('pointermove', onMove);
+      view.removeEventListener('pointerup', onUp);
+      view.removeEventListener('pointercancel', onUp);
+    },
   };
-  return { destroy: () => ((view.onclick = null), (view.onchange = null)) };
 }

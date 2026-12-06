@@ -1,22 +1,10 @@
 // Prayer times computed on the device from the sun's position (the method used by
 // praytimes.org), so they work offline and need no server.
 
+// The app follows the Umm al-Qura calendar alone: Fajr at the sun 18.5° below the horizon, Isha an
+// hour and a half after Maghrib (two hours in Ramadan), Asr when a thing's shadow equals its length.
 export const METHODS = {
-  umm_al_qura: { name: 'أم القرى — مكة المكرمة', fajr: 18.5, ishaMinutes: 90, ramadanIshaMinutes: 120 },
-  mwl: { name: 'رابطة العالم الإسلامي', fajr: 18, isha: 17 },
-  egypt: { name: 'الهيئة المصرية العامة للمساحة', fajr: 19.5, isha: 17.5 },
-  karachi: { name: 'جامعة العلوم الإسلامية بكراتشي', fajr: 18, isha: 18 },
-  kuwait: { name: 'وزارة الأوقاف الكويتية', fajr: 18, isha: 17.5 },
-  qatar: { name: 'قطر', fajr: 18, ishaMinutes: 90 },
-  gulf: { name: 'الإمارات', fajr: 18.2, isha: 18.2 },
-  jordan: { name: 'الأردن', fajr: 18, isha: 18 },
-  algeria: { name: 'الجزائر', fajr: 18, isha: 17 },
-  morocco: { name: 'المغرب', fajr: 19, isha: 17 },
-  tunisia: { name: 'تونس', fajr: 18, isha: 18 },
-  turkey: { name: 'تركيا', fajr: 18, isha: 17 },
-  isna: { name: 'أمريكا الشمالية (ISNA)', fajr: 15, isha: 15 },
-  france: { name: 'فرنسا (UOIF)', fajr: 12, isha: 12 },
-  singapore: { name: 'سنغافورة وماليزيا وإندونيسيا', fajr: 20, isha: 18 },
+  umm_al_qura: { name: 'تقويم أم القرى', fajr: 18.5, ishaMinutes: 90, ramadanIshaMinutes: 120 },
 };
 
 export const PRAYER_NAMES = {
@@ -85,18 +73,22 @@ export function solarTimes(year, month, day, lat, lng, tz, opts) {
     return angleTime(-acot(factor + tan(Math.abs(lat - decl))), t);
   };
 
-  const t = {
-    fajr: angleTime(opts.fajr, 5 / 24, true),
-    sunrise: angleTime(0.833, 6 / 24, true),
-    dhuhr: midDay(12 / 24),
-    asr: asrTime(opts.asr || 1, 13 / 24),
-    maghrib: angleTime(0.833, 18 / 24),
-    isha: opts.ishaMinutes ? 0 : angleTime(opts.isha, 18 / 24),
+  // Each time is computed twice: first at a rough guess of its hour, then again at the hour found,
+  // since the sun's declination and the equation of time move during the day (as praytimes.org does).
+  const at = (g, k, d) => (isNaN(g?.[k]) ? d : g[k]) / 24;
+  const pass = (g) => ({
+    fajr: angleTime(opts.fajr, at(g, 'fajr', 5), true),
+    sunrise: angleTime(0.833, at(g, 'sunrise', 6), true),
+    dhuhr: midDay(at(g, 'dhuhr', 12)),
+    asr: asrTime(opts.asr || 1, at(g, 'asr', 13)),
+    maghrib: angleTime(0.833, at(g, 'maghrib', 18)),
+    isha: opts.ishaMinutes ? 0 : angleTime(opts.isha, at(g, 'isha', 18)),
     // The ends of Asr's chosen time and of Maghrib's: the shadow twice the thing's length (the
     // second day of Jibril's prayers), and the red twilight gone (the sun about 17° down).
-    yellow: asrTime(2, 14 / 24),
-    shafaq: angleTime(17, 18 / 24),
-  };
+    yellow: asrTime(2, at(g, 'yellow', 14)),
+    shafaq: angleTime(17, at(g, 'shafaq', 18)),
+  });
+  const t = pass(pass(null));
   for (const k in t) t[k] += tz - lng / 15;
   if (opts.ishaMinutes) t.isha = t.maghrib + opts.ishaMinutes / 60;
 
@@ -159,8 +151,9 @@ const ROUND_UP = new Set(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'lastThird'
 const ROUND_DOWN = new Set(['sunrise', 'yellow', 'shafaq', 'midnight', 'firstThird']);
 
 export function dayTimes(day, settings, isRamadan = false) {
-  const { location, method, asr, offsets = {} } = settings;
-  const m = METHODS[method] || METHODS.umm_al_qura;
+  const { location, offsets = {} } = settings;
+  const m = METHODS.umm_al_qura;
+  const asr = 1; // the shadow equal to the thing, as Umm al-Qura
   const noonUTC = new Date(Date.UTC(day.y, day.m - 1, day.d, 12));
   const tz = tzOffset(location.tz, noonUTC);
   const opts = {
@@ -176,7 +169,9 @@ export function dayTimes(day, settings, isRamadan = false) {
     // To the minute, after any manual correction, as the Umm al-Qura tables do: a prayer's time (and
     // the night's last third) is never shown before it has come (rounded up), sunrise and the end of
     // a time (the shadow twice the length, the twilight, the middle and the first third of the night) never after it.
-    const exact = raw[k] * 60 + (offsets[k] || 0);
+    // Isha a fixed time after Maghrib moves with Maghrib's correction too.
+    const follow = k === 'isha' && opts.ishaMinutes ? offsets.maghrib || 0 : 0;
+    const exact = raw[k] * 60 + (offsets[k] || 0) + follow;
     const minutes = ROUND_UP.has(k) ? Math.ceil(exact - 1e-6) : ROUND_DOWN.has(k) ? Math.floor(exact + 1e-6) : Math.round(exact);
     out[k] = { key: k, name: PRAYER_NAMES[k], hours: minutes / 60, at: base + (minutes - tz * 60) * 60000 };
   }

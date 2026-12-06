@@ -35,6 +35,80 @@ const sizeOf = (text) => {
   return text.length > 140 ? 24 : text.length > 80 ? 28 : text.length > 40 ? 34 : 40; // the longer, the smaller
 };
 
+let redraw = null; // the open counter page, to show a change of its settings
+
+// «إعدادات العداد», from the counter's menu or from the app's settings.
+export function counterSettings() {
+  const c = cfg();
+  const cur = () => list()[c.i] || list()[0] || '';
+  const chips = (name, opts, val) =>
+    `<div class="chips wrap" data-chip="${name}">${opts.map(([v, l]) => `<button class="chip-opt ${String(v) === String(val) ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  openSheet(
+    `<div data-body></div>`,
+    (el) => {
+      const body = el.querySelector('[data-body]');
+      const drawS = () => {
+        const custom = ![33, 100, 0].includes(c.alertEvery);
+        body.innerHTML = `
+          <div class="ct-preview"><p style="font-size:${Math.min(28, sizeOf(cur()))}px">${esc(cur())}</p><b style="opacity:${c.opacity / 100}">${num(countOf(cur()))}</b><small>معاينة</small></div>
+          <div class="group ct-group">
+            <div class="row"><span class="row-label">الاهتزاز مع كل عدّة</span>${toggle('vib', c.vib)}</div>
+            <div class="row"><span class="row-label">صوت العدّ<small>لا يُسمع والجوال على الصامت</small></span>${toggle('sound', !c.mute)}</div>
+          </div>
+          <h4 class="sheet-sub">تنبيه كل</h4>
+          ${chips('alert', ALERTS.map(([v, l]) => [v, v === -1 && custom ? `كل ${num(c.alertEvery)}` : l]), custom ? -1 : c.alertEvery)}
+          <h4 class="sheet-sub">حجم خط الذكر</h4>
+          ${chips('size', SIZES.map(([k, l]) => [k, l]), c.size)}
+          <h4 class="sheet-sub">وضوح الرقم</h4>
+          ${chips('opacity', OPACITY.map((v) => [v, `${num(v)}٪`]), c.opacity)}
+          <h4 class="sheet-sub">شكل القسم</h4>
+          <div class="seg-mini wide" data-mode>
+            <button class="${c.mode === 'pages' ? 'on' : ''}" data-v="pages">صفحات</button>
+            <button class="${c.mode !== 'pages' ? 'on' : ''}" data-v="page">صفحة واحدة</button>
+          </div>
+          <p class="hint">«صفحات»: اسحب يميناً أو يساراً، أو استعمل الأسهم أسفل العداد. «صفحة واحدة»: ذكر واحد، وتختار غيره من القائمة.</p>`;
+      };
+      drawS();
+      const changed = () => {
+        save();
+        redraw?.();
+        drawS();
+      };
+      body.addEventListener('change', (e) => {
+        if (e.target.name === 'vib') c.vib = e.target.checked;
+        if (e.target.name === 'sound') {
+          c.mute = !e.target.checked;
+          if (!c.mute) {
+            unlockAudio();
+            tick();
+          }
+        }
+        changed();
+      });
+      body.addEventListener('click', (e) => {
+        const m = e.target.closest('[data-mode] [data-v]');
+        if (m) c.mode = m.dataset.v;
+        const ch = e.target.closest('[data-chip] [data-v]');
+        if (ch) {
+          const name = ch.closest('[data-chip]').dataset.chip;
+          if (name === 'size') c.size = ch.dataset.v;
+          if (name === 'opacity') c.opacity = Number(ch.dataset.v);
+          if (name === 'alert') {
+            let v = Number(ch.dataset.v);
+            if (v === -1) {
+              v = Math.round(Number(prompt('كل كم عدّة يهتز الجوال؟', String(c.alertEvery > 0 ? c.alertEvery : 50))));
+              if (!(v > 0)) v = c.alertEvery;
+            }
+            c.alertEvery = v;
+          }
+        }
+        if (m || ch) changed();
+      });
+    },
+    { title: 'إعدادات العداد' }
+  );
+}
+
 export function render(view) {
   const c = cfg();
   c.i = Math.max(0, Math.min(list().length - 1, c.i));
@@ -42,23 +116,30 @@ export function render(view) {
 
   const draw = () => {
     const items = list();
+    const n = countOf(cur());
     view.innerHTML = `
       <section class="ct" data-area>
         <div class="ct-top" data-ui>
           <a class="ct-btn" href="#/home" aria-label="رجوع">${icon('back', 22)}</a>
+          <span class="ct-title">العداد<small>${items.length > 1 ? `${num(c.i + 1)} من ${num(items.length)}` : 'ذكر واحد'}</small></span>
           <span class="ct-top-end">
-            <button class="ct-btn" data-reset aria-label="تصفير">${icon('reset', 21)}</button>
             <button class="ct-btn" data-list aria-label="قائمة الأذكار">${icon('rows', 21)}</button>
             <button class="ct-btn" data-more aria-label="المزيد">${icon('more', 22)}</button>
           </span>
         </div>
         <label class="ct-tap" ${c.vib && state.settings.haptics ? `for="${hapticSwitch()}"` : ''}>
           <p class="ct-text" style="font-size:${sizeOf(cur())}px">${esc(cur())}</p>
-          <b class="ct-num" data-num style="opacity:${c.opacity / 100}">${num(countOf(cur()))}</b>
+          <b class="ct-num" data-num style="opacity:${c.opacity / 100}">${num(n)}</b>
         </label>
-        ${c.mode === 'pages' && items.length > 1 ? `<div class="ct-dots">${items.map((_, k) => `<i class="${k === c.i ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+        <div class="ct-bar" data-ui>
+          <button class="ct-btn" data-go="-1" ${c.mode === 'pages' && items.length > 1 ? '' : 'disabled'} aria-label="الذكر السابق">${icon('back', 22)}</button>
+          ${c.mode === 'pages' && items.length > 1 && items.length <= 12 ? `<div class="ct-dots">${items.map((_, k) => `<i class="${k === c.i ? 'on' : ''}"></i>`).join('')}</div>` : `<span class="ct-sum-mini">المجموع <b>${num(total())}</b></span>`}
+          <button class="ct-btn" data-reset aria-label="تصفير">${icon('reset', 21)}</button>
+          <button class="ct-btn" data-go="1" ${c.mode === 'pages' && items.length > 1 ? '' : 'disabled'} aria-label="الذكر التالي">${icon('chevron', 22)}</button>
+        </div>
       </section>`;
   };
+  redraw = draw;
   draw();
 
   const count = () => {
@@ -199,63 +280,7 @@ export function render(view) {
     );
   };
 
-  const settingsSheet = () => {
-    openSheet(
-      `<div data-body></div>`,
-      (el) => {
-        const body = el.querySelector('[data-body]');
-        const sel = (name, opts, val) => `<select name="${name}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-        const drawS = () => {
-          const custom = ![33, 100, 0].includes(c.alertEvery);
-          body.innerHTML = `
-            <div class="ct-preview"><p style="font-size:${Math.min(28, sizeOf(cur()))}px">${esc(cur())}</p><b style="opacity:${c.opacity / 100}">${num(countOf(cur()))}</b><small>معاينة</small></div>
-            <h4 class="sheet-sub">الاهتزاز</h4>
-            <div class="group ct-group">
-              <div class="row"><span class="row-label">الاهتزاز مع كل عدّة</span>${toggle('vib', c.vib)}</div>
-              <div class="row"><span class="row-label">اهتزاز التنبيه${custom ? `<small>كل ${num(c.alertEvery)}</small>` : ''}</span>${sel('alert', ALERTS, custom ? -1 : c.alertEvery)}</div>
-            </div>
-            <h4 class="sheet-sub">الخط</h4>
-            <div class="group ct-group">
-              <div class="row"><span class="row-label">درجة وضوح خط العداد</span>${sel('opacity', OPACITY.map((v) => [v, `${num(v)}٪`]), c.opacity)}</div>
-              <div class="row"><span class="row-label">حجم خط الذكر</span>${sel('size', SIZES.map(([k, l]) => [k, l]), c.size)}</div>
-            </div>
-            <h4 class="sheet-sub">شكل القسم</h4>
-            <div class="seg-mini wide" data-mode>
-              <button class="${c.mode !== 'pages' ? 'on' : ''}" data-v="page">صفحة</button>
-              <button class="${c.mode === 'pages' ? 'on' : ''}" data-v="pages">صفحات</button>
-            </div>
-            <p class="hint">«صفحات»: اسحب يميناً أو يساراً للانتقال بين الأذكار. «صفحة»: ذكر واحد، وتختار غيره من القائمة.</p>`;
-        };
-        drawS();
-        body.addEventListener('change', (e) => {
-          const t = e.target;
-          if (t.name === 'vib') c.vib = t.checked;
-          if (t.name === 'opacity') c.opacity = Number(t.value);
-          if (t.name === 'size') c.size = t.value;
-          if (t.name === 'alert') {
-            let v = Number(t.value);
-            if (v === -1) {
-              v = Math.round(Number(prompt('كل كم عدّة يهتز الجوال؟', String(c.alertEvery > 0 ? c.alertEvery : 50))));
-              if (!(v > 0)) v = c.alertEvery;
-            }
-            c.alertEvery = v;
-          }
-          save();
-          draw();
-          drawS();
-        });
-        body.addEventListener('click', (e) => {
-          const m = e.target.closest('[data-mode] [data-v]');
-          if (!m) return;
-          c.mode = m.dataset.v;
-          save();
-          draw();
-          drawS();
-        });
-      },
-      { title: 'إعدادات العداد' }
-    );
-  };
+  const settingsSheet = () => counterSettings();
 
   const moreSheet = () => {
     openSheet(
@@ -306,6 +331,8 @@ export function render(view) {
   const onClick = (e) => {
     if (Date.now() - swiped < 400) return e.preventDefault();
     if (e.target.closest('[data-reset]')) return reset();
+    const g = e.target.closest('[data-go]');
+    if (g) return go(Number(g.dataset.go));
     if (e.target.closest('[data-list]')) return listSheet();
     if (e.target.closest('[data-more]')) return moreSheet();
     if (e.target.closest('[data-ui], a, button')) return;
@@ -332,6 +359,7 @@ export function render(view) {
       view.removeEventListener('touchend', onEnd);
       view.removeEventListener('click', onClick);
       document.removeEventListener('keydown', onKey);
+      redraw = null;
     },
   };
 }

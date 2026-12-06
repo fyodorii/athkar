@@ -7,7 +7,7 @@ import { icon } from '../icons.js';
 import { newDay, save, state, uid } from '../store.js';
 import { today } from '../today.js';
 import { chime, tick, unlockAudio } from '../timers.js';
-import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwitch, openSheet, pageHeader, ring, segmented, shareText, toast, toggle } from '../ui.js';
+import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwitch, openSheet, pageHeader, pinchZoom, ring, segmented, shareText, toast, toggle } from '../ui.js';
 
 
 // ---- Morning, evening, sleep and waking: tap a card to count it down ----
@@ -29,11 +29,34 @@ const counts = () => {
 export const TSB_FROM = 100;
 let returnTo = null;
 
+// Two fingers on a page of adhkar resize its text and its verses together (saved when they lift).
+export function textZoom(view) {
+  const s = state.settings;
+  let base = null;
+  const clamp = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)) * 100) / 100;
+  return pinchZoom(
+    view,
+    () => {
+      base = [s.textScale || 1, s.ayahScale || 1];
+      return 1;
+    },
+    (f) => {
+      s.textScale = clamp(base[0] * f, 0.85, 1.6);
+      s.ayahScale = clamp(base[1] * f, 0.8, 1.6);
+      for (const el of view.querySelectorAll('.dhikr-list')) el.style.setProperty('--scale', s.textScale);
+      document.documentElement.style.setProperty('--qscale', s.ayahScale);
+    },
+    () => {
+      save();
+      toast(`${icon('zoomIn', 18)} حجم الخط ${num(Math.round(s.textScale * 100))}٪`);
+    }
+  );
+}
+
 export const wirdDone = (cat) => cat.items.filter((x) => (counts()[x.id] || 0) >= x.count).length;
 
 export function renderWird(view, id) {
   const cat = CATEGORY_BY_ID[id];
-  const scale = state.settings.textScale;
 
   const draw = () => {
     const c = counts();
@@ -46,7 +69,7 @@ export function renderWird(view, id) {
       })}
       ${WIRD_TABS.some(([h]) => h === `#/adhkar/${id}`) ? segmented(WIRD_TABS, `#/adhkar/${id}`) : ''}
       <div class="cat-bar"><i data-bar style="width:${(done / cat.items.length) * 100}%"></i></div>
-      <section class="dhikr-list" style="--scale:${scale};--qscale:${state.settings.quranScale || 1}">
+      <section class="dhikr-list" style="--scale:${state.settings.textScale}">
         ${cat.items.map((x, i) => wirdCard(x, c[x.id] || 0)).join('')}
       </section>
       <div class="finish ${done === cat.items.length ? 'show' : ''}" data-finish>
@@ -106,7 +129,13 @@ export function renderWird(view, id) {
     }
     count(card, item);
   };
-  return { destroy: () => (view.onclick = null) };
+  const unpinch = textZoom(view);
+  return {
+    destroy() {
+      view.onclick = null;
+      unpinch();
+    },
+  };
 }
 
 function wirdCard(x, n) {
