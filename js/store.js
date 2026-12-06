@@ -34,7 +34,7 @@ export const DEFAULTS = {
     quranGoal: 5,
     quranColor: 'blue', // the verses' colour (QURAN_COLORS in js/ui.js)
     quranWeight: 400,
-    fontQuran: 'hafs', // the verses' font (QURAN_FONTS in js/ui.js)
+    fontQuran: 'qcf', // the verses' font (QURAN_FONTS in js/ui.js); qcf: the mushaf's page fonts (js/qcf.js)
     awake: false, // keep the screen on while the app is open
     topClock: false, // a clock at the top of the home screen
     appIcon: 'emerald', // icons/alt/<name>.png for the home screen
@@ -144,6 +144,11 @@ if (!state.migrated.wudu125) {
   const l = state.settings.order?.sections?.list;
   if (Array.isArray(l) && !l.includes('wudu')) l.splice(l.indexOf('now') + 1, 0, 'wudu');
   state.migrated.wudu125 = true;
+}
+// Release 128: the verses in the King Fahd mushaf font, for those who had the default (Hafs).
+if (!state.migrated.qcf128) {
+  if (!state.settings.fontQuran || state.settings.fontQuran === 'hafs') state.settings.fontQuran = 'qcf';
+  state.migrated.qcf128 = true;
 }
 if (!state.migrated.istighfar) {
   for (const day of Object.values(state.worship)) if (day && day.istighfar === 1) day.istighfar = 100;

@@ -1,7 +1,7 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v127'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v128'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 const CACHE = `adhkar-${VERSION}`;
 // Files the app opens without (it loads them on their own and copes when they are missing).
 const OPTIONAL = ['js/away.js'];
@@ -61,6 +61,8 @@ const FILES = [
   'js/views/surah.js',
   'js/mushaf-data.js',
   'js/qcf-data.js',
+  'js/qcf-verses.js',
+  'js/qcf.js',
   'js/tajweed.js',
   'js/ends.js',
   'js/order.js',
@@ -166,6 +168,10 @@ const FILES = [
 // A release is saved whole or not at all: each file is asked for with the release in its address,
 // so no cache on the way (the browser's, GitHub's) can hand back an older copy, and if one file
 // fails the new release is not installed and the one on the device stays.
+// The pages of the Madinah Mushaf whose fonts come with the app (fonts/qcf2): the verses of the adhkar
+// and the surahs read whole.
+const QCF_PAGES = [1, 2, 16, 42, 49, 75, 76, 164, 165, 207, 215, 218, 274, 290, 316, 329, 354, 370, 415, 416, 417, 440, 446, 481, 548, 562, 563, 564, 603, 604];
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
@@ -180,6 +186,17 @@ self.addEventListener('install', (event) => {
             // A file the app can live without (a content blocker may keep it away) does not stop the release.
             if (!OPTIONAL.includes(f)) throw e;
           }
+        })
+      );
+      // The mushaf's page fonts (js/qcf.js), once: they stay in their own cache from release to release,
+      // so the verses read offline too. A font that doesn't come now comes when its verse is shown.
+      const fonts = await caches.open('qcf2-fonts');
+      await Promise.allSettled(
+        QCF_PAGES.map(async (p) => {
+          const f = new URL(`fonts/qcf2/p${p}.woff2`, self.registration.scope).href;
+          if (await fonts.match(f)) return;
+          const res = await fetch(f);
+          if (res.ok) await fonts.put(f, res);
         })
       );
       await self.skipWaiting();
@@ -203,11 +220,13 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  // The colour mushaf font of the surah pages (js/views/surah.js): kept after its first load, for offline.
-  if (url.hostname === 'verses.quran.foundation' && url.pathname.startsWith('/fonts/quran/')) {
+  // The mushaf's page fonts (js/qcf.js): the plain ones of the app and the colour ones of quran.com, kept
+  // after their first load in caches of their own, so a new release doesn't fetch them again.
+  const plain = url.origin === location.origin && url.pathname.includes('/fonts/qcf2/');
+  if (plain || (url.hostname === 'verses.quran.foundation' && url.pathname.startsWith('/fonts/quran/'))) {
     event.respondWith(
       (async () => {
-        const cache = await caches.open('qcf4-fonts');
+        const cache = await caches.open(plain ? 'qcf2-fonts' : 'qcf4-fonts');
         const saved = await cache.match(request);
         if (saved) return saved;
         const res = await fetch(request);

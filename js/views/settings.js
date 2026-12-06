@@ -7,6 +7,8 @@ import { clockText, hijriText, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { METHODS, PRAYER_NAMES } from '../prayer.js';
 import { exportData, importData, save, state } from '../store.js';
+import { qcfHtml, qcfOn } from '../qcf.js';
+import { QCF_SAMPLE, QCF_SAMPLE_SHORT } from '../qcf-verses.js';
 import { legend as tajweedLegend } from '../tajweed.js';
 import { today } from '../today.js';
 import { PRAYERS } from '../today.js';
@@ -428,7 +430,7 @@ export function renderFonts(view, tab) {
     ({
       app: `<div class="fx-prev app"><b>مواقيت الصلاة</b><p>نص الواجهة بخط ${FONT_NAMES[s.fontUi]}، وهذا لون التطبيق.</p><span class="fx-btn">${icon('check', 16)} زر</span></div>`,
       adhkar: `<div class="fx-prev"><p class="dhikr-text" style="--scale:${s.textScale || 1}">سبحان الله وبحمده، سبحان الله العظيم</p></div>`,
-      quran: `<div class="fx-prev quran"><p class="dhikr-text hafs">﴿ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ﴾</p></div>`,
+      quran: `<div class="fx-prev quran"><p class="dhikr-text hafs ${qcfOn() ? 'qcf' : ''}">﴿${qcfOn() ? qcfHtml(QCF_SAMPLE) : 'ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ'}﴾</p></div>`,
       tsb: `<div class="fx-prev fx-tsb"><p class="tsb-sample" style="font-size:${Math.min(56, T.fontSize || 40)}px">سبحان الله وبحمده</p></div>`,
     })[k];
   const panes = {
@@ -449,15 +451,19 @@ export function renderFonts(view, tab) {
       <div class="group fonts">${head('حجم الخط', `<span data-size-out="ayah">${shown('ayah')}</span>`)}${sizer('ayah')}
         <p class="hint">${icon('zoomIn', 16)} وفي صفحات الأذكار والسور: باعد بين إصبعين على النص للتكبير، وقرّبهما للتصغير.</p>
         ${head('لون الآيات', (QURAN_COLORS[s.quranColor] || QURAN_COLORS.blue)[0])}${swatches('quranColor', QURAN_COLORS, s.quranColor || 'blue')}</div>
-      <div class="group fonts">${head('نوع الخط', QURAN_FONTS[s.fontQuran || 'hafs'][0])}
+      <div class="group fonts">${head('نوع الخط', (QURAN_FONTS[s.fontQuran || 'qcf'] || QURAN_FONTS.qcf)[0])}
         <div class="f-grid q-grid" data-qfont>
-          ${Object.entries(QURAN_FONTS).map(([v, [name, fam]]) => `<button class="${(s.fontQuran || 'hafs') === v ? 'on' : ''}" data-v="${v}"><small>${name}</small>${(s.fontQuran || 'hafs') === v ? `<i>${icon('check', 14)}</i>` : ''}<b style="font-family:${fam}">ٱلۡحَمۡدُ لِلَّهِ</b></button>`).join('')}
+          ${Object.entries(QURAN_FONTS).map(([v, [name, fam]]) => `<button class="${(s.fontQuran || 'qcf') === v ? 'on' : ''}" data-v="${v}"><small>${name}</small>${(s.fontQuran || 'qcf') === v ? `<i>${icon('check', 14)}</i>` : ''}${v === 'qcf' ? `<b class="qcf">${qcfHtml(QCF_SAMPLE_SHORT, false)}</b>` : `<b style="font-family:${fam}">ٱلۡحَمۡدُ لِلَّهِ</b>`}</button>`).join('')}
         </div>
-        ${head('وزن الخط', QURAN_WEIGHTS.find((w) => w[0] === (s.quranWeight || 400))?.[1] || '')}
-        <div class="chips scroll" data-qweight>${QURAN_WEIGHTS.map(([w, l]) => `<button class="chip-opt ${(s.quranWeight || 400) === w ? 'on' : ''}" data-v="${w}">${l}</button>`).join('')}</div>
+        ${
+          qcfOn()
+            ? `<p class="hint">${icon('info', 16)} خط المصحف كما طبعه مجمع الملك فهد: لكل صفحة من المصحف خطها، فلا يتغير وزنه. وما ليس آيات كاملة من المصحف يبقى بخط حفص.</p>`
+            : `${head('وزن الخط', QURAN_WEIGHTS.find((w) => w[0] === (s.quranWeight || 400))?.[1] || '')}
+        <div class="chips scroll" data-qweight>${QURAN_WEIGHTS.map(([w, l]) => `<button class="chip-opt ${(s.quranWeight || 400) === w ? 'on' : ''}" data-v="${w}">${l}</button>`).join('')}</div>`
+        }
       </div>
       <div class="group">
-        <div class="row">${tile('palette', 'green')}<span class="row-label">ألوان التجويد<small>في سورتي السجدة والملك · تُحمَّل من quran.com أول مرة</small></span>${toggle('msTajweed', s.msTajweed !== false)}</div>
+        <div class="row">${tile('palette', 'green')}<span class="row-label">ألوان التجويد<small>${qcfOn() ? 'في آيات الأذكار وسورتي السجدة والملك' : 'في سورتي السجدة والملك، ومع «مصحف المجمع» في كل الآيات'} · تُحمَّل من quran.com أول مرة</small></span>${toggle('msTajweed', s.msTajweed !== false)}</div>
         ${s.msTajweed !== false ? `<div class="tj-in-set">${tajweedLegend()}</div>` : ''}
       </div>`,
     tsb: () => `

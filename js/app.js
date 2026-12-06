@@ -268,7 +268,7 @@ function applyTheme() {
   const root = document.documentElement.style;
   root.setProperty('--font-text', FONTS[s.fontText] || FONTS.tajawal);
   root.setProperty('--font-ui', FONTS[s.fontUi] || FONTS.tajawal);
-  root.setProperty('--font-quran', (QURAN_FONTS[s.fontQuran] || QURAN_FONTS.hafs)[1]);
+  root.setProperty('--font-quran', (QURAN_FONTS[s.fontQuran] || QURAN_FONTS.qcf)[1]);
   root.setProperty('--quran-weight', String(s.quranWeight || 400));
   const qc = QURAN_COLORS[s.quranColor] || QURAN_COLORS.blue;
   root.setProperty('--ayah-light', qc[1]);

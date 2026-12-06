@@ -3342,12 +3342,23 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 /* v127 — two more tajweed colours: the two-count madd and the heavy letters */
 
 /* v127 — the surah pages in the King Fahd mushaf font (v2, or the colour v4 for tajweed) */
-.ms-text.qcf { font-size: calc(clamp(25px, 7vw, 32px) * var(--qscale, 1)); line-height: 2.05; text-align: justify; text-align-last: center; word-spacing: 0; opacity: 0; transition: opacity 0.25s; color: #0d1730; font-weight: 400; }
-.ms-text.qcf.ready { opacity: 1; }
+.ms-text.qcf { font-size: calc(clamp(25px, 7vw, 32px) * var(--qscale, 1)); line-height: 2.05; text-align: justify; text-align-last: center; word-spacing: 0; color: #0d1730; font-weight: 400; }
 [data-theme='dark'] .ms-text.qcf { color: #f3ead3; }
+.ms-basmala.qcf { font-size: calc(clamp(25px, 7vw, 32px) * var(--qscale, 1)); color: #0d1730; }
+[data-theme='dark'] .ms-basmala.qcf { color: #f3ead3; }
 .tj-dot.tj-sl { color: #a5a5a5; } .tj-dot.tj-m2 { color: #ce9e00; } .tj-dot.tj-mf { color: #ff7b00; } .tj-dot.tj-mt { color: #f40000; }
 .tj-dot.tj-lz { color: #b50000; } .tj-dot.tj-gh { color: #09b000; } .tj-dot.tj-q { color: #2fadff; } .tj-dot.tj-tf { color: #3f48e6; }
 [data-theme='dark'] .tj-dot.tj-sl { color: #9d9999; } [data-theme='dark'] .tj-dot.tj-m2 { color: #ffc1e0; } [data-theme='dark'] .tj-dot.tj-mf { color: #ff8e3b; } [data-theme='dark'] .tj-dot.tj-mt { color: #ff5e8e; }
 [data-theme='dark'] .tj-dot.tj-lz { color: #e30000; } [data-theme='dark'] .tj-dot.tj-gh { color: #26b55d; } [data-theme='dark'] .tj-dot.tj-q { color: #00deff; } [data-theme='dark'] .tj-dot.tj-tf { color: #3c84d5; }
 .ms .ms-basmala.hafs { color: #0d1730 !important; }
 [data-theme='dark'] .ms .ms-basmala.hafs { color: #f3ead3 !important; }
+
+/* v128 — the verses of the adhkar in the King Fahd mushaf font (js/qcf.js) */
+.qcf-run { font-weight: 400 !important; font-style: normal; font-synthesis: none; word-spacing: 0; letter-spacing: 0; }
+.qcf-line { display: block; text-align: center; text-align-last: center; }
+.dhikr-text.qcf { font-size: calc(1.62rem * var(--qscale, 1)); line-height: 2.05; }
+.dhikr-text.qcf .before.qcf-before { font-size: 0.85em; margin-bottom: 2px; color: inherit; }
+.mine-text .qcf-run { font-size: 1.08em; }
+.fx-prev .dhikr-text.qcf { font-size: 1.7rem; }
+.f-grid b.qcf { font-size: 26px; line-height: 1.9; }
+.qcf-alt { display: none; }
