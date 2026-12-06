@@ -3312,3 +3312,4 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 
 /* The fast: the sunnah days in gold. */
 .w-text small.w-sunnah { color: var(--gold, #a8781c); font-weight: 600; }
+.f-grid b { line-height: 1.95; } /* tall fonts (Scheherazade) keep their marks */
