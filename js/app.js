@@ -5,10 +5,11 @@ import { FONTS, QURAN_COLORS, QURAN_FONTS, TEXT_COLORS } from './ui.js';
 import { icon } from './icons.js';
 import { checkForUpdate, isIOS, isStandalone, registerServiceWorker } from './push.js';
 import { onChange, persistStorage, state } from './store.js';
+import { MENU, MENU_SETTINGS } from './menu.js';
+import { ordered } from './order.js';
 import { $, closeSheets, esc, toast } from './ui.js';
 import * as home from './views/home.js';
 import * as adhkar from './views/adhkar.js';
-import * as notebook from './views/notebook.js';
 import * as calendar from './views/calendar.js';
 import * as counter from './views/counter.js';
 import * as search from './views/search.js';
@@ -39,26 +40,10 @@ import { checkReminders } from './notify.js';
 import { anyTimerRunning, checkTimers, keepAwake } from './timers.js';
 import { onRadio, radioStatus, stop as stopRadio, toggle as toggleRadio } from './radio.js';
 
-// The side menu: the sections, then the tools, then the settings ('' is a divider).
-const TABS = [
-  ['home', 'الرئيسية', 'f-home', '#/home'],
-  ['mine', 'أذكاري', 'f-heart', '#/mine'],
-  ['duas', 'أدعيتي', 'f-notebook', '#/notebook'],
-  ['tasbeeh', 'السبحة', 'f-beads', '#/tasbeeh'],
-  ['counter', 'العداد', 'f-number_symbol_square', '#/counter'],
-  ['worship', 'متابعة', 'f-checkmark_circle', '#/worship'],
-  ['radio', 'الإذاعة', 'f-mic', '#/radio'],
-  ['audio', 'الصوتيات', 'f-headphones', '#/audio'],
-  '',
-  ['tools', 'الأدوات', 'f-toolbox', '#/tools'], // also the khatmas, nawafil, reminders, debts and the date calculator
-  '',
-  ['settings', 'الإعدادات', 'f-settings', '#/settings'],
-];
-
 // [pattern, tab, view(viewEl, ...params)]
 const ROUTES = [
   [/^#\/home$/, 'home', (v) => home.render(v)],
-  [/^#\/mine(?:\/([\w-]+))?$/, 'mine', (v, id) => adhkar.renderMine(v, id)],
+  [/^#\/mine(?:\/([\w-]+))?$/, 'mine', (v, id) => adhkar.renderMine(v, id, 'adhkar')],
   // A set of adhkar (morning, evening, sleep, or one of the day's occasions); an unknown one opens «الأذكار المأثورة».
   [/^#\/adhkar(?:\/([\w-]+))?$/, 'tools', (v, id) => (CATEGORY_BY_ID[id] ? adhkar.renderWird(v, id) : adhkar.renderMathur(v))],
   [/^#\/mathur$/, 'tools', (v) => adhkar.renderMathur(v)],
@@ -96,7 +81,7 @@ const ROUTES = [
   [/^#\/debts$/, 'debts', (v) => debts.render(v)],
   [/^#\/datecalc$/, 'datecalc', (v) => datecalc.render(v)],
   [/^#\/rawatib$/, 'rawatib', (v) => rawatib.render(v)],
-  [/^#\/notebook(?:\/\w+)?$/, 'duas', (v) => notebook.render(v)], // «saved» and «notes» are old links
+  [/^#\/notebook(?:\/\w+)?$/, 'mine', (v) => adhkar.renderMine(v, null, 'duas')], // «دفتري» on its duas tab («saved» and «notes» are old links)
   [/^#\/settings$/, 'settings', (v) => settings.render(v)],
   [/^#\/settings\/location$/, 'settings', (v) => settings.renderLocation(v)],
   [/^#\/settings\/method$/, 'settings', (v) => settings.renderMethod(v)],
@@ -194,11 +179,22 @@ window.addEventListener('unhandledrejection', (e) => {
   if (!view.children.length) showError(e.reason);
 });
 
+// The side menu in the user's order, without the hidden screens; drawn again when they change it.
+let tabsKey = '';
 function renderTabs() {
+  const items = ordered('menu', MENU);
+  const key = items.map((t) => t[0]).join();
+  if (key === tabsKey) return;
+  tabsKey = key;
+  const link = (t) => `<a href="${t[0]}" data-tab="${t[3]}">${icon(t[2], 22)}<span>${t[1]}</span></a>`;
   $('#tabs').innerHTML =
     `<div class="nav-head"><b>${APP_NAME}</b></div>` +
-    TABS.map((t) => (t ? `<a href="${t[3]}" data-tab="${t[0]}">${icon(t[2], 22)}<span>${t[1]}</span></a>` : '<hr>')).join('') +
+    items.map(link).join('') +
+    '<hr>' +
+    link(MENU_SETTINGS) +
     `<p class="nav-foot">تصميم ${DESIGNER}</p>`;
+  const tab = document.body.dataset.tab;
+  for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.tab === tab);
 }
 
 // ---- Side menu (phones): opened by the menu button of each screen ----
@@ -363,6 +359,7 @@ let pushPending = false;
 let pushTimer;
 onChange(() => {
   applyTheme();
+  renderTabs();
   // The reminders may have changed (times, switches, a khatma): send them again, a moment later.
   clearTimeout(pushTimer);
   pushPending = true;
