@@ -56,6 +56,7 @@ export const FONT_NAMES = {
 };
 // Fonts for the verses of the Quran; the Hafs font stays behind each for the verse-end signs.
 export const QURAN_FONTS = {
+  qcf: ['مصحف المجمع ٢', "'KFGQPC Hafs', 'Amiri', serif"], // the page fonts of js/qcf.js; Hafs for what has no glyphs
   hafs: ['مصحف المدينة (حفص)', "'KFGQPC Hafs', 'Amiri', serif"],
   amiri: ['أميري', "'Amiri', 'KFGQPC Hafs', serif"],
   scheherazade: ['شهرزاد', "'Scheherazade', 'KFGQPC Hafs', serif"],

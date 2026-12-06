@@ -9,6 +9,7 @@ import { today } from '../today.js';
 import { chime, tick, unlockAudio } from '../timers.js';
 import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwitch, openSheet, pageHeader, pinchZoom, ring, segmented, shareText, toast, toggle } from '../ui.js';
 import * as notebook from './notebook.js';
+import { qcfRuns, qcfVerse } from '../qcf.js';
 
 
 // ---- Morning, evening, sleep and waking: tap a card to count it down ----
@@ -140,7 +141,10 @@ export function renderWird(view, id) {
 }
 
 function wirdCard(x, n) {
-  const before = x.before && !['sl-22', 'sl-3'].includes(x.id) ? esc(x.before) : '';
+  // A verse in the mushaf font (js/qcf.js) when it has its glyphs, else in the chosen Quran font.
+  const runs = x.quran ? qcfRuns(x.text) : null;
+  const bRuns = runs && x.before ? qcfRuns(x.before) : null;
+  const before = x.before && !['sl-22', 'sl-3'].includes(x.id) ? (bRuns ? qcfVerse(x.before, bRuns) : esc(x.before)) : '';
   const done = n >= x.count;
   const left = x.count - n;
   const TICK = `<span class="counter once" aria-hidden="true"><span data-left>${done ? icon('check', 12) : ''}</span></span>`;
@@ -152,7 +156,7 @@ function wirdCard(x, n) {
   const whole = { 'sl-22': 32, 'sl-3': 67 }[x.id];
   const body = whole
     ? `<a class="read-surah" href="#/read/${whole}">${icon('book', 20)}<span><b>اقرأ ${esc(x.title || 'السورة')} كاملة</b><small>صفحات مصحف المدينة</small></span>${icon('chevron', 16)}</a>`
-    : x.quran ? `<span class="ayah-br">﴿</span>${esc(x.text)}<span class="ayah-br">﴾</span>` : esc(x.text);
+    : x.quran ? `<span class="ayah-br">﴿</span>${runs ? qcfVerse(x.text, runs) : esc(x.text)}<span class="ayah-br">﴾</span>` : esc(x.text);
   const times = x.count === 2 ? 'مرتان' : `${num(x.count)} ${x.count <= 10 ? 'مرات' : 'مرة'}`;
   // One row on top: the title, then how many times and the counter (a ring counting
   // down, or for a dhikr said once a small tick), so the card holds no empty row of its own.
@@ -171,7 +175,7 @@ function wirdCard(x, n) {
         : TICK
     }
     ${x.title ? `<h3 class="dhikr-title">${esc(x.title)}</h3>` : ''}
-    <div class="dhikr-text ${x.quran && !whole ? 'hafs' : ''}">${before ? `<span class="before">${before}</span>` : ''}${body}${room}</div>
+    <div class="dhikr-text ${x.quran && !whole ? 'hafs' : ''} ${runs && !whole ? 'qcf' : ''}">${before ? `<span class="before${bRuns ? ' qcf-before' : ''}">${before}</span>` : ''}${body}${room}</div>
     ${x.note ? `<p class="dhikr-note">${icon('info', 15)} ${esc(x.note)}</p>` : ''}
     ${x.virtue ? `<details class="virtue"><summary>${icon('stars', 16)} الفضل</summary><p>${esc(x.virtue)}</p></details>` : ''}
     ${x.ref ? `<span class="ref">${esc(x.ref)}</span>` : ''}
@@ -323,7 +327,7 @@ function mineCard(c) {
   const done = c.target && n >= c.target;
   const share = c.target ? Math.min(1, n / c.target) : 0;
   return `<article class="mine ${done ? 'done' : ''}" data-id="${c.id}">
-    <p class="mine-text ${c.quran ? 'hafs' : ''}">${esc(c.text)}</p>
+    <p class="mine-text ${c.quran ? 'hafs' : ''}">${c.quran && qcfRuns(c.text) ? qcfVerse(c.text, qcfRuns(c.text)) : esc(c.text)}</p>
     ${c.ref ? `<p class="mine-ref">${esc(c.ref)}</p>` : ''}
     <div class="mine-foot">
       <span class="mine-num"><b>${num(n)}</b><small>${c.target ? `من ${num(c.target)}` : 'عدد مفتوح'}</small></span>

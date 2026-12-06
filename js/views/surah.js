@@ -1,51 +1,16 @@
 // A surah read whole from the sleep adhkar (as-Sajdah, al-Mulk): its pages as in the Madinah Mushaf, in
 // the King Fahd Complex mushaf font (version 2, a font for each page), each in a framed page with its
-// number, the surah's name and the basmala at its head. With the tajweed colours on (settings → الخطوط
-// والألوان → الآيات), the same pages in the Complex's colour font (version 4), loaded from quran.com's
-// font server; without a connection the plain font stays.
+// number, the surah's name and the basmala at its head; with the tajweed colours if chosen (js/qcf.js).
 
 import { num } from '../dates.js';
 import { icon } from '../icons.js';
 import { BASMALA, SURAH_PAGES } from '../mushaf-data.js';
 import { QCF_PAGES } from '../qcf-data.js';
+import { qcfKey, qcfVerse, tajweedOn } from '../qcf.js';
+import { QCF_VERSES } from '../qcf-verses.js';
 import { legend } from '../tajweed.js';
 import { save, state } from '../store.js';
 import { esc, pageHeader, pinchZoom, toast } from '../ui.js';
-
-const V4 = (p) => `https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/woff2/p${p}.woff2`;
-
-// Each page's font, loaded once: true when it is ready.
-const faces = new Map();
-function face(family, url) {
-  if (!faces.has(family)) {
-    const f = new FontFace(family, `url(${url})`, { display: 'block' });
-    faces.set(
-      family,
-      f
-        .load()
-        .then((ok) => {
-          document.fonts.add(ok);
-          return true;
-        })
-        .catch(() => {
-          faces.delete(family); // try again next time
-          return false;
-        })
-    );
-  }
-  return faces.get(family);
-}
-
-// The colour font's dark palette (white ink), for the dark theme.
-function darkPalette(p) {
-  const id = `qcf4-dark-${p}`;
-  if (document.getElementById(id)) return;
-  const st = document.createElement('style');
-  st.id = id;
-  st.textContent = `@font-palette-values --qcf4d${p} { font-family: qcf4-p${p}; base-palette: 1; }
-[data-theme='dark'] .qcf.v4[data-p='${p}'] { font-palette: --qcf4d${p}; }`;
-  document.head.append(st);
-}
 
 export function render(view, n) {
   const s = SURAH_PAGES[n];
@@ -54,8 +19,8 @@ export function render(view, n) {
     location.replace('#/adhkar/sleep');
     return null;
   }
-  const tajweed = state.settings.msTajweed !== false;
-  let gone = false;
+  const tajweed = tajweedOn();
+  const bas = QCF_VERSES[qcfKey(BASMALA)]; // the basmala in the first page's font
   view.innerHTML = `
     ${pageHeader(`سورة ${s.name}`, {
       back: '#/adhkar/sleep',
@@ -65,27 +30,12 @@ export function render(view, n) {
     ${tajweed ? `<details class="tj-bar"><summary>${icon('info', 16)} دليل ألوان التجويد</summary>${legend()}<a href="#/settings/fonts/quran">إخفاء الألوان من الإعدادات</a></details>` : ''}
     <div class="ms">
       ${q.map(([page, lines], i) => `<section class="ms-page">
-        ${i === 0 ? `<div class="ms-head"><span>سورة ${esc(s.name)}</span></div><p class="ms-basmala hafs">${esc(BASMALA)}</p>` : ''}
-        <p class="ms-text qcf" data-p="${page}" style="font-family:qcf2-p${page}">${lines.map(esc).join(' ')}</p>
+        ${i === 0 ? `<div class="ms-head"><span>سورة ${esc(s.name)}</span></div><p class="ms-basmala ${bas ? 'qcf' : 'hafs'}">${bas ? qcfVerse(BASMALA, bas, tajweed) : esc(BASMALA)}</p>` : ''}
+        <p class="ms-text qcf hafs" data-p="${page}">${qcfVerse(s.pages[i][1].join(' '), [[page, lines.join(' ')]], tajweed)}</p>
         <span class="ms-num">${num(page)}</span>
       </section>`).join('')}
     </div>
     <a class="btn ghost wide" href="#/adhkar/sleep">${icon('back', 18)} العودة إلى أذكار النوم</a>`;
-
-  // The plain font first (it comes with the app); then, for the colours, the colour font in its place.
-  for (const [page] of q) {
-    const el = view.querySelector(`.qcf[data-p="${page}"]`);
-    face(`qcf2-p${page}`, `fonts/qcf2/p${page}.woff2`).then((ok) => {
-      if (!gone && ok && !el.classList.contains('v4')) el.classList.add('ready');
-    });
-    if (tajweed)
-      face(`qcf4-p${page}`, V4(page)).then((ok) => {
-        if (gone || !ok) return;
-        darkPalette(page);
-        el.style.fontFamily = `qcf4-p${page}`;
-        el.classList.add('v4', 'ready');
-      });
-  }
 
   // The verses' size (as in the settings), by the buttons or two fingers.
   const set = (v) => {
@@ -112,7 +62,6 @@ export function render(view, n) {
   );
   return {
     destroy() {
-      gone = true;
       view.removeEventListener('click', onClick);
       unpinch();
     },
