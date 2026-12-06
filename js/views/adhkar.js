@@ -63,7 +63,7 @@ export function renderWird(view, id) {
     const done = wirdDone(cat);
     view.innerHTML = `
       ${pageHeader(cat.title, {
-        back: '#/mine',
+        back: '#/mathur',
         sub: `<span data-done>${num(done)}</span> من ${num(cat.items.length)} • ${esc(cat.subtitle)}`,
         actions: `<button class="icon-btn ghost" data-reset aria-label="البدء من جديد">${icon('reset', 22)}</button>`,
       })}
@@ -191,6 +191,40 @@ function wirdCards() {
   }).join('')}</section>`;
 }
 
+// ---- The adhkar of the Book and Sunnah («الأذكار المأثورة», in the tools) ----
+// The four daily wirds with today's progress, the other sets, and a way to copy any of them
+// into «أذكاري» with its own counter.
+
+export function renderMathur(view) {
+  const others = CATEGORIES.filter((c) => !WIRDS.includes(c.id));
+  const draw = () => {
+    newDay(today().key);
+    view.innerHTML = `
+      ${pageHeader('الأذكار المأثورة', { back: '#/tools', sub: 'من الكتاب والسنة، بعددها ومصادرها' })}
+      <h3 class="section-title small">${icon('sunrise', 16)} الأوراد اليومية</h3>
+      ${wirdCards()}
+      <h3 class="section-title small">${icon('book', 16)} أذكار وأدعية</h3>
+      <section class="group mathur-list">
+        ${others
+          .map(
+            (c) => `<a class="row" href="#/adhkar/${c.id}">
+              <span class="row-icon tone-${c.tone}">${icon(c.icon, 20)}</span>
+              <span class="row-label">${esc(c.title)}<small>${esc(c.subtitle)}</small></span>
+              <span class="row-value">${num(c.items.length)}</span>${icon('chevron', 16)}</a>`
+          )
+          .join('')}
+      </section>
+      <button class="btn ghost wide pick-more" data-pick>${icon('plus', 20)} أضف منها إلى أذكاري</button>
+      <p class="hint center">ما تضيفه يصير في «أذكاري» بعدّاد خاص، وتبقى هنا كما هي.</p>`;
+  };
+  draw();
+  const onClick = (e) => {
+    if (e.target.closest('[data-pick]')) pickAdhkar(draw);
+  };
+  view.addEventListener('click', onClick);
+  return { destroy: () => view.removeEventListener('click', onClick) };
+}
+
 // ---- My adhkar ----
 
 export function renderMine(view, focusId) {
@@ -200,20 +234,18 @@ export function renderMine(view, focusId) {
     view.innerHTML = `
       ${pageHeader('أذكاري', {
         sub: 'أذكارك الخاصة بعدّادها',
-        actions: `<button class="icon-btn ghost" data-pick aria-label="من الأذكار المأثورة">${icon('book', 22)}</button><button class="icon-btn primary" data-add aria-label="إضافة ذكر">${icon('plus', 22)}</button>`,
+        actions: `<button class="icon-btn primary" data-add aria-label="إضافة ذكر">${icon('plus', 22)}</button>`,
       })}
-      ${wirdCards()}
-      <h3 class="section-title small">${icon('heart', 16)} أذكاري الخاصة</h3>
       ${
         list.length
           ? `<section class="mine-list">${list.map(mineCard).join('')}</section>
-             <button class="btn ghost wide pick-more" data-pick>${icon('book', 20)} أضف من الأذكار المأثورة</button>`
+             <a class="mine-mathur" href="#/mathur">${icon('book', 18)} الأذكار المأثورة في «الأدوات»، ومنها تضيف إلى أذكارك</a>`
           : `<div class="empty">
               <div class="empty-art">${icon('beads', 44)}</div>
               <b>أضف ذكرك الأول</b>
               <p>اكتب الذكر الذي تحب المداومة عليه، وحدّد عدده اليومي، واختر وقتاً ليذكّرك التطبيق به.</p>
               <button class="btn primary" data-add>${icon('plus', 20)} إضافة ذكر</button>
-              <button class="btn ghost" data-pick>${icon('book', 20)} اختر من الأذكار المأثورة</button>
+              <a class="btn ghost" href="#/mathur">${icon('book', 20)} الأذكار المأثورة</a>
             </div>`
       }`;
     if (focusId) {
@@ -229,7 +261,6 @@ export function renderMine(view, focusId) {
 
   const onClick = (e) => {
     if (e.target.closest('[data-add]')) return editCustom(null, draw);
-    if (e.target.closest('[data-pick]')) return pickAdhkar(draw);
     const card = e.target.closest('.mine');
     if (!card) return;
     const item = state.custom.find((c) => c.id === card.dataset.id);

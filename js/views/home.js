@@ -8,10 +8,10 @@ import { clock, clockText, countdown, GREG_MONTHS, HIJRI_MONTHS, hijri, hijriTex
 import { icon, PRAYER_ICONS } from '../icons.js';
 import { addDays, dayKey, dayTimes, DUHA_END, DUHA_START } from '../prayer.js';
 import { weekStrip } from './calendar.js';
-import { firstKhatma, state } from '../store.js';
+import { firstKhatma, save, state } from '../store.js';
 import { hoursAt, today } from '../today.js';
 import { juzOf, khatmaInfo } from '../khatma.js';
-import { $, copyText, esc, shareText } from '../ui.js';
+import { $, copyText, esc, haptic, shareText } from '../ui.js';
 import { dayScore } from './worship.js';
 import { endLabel, endNow } from '../ends.js';
 import { ordered } from '../order.js';
@@ -20,6 +20,7 @@ import { ordered } from '../order.js';
 // The home's sections, in the order the user can change (settings → «ترتيب الرئيسية والأدوات»).
 export const SECTIONS = [
   ['now', 'الوقت الآن', 'f-clock'],
+  ['wudu', 'الوضوء', 'drop'],
   ['shortcuts', 'الاختصارات', 'f-toolbox'],
   ['khatma', 'ختمتي', 'f-book_open'],
   ['prayers', 'مواقيت الصلاة', 'm-dhuhr'],
@@ -92,6 +93,7 @@ export function render(view) {
   const sectionHtml = (id) =>
     ({
       now: `<div data-period-tile>${nowTile(info)}</div>`,
+      wudu: `<div data-wudu-wrap>${wuduCard()}</div>`,
       shortcuts: `<nav class="hx-grid" aria-label="اختصارات">${ordered('home', QUICK).map(([href, label, ic]) => `<a href="${href}"><span>${icon(ic, 21)}</span><b>${label}</b></a>`).join('')}</nav>`,
       khatma: khatmaCard(),
       prayers: prayersCard(info),
@@ -134,6 +136,7 @@ export function render(view) {
   </div>`;
 
   let lastTile = nowTile(info);
+  let lastWudu = wuduCard();
   view.addEventListener('click', onClick);
   const cards = $('[data-cards]', view);
   cards?.addEventListener('scroll', () => {
@@ -151,6 +154,11 @@ export function render(view) {
       if (ck) ck.textContent = nowClock();
       $('[data-countdown]', view).textContent = countdown(info2.nextPrayer.at - Date.now());
       $('[data-leave]', view).innerHTML = leaveText(info2);
+      const w = $('[data-wudu-wrap]', view);
+      if (w) {
+        const w2 = wuduCard();
+        if (w2 !== lastWudu) w.innerHTML = lastWudu = w2;
+      }
       const p2 = nowTile(info2);
       const pt = $('[data-period-tile]', view);
       if (p2 !== lastTile && pt) pt.innerHTML = lastTile = p2;
@@ -161,6 +169,15 @@ export function render(view) {
   };
 
   function onClick(e) {
+    const wd = e.target.closest('[data-wudu]');
+    if (wd) {
+      state.wudu = { at: wd.dataset.wudu === 'on' ? Date.now() : 0 };
+      save();
+      haptic(wd.dataset.wudu === 'on' ? 20 : 10);
+      const w = $('[data-wudu-wrap]', view);
+      if (w) w.innerHTML = lastWudu = wuduCard();
+      return;
+    }
     const nav = e.target.closest('[data-pday]');
     if (nav) {
       dayOffset = nav.dataset.pday === '0' ? 0 : dayOffset + Number(nav.dataset.pday);
@@ -177,6 +194,43 @@ export function render(view) {
       return what === 'copy' ? copyText(texts[kind]) : shareText(texts[kind]);
     }
   }
+}
+
+// «الوضوء»: whether you are in wudu, kept by your own tap (the app cannot know what breaks it),
+// with the time since; for the first minutes, the words to say after it (Muslim, 234).
+const WUDU_FRESH = 10; // minutes the words after wudu stay on the card
+const WUDU_LONG = 12 * 60; // after this long, a reminder to make sure of it
+function wuduSince(at) {
+  const mins = Math.max(0, Math.floor((Date.now() - at) / 60000));
+  const d = new Date(at);
+  const when = clockText(d.getHours() + d.getMinutes() / 60, state.settings.clock24);
+  if (mins < 1) return `الآن · ${when}`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  const hours = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? `${num(h)} ساعات` : `${num(h)} ساعة`;
+  return `منذ ${h ? hours + (m ? ' و' : '') : ''}${m ? minutesText(m) : ''} · ${when}`;
+}
+function wuduCard() {
+  const at = state.wudu?.at || 0;
+  if (!at) {
+    return `<section class="wudu">
+      <span class="wd-ic">${icon('drop', 22)}</span>
+      <span class="wd-text"><b>لست على وضوء</b><small>إذا توضّأت فاضغط «توضّأت»</small></span>
+      <button class="wd-btn primary" data-wudu="on">توضّأت</button></section>`;
+  }
+  const mins = (Date.now() - at) / 60000;
+  return `<section class="wudu on ${mins > WUDU_LONG ? 'long' : ''}">
+    <span class="wd-ic">${icon('drop', 22)}<i>${icon('check', 11)}</i></span>
+    <span class="wd-text"><b>أنت على وضوء</b><small>${wuduSince(at)}</small></span>
+    <button class="wd-btn" data-wudu="off">انتقض</button>
+    ${
+      mins < WUDU_FRESH
+        ? `<p class="wd-note">قل: «أشهد أن لا إله إلا الله وحده لا شريك له، وأشهد أن محمداً عبده ورسوله» <small>رواه مسلم</small></p>`
+        : mins > WUDU_LONG
+          ? `<p class="wd-note">مضى وقت طويل؛ إن نمت أو انتقض وضوؤك فاضغط «انتقض».</p>`
+          : ''
+    }
+  </section>`;
 }
 
 // The time now (wide: its name, or around a prayer its adhan and iqama), then two squares: the

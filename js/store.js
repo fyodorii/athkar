@@ -64,6 +64,7 @@ export const DEFAULTS = {
   tasbeeh: { phrase: 'سبحان الله وبحمده', target: 33, count: 0, total: 0, day: '', today: 0, list: null, fontSize: 40, counterSize: 1, bg: 'black', ink: '', dim: 0, ripple: false, style: 'classic', alerts: [33, 100, 150], alertSound: true, alertVibrate: true },
   radio: { station: 'saudi', custom: '' },
   seeded: 0,
+  wudu: { at: 0 }, // when the user marked their wudu (0: not in wudu)
   worship: {},
   worshipCustom: [],
   diary: {},
@@ -137,6 +138,12 @@ export const state = load();
 const SEED_VERSION = 1;
 const SEED = MY_ADHKAR.map((text) => ({ text, target: 100 }));
 // Istighfar was a «مائة مرة» checkbox (1) and is now a count: a ticked past day counts as 100.
+// Release 125: the wudu card sits under «الوقت الآن» on the home for those with their own order.
+if (!state.migrated.wudu125) {
+  const l = state.settings.order?.sections?.list;
+  if (Array.isArray(l) && !l.includes('wudu')) l.splice(l.indexOf('now') + 1, 0, 'wudu');
+  state.migrated.wudu125 = true;
+}
 if (!state.migrated.istighfar) {
   for (const day of Object.values(state.worship)) if (day && day.istighfar === 1) day.istighfar = 100;
   state.migrated.istighfar = true;
