@@ -60,7 +60,8 @@ const FILES = [
   'js/views/calc.js',
   'js/views/surah.js',
   'js/mushaf-data.js',
-  'js/tajweed-data.js',
+  'js/qcf-data.js',
+  'js/tajweed.js',
   'js/ends.js',
   'js/order.js',
   'js/menu.js',
@@ -202,6 +203,20 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  // The colour mushaf font of the surah pages (js/views/surah.js): kept after its first load, for offline.
+  if (url.hostname === 'verses.quran.foundation' && url.pathname.startsWith('/fonts/quran/')) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open('qcf4-fonts');
+        const saved = await cache.match(request);
+        if (saved) return saved;
+        const res = await fetch(request);
+        if (res.ok) cache.put(request, res.clone());
+        return res;
+      })()
+    );
+    return;
+  }
   if (url.origin !== location.origin) return;
   event.respondWith(
     (async () => {
