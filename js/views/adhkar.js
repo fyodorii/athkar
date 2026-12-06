@@ -727,7 +727,7 @@ export function renderTasbeeh(view, mineId) {
       fit(size);
     }
     else if (!beadsOn() && mine && !mine.fontSize) fit();
-    if (!beadsOn() && !ringOn() && group) fit(t.fontSize || 40); // a long dhikr of the group is shown whole
+    else if (!beadsOn()) fit(group ? t.fontSize || 40 : box.fontSize || 40); // the chosen size, smaller only when a long dhikr would not fit whole
     if (beadsOn()) fit(Math.min(box.fontSize || 40, 34));
   };
   paint();

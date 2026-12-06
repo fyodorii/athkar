@@ -194,10 +194,13 @@ export function openSheet(content, onMount, { title = '' } = {}) {
       ${title ? `<div class="sheet-head"><h3>${esc(title)}</h3><button class="icon-btn ghost" data-close aria-label="إغلاق">${icon('close', 20)}</button></div>` : ''}
       <div class="sheet-body">${content}</div>
     </div>`;
+  wrap.dataset.at = Date.now();
   root.appendChild(wrap);
   document.body.classList.add('sheet-open');
   requestAnimationFrame(() => wrap.classList.add('open'));
   const close = () => {
+    if (wrap.closing) return;
+    wrap.closing = true;
     wrap.classList.remove('open');
     setTimeout(() => {
       wrap.remove();
@@ -206,8 +209,16 @@ export function openSheet(content, onMount, { title = '' } = {}) {
   };
   wrap.querySelector('.sheet-backdrop').addEventListener('click', close);
   wrap.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));
+  wrap.close = close;
   onMount?.(wrap.querySelector('.sheet'), close);
   return close;
+}
+
+// Closes the sheets opened before a move to another page (one opened with the move itself, in
+// the same moment, stays).
+export function closeSheets() {
+  const before = Date.now() - 150;
+  for (const w of document.querySelectorAll('#sheet-root .sheet-wrap')) if (Number(w.dataset.at) < before) w.close?.();
 }
 
 export function confirmSheet(message, { ok = 'حذف', danger = true } = {}) {

@@ -12,11 +12,13 @@ const when = (ms) => {
 export function render(view) {
   let busy = '';
   let lasting = null; // the server can keep the sign-in
+  let open = true; // an answer that comes after the user left draws nothing
   lastingReady().then((r) => {
     lasting = r;
     draw();
   });
   const draw = () => {
+    if (!open) return;
     const a = googleAccount();
     const live = (a.token && a.expires > Date.now() + 60000) || !!a.gkey;
     view.innerHTML = `
@@ -101,7 +103,12 @@ export function render(view) {
     if (e.target.name !== 'auto') return;
     setAuto(e.target.checked);
   };
-  return { destroy: () => (view.onclick = view.onchange = null) };
+  return {
+    destroy() {
+      open = false;
+      view.onclick = view.onchange = null;
+    },
+  };
 }
 
 // Google's «G» mark, as Google asks it to be shown on its sign-in button.
