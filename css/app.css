@@ -21,6 +21,11 @@
 @font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
 @font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-arabic-800.woff2') format('woff2'); font-weight: 800; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
 @font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-800.woff2') format('woff2'); font-weight: 800; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+/* Tajawal draws the Arabic zero «٠» as a large diamond, which reads as a broken glyph in the counters
+   and the clock; this one character comes from Plex, a round dot (declared last, so it wins). */
+@font-face { font-family: 'Tajawal'; src: url('../fonts/plex-arabic-400.woff2') format('woff2'); font-weight: 100 500; font-display: swap; unicode-range: U+0660, U+06F0; }
+@font-face { font-family: 'Tajawal'; src: url('../fonts/plex-arabic-600.woff2') format('woff2'); font-weight: 600; font-display: swap; unicode-range: U+0660, U+06F0; }
+@font-face { font-family: 'Tajawal'; src: url('../fonts/plex-arabic-700.woff2') format('woff2'); font-weight: 700 900; font-display: swap; unicode-range: U+0660, U+06F0; }
 @font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-arabic-900.woff2') format('woff2'); font-weight: 900; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
 @font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-900.woff2') format('woff2'); font-weight: 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
 @font-face { font-family: 'Cairo'; src: url('../fonts/cairo-arabic.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
@@ -3270,3 +3275,12 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 }
 /* The share card in the app's own colour (it kept the old blue). */
 .share-card { background: radial-gradient(90% 70% at 85% 0%, rgba(255, 236, 190, 0.22), transparent 70%), linear-gradient(165deg, color-mix(in srgb, var(--primary) 78%, #fff), var(--primary) 55%, color-mix(in srgb, var(--primary) 70%, #000)); }
+
+/* ---------- Version 121: the counter on a short (landscape) screen ---------- */
+/* The number follows the height as well as the width, so a wide, short screen keeps it clear of the bar. */
+.ct-tap .ct-num { font-size: clamp(44px, min(22vw, 17vh), 120px); }
+@media (max-height: 500px) {
+  .ct-tap { gap: 3vh; padding: calc(var(--safe-top) + 66px) calc(env(safe-area-inset-right, 0px) + 24px) calc(var(--safe-bottom) + 84px) calc(env(safe-area-inset-left, 0px) + 24px); }
+  .ct-text { max-height: 40vh; line-height: 1.55; }
+  .ct-bar { bottom: calc(var(--safe-bottom) + 10px); left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); }
+}
