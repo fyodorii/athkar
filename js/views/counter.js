@@ -172,9 +172,7 @@ export function render(view) {
     draw();
   };
 
-  // Clearing a count asks first, since the button sits beside «التالي» and a slip would lose it.
-  const reset = async () => {
-    if (countOf(cur()) > 0 && !(await confirmSheet(`تصفير عداد هذا الذكر (${num(countOf(cur()))})؟`, { ok: 'تصفير' }))) return;
+  const reset = () => {
     c.counts[cur()] = 0;
     save();
     draw();
