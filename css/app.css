@@ -3284,3 +3284,31 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
   .ct-text { max-height: 40vh; line-height: 1.55; }
   .ct-bar { bottom: calc(var(--safe-bottom) + 10px); left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); }
 }
+
+/* ---------- Version 125: the wudu card, the adhkar of the Sunnah, the fast ---------- */
+/* «الوضوء» on the home: water-blue when in wudu, quiet when not. */
+.wudu { --wd: #1f7fb8; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 26px; background: var(--card); box-shadow: 0 0 0 1px var(--line); color: var(--ink); }
+[data-theme='dark'] .wudu { --wd: #6cc0ec; }
+.wd-ic { position: relative; width: 52px; height: 52px; border-radius: 18px; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink-3); }
+.wd-ic i { position: absolute; bottom: -3px; left: -3px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--wd); color: #fff; box-shadow: 0 0 0 2.5px var(--card); }
+.wd-text { display: grid; gap: 3px; min-width: 0; }
+.wd-text b { font-size: 17px; }
+.wd-text small { font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.wd-btn { padding: 10px 16px; border-radius: 99px; font-size: 14.5px; font-weight: 700; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink-2); white-space: nowrap; }
+.wd-btn.primary { background: var(--wd); color: #fff; }
+.wudu.on { background: linear-gradient(160deg, color-mix(in srgb, var(--wd) 14%, var(--card)), color-mix(in srgb, var(--wd) 5%, var(--card))); box-shadow: 0 0 0 1px color-mix(in srgb, var(--wd) 28%, transparent); }
+.wudu.on .wd-ic { background: color-mix(in srgb, var(--wd) 16%, var(--card)); color: var(--wd); }
+.wudu.on .wd-text b { color: var(--wd); }
+.wudu.long .wd-text b { color: var(--ink); }
+.wd-note { grid-column: 1 / -1; margin: 0; padding: 10px 12px; border-radius: 16px; background: color-mix(in srgb, var(--wd) 8%, var(--card)); font-size: 14px; line-height: 1.8; color: var(--ink-2); }
+.wd-note small { color: var(--ink-3); font-size: 12px; margin-inline-start: 4px; }
+@media (max-width: 360px) { .wudu { gap: 10px; padding: 12px; } .wd-ic { width: 44px; height: 44px; border-radius: 15px; } .wd-btn { padding: 9px 12px; } }
+
+/* «الأذكار المأثورة» */
+.mathur-list .row { color: var(--ink); }
+.mathur-list .row-icon[class*='tone-'] { background: var(--tone-soft); color: var(--tone); }
+.mathur-list .row > svg { color: var(--ink-3); flex-shrink: 0; }
+.mine-mathur { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 14px 0 4px; padding: 12px; border-radius: 16px; font-size: 14px; color: var(--primary); background: var(--primary-soft); text-align: center; }
+
+/* The fast: the sunnah days in gold. */
+.w-text small.w-sunnah { color: var(--gold, #a8781c); font-weight: 600; }

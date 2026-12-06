@@ -44,6 +44,7 @@ function duration(min, after = false) {
 // ---- Hub ----
 
 export const TOOLS = [
+  ['#/mathur', 'الأذكار المأثورة', 'الصباح والمساء والنوم والاستيقاظ، والرقية وأدعية الكرب', 'f-book_star', 'amber'],
   ['#/vat', 'حاسبة الضريبة', 'ضريبة القيمة المضافة ١٥٪: إضافتها أو استخراجها', 'f-coin_multiple', 'amber'],
   ['#/stopwatch', 'مؤقت وعداد', 'مؤقت تنازلي بالساعات والدقائق، وعدّاد وقت باللفات', 'f-clock_alarm', 'indigo'],
   ['#/pomodoro', 'مؤقّت بومودورو', 'جلسات تركيز بينها استراحات، بخطط جاهزة أو مدة تختارها', 'f-lightbulb_filament', 'rose'],
@@ -68,6 +69,7 @@ export const TOOLS = [
 
 // The tools in five kinds; within each the user's order holds, and hidden ones are left out.
 export const TOOL_GROUPS = [
+  ['الأذكار', 'f-beads', ['#/mathur']],
   ['صلاتي', 'm-dhuhr', ['#/prayers', '#/ends', '#/nahy', '#/rawatib', '#/sahw']],
   ['القرآن', 'f-book_open', ['#/khatma', '#/ahzab']],
   ['حاسبات', 'f-calendar_data_bar', ['#/vat', '#/tip', '#/datecalc', '#/timecalc', '#/timeconv', '#/debts']],

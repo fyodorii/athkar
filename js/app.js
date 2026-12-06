@@ -59,8 +59,9 @@ const TABS = [
 const ROUTES = [
   [/^#\/home$/, 'home', (v) => home.render(v)],
   [/^#\/mine(?:\/([\w-]+))?$/, 'mine', (v, id) => adhkar.renderMine(v, id)],
-  // A set of adhkar (morning, evening, sleep, or one of the day's occasions); an unknown one opens «أذكاري».
-  [/^#\/adhkar(?:\/([\w-]+))?$/, 'mine', (v, id) => (CATEGORY_BY_ID[id] ? adhkar.renderWird(v, id) : adhkar.renderMine(v))],
+  // A set of adhkar (morning, evening, sleep, or one of the day's occasions); an unknown one opens «الأذكار المأثورة».
+  [/^#\/adhkar(?:\/([\w-]+))?$/, 'tools', (v, id) => (CATEGORY_BY_ID[id] ? adhkar.renderWird(v, id) : adhkar.renderMathur(v))],
+  [/^#\/mathur$/, 'tools', (v) => adhkar.renderMathur(v)],
   [/^#\/radio$/, 'radio', (v) => radioView.renderRadio(v)],
   [/^#\/audio$/, 'audio', (v) => audioView.render(v)],
   [/^#\/calendar$/, 'calendar', (v) => calendar.render(v)],

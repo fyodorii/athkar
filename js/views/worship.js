@@ -48,6 +48,12 @@ const GROUPS = [
     ],
   },
   {
+    id: 'fasting',
+    title: 'الصيام',
+    // Not every day is a fast: it counts in the day's score once kept (or in Ramadan).
+    items: [{ id: 'fast', name: 'هل صمت اليوم؟', type: 'check', icon: 'moonStar', bonus: true, subFor: (key) => fastNote(key).sub }],
+  },
+  {
     id: 'rawatib',
     title: 'سنن رواتب',
     link: ['#/rawatib', 'الجدول'],
@@ -71,6 +77,24 @@ const GROUPS = [
     ],
   },
 ];
+
+// What the day is for fasting, from the Hijri date and the weekday (the sunnah days in the
+// hadith: Monday and Thursday, the 13th–15th, the day of ʿArafah, ʿAshura, six of Shawwal).
+function fastNote(key) {
+  const d = keyDay(key);
+  const h = hijri(d, state.settings.hijriAdjust);
+  const wd = weekdayNo(d);
+  if (h.month === 9) return { sub: 'صيام رمضان', ramadan: true };
+  if (h.month === 12 && h.day === 9) return { sub: 'يوم عرفة', sunnah: true };
+  if (h.month === 1 && h.day === 10) return { sub: 'يوم عاشوراء', sunnah: true };
+  if (h.month === 10 && h.day === 1) return { sub: 'يوم عيد الفطر', eid: true };
+  if (h.month === 12 && h.day === 10) return { sub: 'يوم عيد الأضحى', eid: true };
+  const parts = [];
+  if (h.day >= 13 && h.day <= 15) parts.push('من الأيام البيض');
+  if (wd === 1 || wd === 4) parts.push(`يوم ${wd === 1 ? 'الاثنين' : 'الخميس'}`);
+  if (h.month === 10) parts.push('الست من شوال');
+  return parts.length ? { sub: `يُسنّ صيامه: ${parts.join('، ')}`, sunnah: true } : { sub: 'فرضاً أو نفلاً' };
+}
 
 const goalOf = (item) => (item.goal === 'quranGoal' ? state.settings.quranGoal || 5 : item.goal);
 
@@ -114,7 +138,8 @@ function allItems(key) {
 }
 
 export function dayScore(key) {
-  const items = allItems(key);
+  // A fast counts once kept, or in Ramadan; on other days it is not a missed item.
+  const items = allItems(key).filter((x) => !x.bonus || isDone(x, key) || fastNote(key).ramadan);
   const done = items.filter((x) => isDone(x, key)).length;
   return { done, total: items.length, fraction: items.length ? done / items.length : 0 };
 }
@@ -140,7 +165,8 @@ export function render(view) {
   if (!selected || selected > t.key) selected = t.key;
 
   // Today, what belongs to a later time of the day waits for it.
-  const locked = (x) => selected === t.key && x.opens && Date.now() < t.times[x.opens].at;
+  // Not yet its time today; and no fast on the two Eids.
+  const locked = (x) => (x.bonus && fastNote(selected).eid) || (selected === t.key && x.opens && Date.now() < t.times[x.opens].at);
 
   const dayCard = () => {
     const sel = keyDay(selected);
@@ -224,7 +250,7 @@ export function render(view) {
           ? `<span class="icon-btn ghost sm" data-del="${x.id}" role="button" aria-label="حذف">${icon('trash', 17)}</span><span class="tick-box ${done ? 'p1' : ''}">${done ? icon('check', 18) : ''}</span>`
           : `<span class="tick-box ${done ? 'p1' : ''}">${done ? icon('check', 18) : ''}</span>`;
     return `<button class="w-item ${lock ? 'locked' : ''} ${done ? 'done' : ''}" data-check="${x.id}">${ic}
-      <span class="w-text"><b>${esc(x.name)}${flame(x)}</b>${x.href && !done ? `<small><a href="${x.href}">اقرأها الآن</a></small>` : x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span>${end}</button>`;
+      <span class="w-text"><b>${esc(x.name)}${flame(x)}</b>${x.href && !done ? `<small><a href="${x.href}">اقرأها الآن</a></small>` : x.subFor ? `<small class="${fastNote(selected).sunnah ? 'w-sunnah' : ''}">${esc(x.subFor(selected))}</small>` : x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span>${end}</button>`;
   };
 
   const section = (g, items = groupItems(g, selected), extra = '') =>
@@ -275,7 +301,7 @@ export function render(view) {
       const item = allItems(selected).find((x) => x.id === c.dataset.check);
       const r = record(selected);
       if (!r[item.id] && autoDone(item, selected)) return toast('سُجّلت تلقائياً لأنك أتممتها في عدّاد الأذكار');
-      if (!r[item.id] && locked(item)) return toast(`${icon('lock', 18)} لم يدخل وقتها بعد`);
+      if (!r[item.id] && locked(item)) return toast(item.bonus ? 'لا صيام يوم العيد' : `${icon('lock', 18)} لم يدخل وقتها بعد`);
       r[item.id] = r[item.id] ? 0 : 1;
       save();
       haptic();
