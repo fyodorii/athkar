@@ -7,8 +7,8 @@ import { esc, pageHeader } from '../ui.js';
 
 const SECTIONS = [
   ['#/home', 'الرئيسية', 'home'],
-  ['#/mine', 'أذكاري', 'heart'],
-  ['#/notebook', 'أدعيتي', 'hand'],
+  ['#/mine', 'دفتري: أذكاري', 'heart'],
+  ['#/notebook', 'دفتري: أدعيتي', 'hand'],
   ['#/ruqyah', 'الرقية الشرعية', 'shield'],
   ['#/breathe', 'تمارين التنفّس ٥-٣-٧ و٤-٧-٨', 'leaf'],
   ['#/baqarah', 'سورة البقرة للرقية', 'quran'],

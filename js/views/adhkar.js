@@ -4,10 +4,11 @@
 import { CATEGORIES, CATEGORY_BY_ID, MY_ADHKAR, vocalised } from '../adhkar-data.js';
 import { num } from '../dates.js';
 import { icon } from '../icons.js';
-import { newDay, save, state, uid } from '../store.js';
+import { newDay, onChange, save, state, uid } from '../store.js';
 import { today } from '../today.js';
 import { chime, tick, unlockAudio } from '../timers.js';
 import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwitch, openSheet, pageHeader, pinchZoom, ring, segmented, shareText, toast, toggle } from '../ui.js';
+import * as notebook from './notebook.js';
 
 
 // ---- Morning, evening, sleep and waking: tap a card to count it down ----
@@ -225,29 +226,43 @@ export function renderMathur(view) {
   return { destroy: () => view.removeEventListener('click', onClick) };
 }
 
-// ---- My adhkar ----
+// ---- «دفتري»: the day's four wirds, then the user's own adhkar and duas in two tabs ----
 
-export function renderMine(view, focusId) {
+let bookTab = 'adhkar'; // the tab «دفتري» shows: 'adhkar' (أذكاري) or 'duas' (أدعيتي)
+
+export function renderMine(view, focusId, tab) {
+  if (tab) bookTab = tab;
+  if (focusId) bookTab = 'adhkar';
+  let duas = null; // the duas tab while it is shown
   const draw = () => {
     newDay(today().key);
+    duas?.destroy();
+    duas = null;
     const list = state.custom;
+    const TABS = [['adhkar', 'أذكاري', list.length], ['duas', 'أدعيتي', state.notebook.length]];
     view.innerHTML = `
-      ${pageHeader('أذكاري', {
-        sub: 'أذكارك الخاصة بعدّادها',
-        actions: `<button class="icon-btn primary" data-add aria-label="إضافة ذكر">${icon('plus', 22)}</button>`,
+      ${pageHeader('دفتري', {
+        sub: 'أوراد يومك، وأذكارك وأدعيتك',
+        actions: `<button class="icon-btn primary" data-add aria-label="${bookTab === 'duas' ? 'دعاء جديد' : 'إضافة ذكر'}">${icon('plus', 22)}</button>`,
       })}
-      ${
-        list.length
-          ? `<section class="mine-list">${list.map(mineCard).join('')}</section>
-             <a class="mine-mathur" href="#/mathur">${icon('book', 18)} الأذكار المأثورة في «الأدوات»، ومنها تضيف إلى أذكارك</a>`
-          : `<div class="empty">
-              <div class="empty-art">${icon('beads', 44)}</div>
-              <b>أضف ذكرك الأول</b>
-              <p>اكتب الذكر الذي تحب المداومة عليه، وحدّد عدده اليومي، واختر وقتاً ليذكّرك التطبيق به.</p>
-              <button class="btn primary" data-add>${icon('plus', 20)} إضافة ذكر</button>
-              <a class="btn ghost" href="#/mathur">${icon('book', 20)} الأذكار المأثورة</a>
-            </div>`
-      }`;
+      ${wirdCards()}
+      <div class="fx-tabs book-tabs" role="tablist">${TABS.map(([k, l, n]) => `<button role="tab" aria-selected="${bookTab === k}" class="${bookTab === k ? 'on' : ''}" data-pane="${k}">${l}${n ? `<small>${num(n)}</small>` : ''}</button>`).join('')}</div>
+      <div data-book></div>`;
+    const body = $('[data-book]', view);
+    if (bookTab === 'duas') {
+      duas = notebook.render(body);
+      return;
+    }
+    body.innerHTML = list.length
+      ? `<section class="mine-list">${list.map(mineCard).join('')}</section>
+         <a class="mine-mathur" href="#/mathur">${icon('book', 18)} الأذكار المأثورة في «الأدوات»، ومنها تضيف إلى أذكارك</a>`
+      : `<div class="empty">
+          <div class="empty-art">${icon('beads', 44)}</div>
+          <b>أضف ذكرك الأول</b>
+          <p>اكتب الذكر الذي تحب المداومة عليه، وحدّد عدده اليومي، واختر وقتاً ليذكّرك التطبيق به.</p>
+          <button class="btn primary" data-add>${icon('plus', 20)} إضافة ذكر</button>
+          <a class="btn ghost" href="#/mathur">${icon('book', 20)} الأذكار المأثورة</a>
+        </div>`;
     if (focusId) {
       const el = $(`[data-id="${CSS.escape(focusId)}"]`, view);
       if (el) {
@@ -260,6 +275,17 @@ export function renderMine(view, focusId) {
   draw();
 
   const onClick = (e) => {
+    const tb = e.target.closest('[data-pane]');
+    if (tb) {
+      if (bookTab === tb.dataset.pane) return;
+      bookTab = tb.dataset.pane;
+      history.replaceState(null, '', bookTab === 'duas' ? '#/notebook' : '#/mine');
+      return draw();
+    }
+    if (bookTab === 'duas') {
+      if (e.target.closest('.page-head [data-add]')) duas?.add();
+      return;
+    }
     if (e.target.closest('[data-add]')) return editCustom(null, draw);
     const card = e.target.closest('.mine');
     if (!card) return;
@@ -270,7 +296,24 @@ export function renderMine(view, focusId) {
     location.replace(`#/tasbeeh/${item.id}`);
   };
   view.addEventListener('click', onClick);
-  return { destroy: () => view.removeEventListener('click', onClick) };
+  // The tabs' counts follow what is added or deleted in either list.
+  const counts = () => {
+    for (const [k, n] of [['adhkar', state.custom.length], ['duas', state.notebook.length]]) {
+      const t = $(`.book-tabs [data-pane="${k}"]`, view);
+      if (!t) continue;
+      let sm = t.querySelector('small');
+      if (!n) sm?.remove();
+      else (sm || t.appendChild(Object.assign(document.createElement('small')))).textContent = num(n);
+    }
+  };
+  const off = onChange(counts);
+  return {
+    destroy: () => {
+      view.removeEventListener('click', onClick);
+      duas?.destroy();
+      off();
+    },
+  };
 }
 
 // The text, then a row with today's count, the total and the way into the counter, over a

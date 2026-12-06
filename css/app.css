@@ -3313,3 +3313,9 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 /* The fast: the sunnah days in gold. */
 .w-text small.w-sunnah { color: var(--gold, #a8781c); font-weight: 600; }
 .f-grid b { line-height: 1.95; } /* tall fonts (Scheherazade) keep their marks */
+
+/* ---------- Version 126: «دفتري» ---------- */
+.book-tabs { margin: 16px 0 12px; }
+.book-tabs button small { margin-inline-start: 6px; padding: 1px 7px; border-radius: 99px; font-size: 11.5px; font-weight: 700; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink-2); }
+.book-tabs button.on small { background: var(--primary-soft); color: var(--primary); }
+.book-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; } .book-tabs button small { margin: 0; }

@@ -1,9 +1,9 @@
-// «أدعيتي»: the user's own supplications.
+// «أدعيتي»: the user's own supplications — the second tab of «دفتري» (adhkar.js renderMine).
 
 import { num } from '../dates.js';
 import { icon } from '../icons.js';
 import { save, state, uid } from '../store.js';
-import { $, confirmSheet, copyText, esc, openSheet, pageHeader, shareText, toast } from '../ui.js';
+import { $, confirmSheet, copyText, esc, openSheet, shareText, toast } from '../ui.js';
 import { editCustom } from './adhkar.js';
 
 // The list and its words.
@@ -16,6 +16,7 @@ let query = '';
 const norm = (s) => s.replace(/[ً-ْٰـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 const matches = (text) => !query || norm(text).includes(norm(query));
 
+// Drawn into `view`, a part of «دفتري» (its header and add button are the page's).
 export function render(view) {
   const kind = 'dua';
   const K = KINDS[kind];
@@ -23,7 +24,6 @@ export function render(view) {
 
   const draw = () => {
     view.innerHTML = `
-      ${pageHeader('أدعيتي', { sub: K.sub, actions: `<button class="icon-btn primary" data-add aria-label="${K.add}">${icon('plus', 22)}</button>` })}
       <label class="search">${icon('search', 18)}<input type="search" placeholder="ابحث في ${K.search}" value="${esc(query)}" data-q></label>
       <div data-list></div>`;
     drawList();
@@ -59,6 +59,7 @@ export function render(view) {
       view.removeEventListener('input', onInput);
       view.removeEventListener('click', onClick);
     },
+    add: () => editNote(kind, null, draw),
   };
 }
 

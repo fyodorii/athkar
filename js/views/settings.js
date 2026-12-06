@@ -54,7 +54,7 @@ export function render(view) {
     </div>
     <div class="group set">
       <h4>الرئيسية والأدوات</h4>
-      ${row('#/settings/order', 'grid', 'teal', 'ترتيب الرئيسية والأدوات', 'إظهار وترتيب')}
+      ${row('#/settings/order', 'grid', 'teal', 'الترتيب والتخصيص', 'الرئيسية والأدوات والقائمة الجانبية')}
       <div class="row">${tile('clock', 'gray')}<span class="row-label">ساعة أعلى الرئيسية</span>${toggle('topClock', s.topClock)}</div>
     </div>
     <div class="group set">
@@ -574,9 +574,9 @@ export function renderNotify(view) {
 let orderTab = 'sections';
 
 export async function renderOrder(view) {
-  const [{ QUICK, SECTIONS }, { TOOLS }, { ordered }] = await Promise.all([import('./home.js'), import('./tools.js'), import('../order.js')]);
+  const [{ QUICK, SECTIONS }, { TOOLS }, { ordered }, { MENU }] = await Promise.all([import('./home.js'), import('./tools.js'), import('../order.js'), import('../menu.js')]);
   if (location.hash !== '#/settings/order') return; // the user left while it loaded
-  const LISTS = { sections: ['أقسام الرئيسية', SECTIONS], home: ['الاختصارات', QUICK], tools: ['الأدوات', TOOLS] };
+  const LISTS = { sections: ['الأقسام', SECTIONS], home: ['الاختصارات', QUICK], tools: ['الأدوات', TOOLS], menu: ['القائمة', MENU] };
   const s = state.settings;
   const conf = (k) => (s.order ??= {})[k] ??= { list: [], hidden: [] };
   const iconOf = (k, x) => (k === 'tools' ? x[3] : x[2]);
@@ -587,10 +587,11 @@ export async function renderOrder(view) {
     const shown = all.filter((x) => !hidden.includes(x[0]));
     const off = all.filter((x) => hidden.includes(x[0]));
     view.innerHTML = `
-      ${pageHeader('ترتيب الرئيسية والأدوات', { back: '#/settings' })}
+      ${pageHeader('الترتيب والتخصيص', { back: '#/settings' })}
       <div class="fx-tabs" role="tablist">${Object.entries(LISTS)
         .map(([id, [title, list]]) => `<button role="tab" aria-selected="${id === k}" class="${id === k ? 'on' : ''}" data-pane="${id}">${title}<small>${num(ordered(id, list).length)}</small></button>`)
         .join('')}</div>
+      ${k === 'menu' ? `<p class="hint ord-hint">${icon('f-settings', 16)} «الإعدادات» تبقى دائماً في آخر القائمة.</p>` : ''}
       <p class="hint ord-hint">${icon('grip', 16)} اسحب من المقبض لتغيير الترتيب، و${icon('eye', 16)} للإخفاء.</p>
       <div class="group ord-list" data-list>
         ${shown
