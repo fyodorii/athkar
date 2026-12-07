@@ -3362,3 +3362,16 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 .fx-prev .dhikr-text.qcf { font-size: 1.7rem; }
 .f-grid b.qcf { font-size: 26px; line-height: 1.9; }
 .qcf-alt { display: none; }
+
+/* ---------- Version 129: the counter in the card's foot ---------- */
+/* The text has the whole width of its card; how many times and the ring counting down sit at the
+   foot, on the left, with the reference on the right. */
+.dhikr-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; clear: both; }
+.dhikr-foot > .ref { margin: 0; min-width: 0; }
+.dhikr-foot .dhikr-count { float: none; margin: 0 auto 0 0; gap: 8px; flex-shrink: 0; }
+.dhikr-count .counter { width: 38px; height: 38px; }
+.dhikr-count .counter-num { font-size: 15px; }
+.dhikr-count .times { padding: 2px 10px; }
+.count-room { display: inline-block; width: 118px; height: 1px; }
+.dhikr.foot-in { padding-bottom: 10px; }
+.dhikr.foot-in > .dhikr-foot { position: absolute; left: 12px; bottom: 10px; margin: 0; }
