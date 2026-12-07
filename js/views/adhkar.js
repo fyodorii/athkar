@@ -96,7 +96,7 @@ export function renderWird(view, id) {
     card.querySelector('[data-left]').textContent = left ? num(left) : '';
     card.querySelector('.counter').classList.add('bump');
     setTimeout(() => card.querySelector('.counter')?.classList.remove('bump'), 160);
-    if (item.count > 1) card.querySelector('.counter-ring').innerHTML = ring(c[item.id] / item.count, 44, 3);
+    if (item.count > 1) card.querySelector('.counter-ring').innerHTML = ring(c[item.id] / item.count, RING, 3);
     if (left) return;
     // Done: the card shows the small green tick in its bottom left corner instead of its counter.
     if (item.count > 1) card.outerHTML = wirdCard(item, c[item.id]);
@@ -140,6 +140,8 @@ export function renderWird(view, id) {
   };
 }
 
+const RING = 38; // the counter's ring, in px (css .dhikr-count .counter)
+
 function wirdCard(x, n) {
   // A verse in the mushaf font (js/qcf.js) when it has its glyphs, else in the chosen Quran font.
   const runs = x.quran ? qcfRuns(x.text) : null;
@@ -152,33 +154,36 @@ function wirdCard(x, n) {
   // the card, a little room is kept at the end of that line so the tick never covers a word.
   // A dhikr counted to its end loses its ring for the same small green tick.
   const small = x.count === 1 || done;
-  const room = small && !x.ref && !x.note && !x.virtue ? '<span class="tick-room"></span>' : '';
+  // A counted dhikr with nothing under its text keeps the same kind of room, wider, for its count and
+  // ring, which then sit at the end of its last line instead of on a row of their own.
+  const bare = !x.ref && !x.note && !x.virtue;
+  const room = bare ? `<span class="${small ? 'tick-room' : 'count-room'}"></span>` : '';
   const whole = { 'sl-22': 32, 'sl-3': 67 }[x.id];
   const body = whole
     ? `<a class="read-surah" href="#/read/${whole}">${icon('book', 20)}<span><b>اقرأ ${esc(x.title || 'السورة')} كاملة</b><small>صفحات مصحف المدينة</small></span>${icon('chevron', 16)}</a>`
     : x.quran ? `<span class="ayah-br">﴿</span>${runs ? qcfVerse(x.text, runs) : esc(x.text)}<span class="ayah-br">﴾</span>` : esc(x.text);
   const times = x.count === 2 ? 'مرتان' : `${num(x.count)} ${x.count <= 10 ? 'مرات' : 'مرة'}`;
-  // One row on top: the title, then how many times and the counter (a ring counting
-  // down, or for a dhikr said once a small tick), so the card holds no empty row of its own.
-  // The text starts at the top of the card: the title (if any) is a small line above it, and the
-  // count with its counter float at the start of the first lines, which flow beside them.
-  return `<article class="dhikr ${done ? 'done' : ''} ${x.quran ? 'quran' : ''} ${small ? 'once' : ''}" data-id="${x.id}">
-    ${
-      !small
-        ? `<div class="dhikr-count">
-      <button class="counter" aria-label="عدّ">
-        <span class="counter-ring">${ring(n / x.count, 44, 3)}</span>
-        <span class="counter-num" data-left>${done ? icon('check', 20) : num(left)}</span>
-      </button>
-      <span class="times">${x.count >= TSB_FROM ? icon('beads', 12) : ''}${times}</span>
-    </div>`
-        : TICK
-    }
+  // The text has the card's whole width from its first line: the title (if any) is a small line
+  // above it, and the count with its counter (a ring counting down) sits in the card's foot, beside
+  // the reference; a dhikr said once has only its small tick in the bottom corner.
+  const ref = x.ref ? `<span class="ref">${esc(x.ref)}</span>` : '';
+  return `<article class="dhikr ${done ? 'done' : ''} ${x.quran ? 'quran' : ''} ${small ? 'once' : bare ? 'foot-in' : ''}" data-id="${x.id}">
+    ${small ? TICK : ''}
     ${x.title ? `<h3 class="dhikr-title">${esc(x.title)}</h3>` : ''}
     <div class="dhikr-text ${x.quran && !whole ? 'hafs' : ''} ${runs && !whole ? 'qcf' : ''}">${before ? `<span class="before${bRuns ? ' qcf-before' : ''}">${before}</span>` : ''}${body}${room}</div>
     ${x.note ? `<p class="dhikr-note">${icon('info', 15)} ${esc(x.note)}</p>` : ''}
     ${x.virtue ? `<details class="virtue"><summary>${icon('stars', 16)} الفضل</summary><p>${esc(x.virtue)}</p></details>` : ''}
-    ${x.ref ? `<span class="ref">${esc(x.ref)}</span>` : ''}
+    ${
+      small
+        ? ref
+        : `<div class="dhikr-foot">${ref}<div class="dhikr-count">
+      <span class="times">${x.count >= TSB_FROM ? icon('beads', 12) : ''}${times}</span>
+      <button class="counter" aria-label="عدّ">
+        <span class="counter-ring">${ring(n / x.count, RING, 3)}</span>
+        <span class="counter-num" data-left>${num(left)}</span>
+      </button>
+    </div></div>`
+    }
   </article>`;
 }
 
