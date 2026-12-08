@@ -7,7 +7,7 @@ import { clockText, hijriText, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { METHODS, PRAYER_NAMES } from '../prayer.js';
 import { exportData, importData, save, state } from '../store.js';
-import { qcfHtml, qcfOn } from '../qcf.js';
+import { keepTajweed, qcfHtml, qcfOn, tajweedKept } from '../qcf.js';
 import { QCF_SAMPLE, QCF_SAMPLE_SHORT } from '../qcf-verses.js';
 import { legend as tajweedLegend } from '../tajweed.js';
 import { today } from '../today.js';
@@ -463,8 +463,17 @@ export function renderFonts(view, tab) {
         }
       </div>
       <div class="group">
-        <div class="row">${tile('palette', 'green')}<span class="row-label">ألوان التجويد<small>${qcfOn() ? 'في آيات الأذكار وسورتي السجدة والملك' : 'في سورتي السجدة والملك، ومع «مصحف المجمع» في كل الآيات'} · تُحمَّل من quran.com أول مرة</small></span>${toggle('msTajweed', s.msTajweed !== false)}</div>
-        ${s.msTajweed !== false ? `<div class="tj-in-set">${tajweedLegend()}</div>` : ''}
+        <div class="row">${tile('palette', 'green')}<span class="row-label">ألوان التجويد<small>${qcfOn() ? 'في آيات الأذكار وسورتي السجدة والملك' : 'في سورتي السجدة والملك، ومع «مصحف المجمع» في كل الآيات'}</small></span>${toggle('msTajweed', s.msTajweed !== false)}</div>
+        ${
+          s.msTajweed !== false
+            ? `<div class="row tj-keep" data-tj-keep>
+                 ${tile('download', 'indigo')}
+                 <span class="row-label">حفظها للعمل دون إنترنت<small data-tj-state>جارٍ المعرفة…</small></span>
+                 <button class="btn ghost sm" data-tj-get hidden>حفظ</button>
+               </div>
+               <div class="tj-in-set">${tajweedLegend()}</div>`
+            : ''
+        }
       </div>`,
     tsb: () => `
       <div class="group fonts">${head('حجم الخط', `<span data-size-out="tsb">${shown('tsb')}</span>`)}${sizer('tsb')}</div>
@@ -492,12 +501,45 @@ export function renderFonts(view, tab) {
   const onFonts = () => view.isConnected && fitSamples();
   document.fonts?.addEventListener?.('loadingdone', onFonts);
   document.fonts?.ready?.then(onFonts);
+
+  // «حفظها للعمل دون إنترنت»: how many of the colour fonts are on the device, and fetching the rest.
+  let keeping = false;
+  const tjState = (text, button) => {
+    const row = $('[data-tj-keep]', view);
+    if (!row) return;
+    $('[data-tj-state]', row).textContent = text;
+    const b = $('[data-tj-get]', row);
+    b.hidden = !button;
+    b.disabled = keeping;
+    if (button) b.textContent = button;
+  };
+  const tjShow = async () => {
+    if (!$('[data-tj-keep]', view) || keeping) return;
+    const { kept, total } = await tajweedKept();
+    if (!view.isConnected) return;
+    if (kept >= total) tjState(`محفوظة كلها (${num(total)} صفحة) · تعمل دون إنترنت`, '');
+    else if (!kept) tjState(`لم تُحفظ بعد (${num(total)} صفحة من quran.com)`, 'حفظ');
+    else tjState(`${num(kept)} من ${num(total)} صفحة محفوظة`, 'إكمال');
+  };
+  const tjGet = async () => {
+    keeping = true;
+    tjState('جارٍ الحفظ…', 'حفظ');
+    const { kept, total } = await keepTajweed((d, t) => view.isConnected && tjState(`جارٍ الحفظ… ${num(d)} من ${num(t)}`, 'حفظ'));
+    keeping = false;
+    if (!view.isConnected) return;
+    if (kept >= total) toast(`${icon('check', 18)} حُفظت ألوان التجويد`);
+    else toast('تعذّر حفظ بعضها؛ تحقّق من الاتصال وأعد المحاولة', 'long');
+    tjShow();
+  };
+
   draw();
+  tjShow();
   // A redraw that keeps the page where it was (and a row of weights where it was scrolled).
   const redraw = (weightKey) => {
     const y = window.scrollY;
     const x = weightKey ? $(`[data-weight="${weightKey}"]`, view)?.scrollLeft : 0;
     draw();
+    tjShow();
     window.scrollTo(0, y);
     if (weightKey) $(`[data-weight="${weightKey}"]`, view).scrollLeft = x;
   };
@@ -512,10 +554,12 @@ export function renderFonts(view, tab) {
     $('[data-sample]', view).innerHTML = sample(fontTab);
   };
   view.onclick = (e) => {
+    if (e.target.closest('[data-tj-get]')) return void tjGet();
     const tb = e.target.closest('[data-pane]');
     if (tb) {
       fontTab = tb.dataset.pane;
-      return draw();
+      draw();
+      return tjShow();
     }
     const ac = e.target.closest('[data-accent-pick] [data-v]');
     if (ac) s.accent = ac.dataset.v;
@@ -546,6 +590,7 @@ export function renderFonts(view, tab) {
     save();
     const y = window.scrollY;
     draw();
+    tjShow();
     window.scrollTo(0, y);
   };
   return {

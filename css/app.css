@@ -3324,12 +3324,22 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 .ms-text { font-size: calc(clamp(23px, 6.4vw, 30px) * var(--qscale, 1)); line-height: 2.25; }
 .ms-basmala { font-size: calc(clamp(24px, 6.8vw, 31px) * var(--qscale, 1)); line-height: 2; margin: 6px 0 4px; }
 .ms-head span { font-size: 21px; }
+/* The legend is shown once the colour fonts are really drawn (js/qcf.js sets data-tj on <html>),
+   and until then the note that they need one connection. */
+.tj-bar, .tj-off { display: none; }
+[data-tj='on'] .tj-bar { display: block; }
+[data-tj='off'] .tj-off { display: flex; }
+.tj-off { align-items: flex-start; gap: 6px; margin: 2px 7px 14px; padding: 10px 14px; border-radius: 14px; background: var(--bg-2); font-size: 13px; line-height: 1.7; color: var(--ink-2); }
+.tj-off .ic { flex: none; margin-top: 3px; }
+.tj-off a { color: var(--primary); font-weight: 700; }
+.tj-keep .row-label small { color: var(--ink-3); }
+.tj-keep .btn.sm { flex: none; }
 .tj-bar { margin: 2px 7px 14px; border-radius: 14px; background: var(--bg-2); box-shadow: 0 0 0 1px var(--line); }
 .tj-bar summary { display: flex; align-items: center; gap: 6px; padding: 10px 14px; font-weight: 700; font-size: 14px; color: var(--ink-2); cursor: pointer; list-style: none; }
 .tj-bar summary::-webkit-details-marker { display: none; }
 .tj-bar .tj-legend { box-shadow: none; padding-top: 0; }
 .tj-bar a { display: block; padding: 0 14px 12px; font-size: 13px; color: var(--primary); }
-.tj-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 10px 14px; font-size: 13.5px; color: var(--ink); }
+.tj-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; padding: 10px 14px; font-size: 13.5px; color: var(--ink); }
 .tj-in-set .tj-legend { padding: 4px 16px 14px; }
 .tj-legend span { display: inline-flex; align-items: center; gap: 7px; }
 .tj-dot { width: 14px; height: 14px; border-radius: 50%; background: currentColor; flex: none; }

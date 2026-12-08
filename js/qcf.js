@@ -5,11 +5,69 @@
 // verse shows plain until the colour font has come, and stays plain without a connection.
 // Chosen in settings → الخطوط والألوان → الآيات («نوع الخط»: مصحف المجمع، and «ألوان التجويد»).
 
+import { QCF_PAGES } from './qcf-data.js';
 import { QCF_VERSES } from './qcf-verses.js';
 import { state } from './store.js';
 import { esc } from './ui.js';
 
 const V4 = (p) => `https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/woff2/p${p}.woff2`;
+const V4_CACHE = 'qcf4-fonts';
+
+// Every page of the mushaf the app shows: the verses of the adhkar and the pages of the two surahs.
+export const QCF_FONT_PAGES = [
+  ...new Set([...Object.values(QCF_VERSES).flat(), ...Object.values(QCF_PAGES).flat()].map((r) => r[0])),
+].sort((a, b) => a - b);
+
+// Whether the colour fonts are drawn: 'on' once one has come, 'off' while none has (no connection
+// the first time). The surah page reads it to show the legend only when there are colours to explain.
+const colourState = (v) => {
+  const el = document.documentElement;
+  if (v === 'on' || el.dataset.tj !== 'on') el.dataset.tj = v;
+};
+
+// How many of the colour fonts are already kept on the device (sw.js keeps each after its first load).
+export async function tajweedKept() {
+  const total = QCF_FONT_PAGES.length;
+  try {
+    const cache = await caches.open(V4_CACHE);
+    const kept = (await Promise.all(QCF_FONT_PAGES.map((p) => cache.match(V4(p), { ignoreVary: true })))).filter(Boolean).length;
+    return { kept, total };
+  } catch (e) {
+    return { kept: 0, total }; // no caches API (a private window): they are fetched every time
+  }
+}
+
+// Fetches the colour fonts the app has not kept yet, so the tajweed colours work without a
+// connection afterwards. `onStep(done, total)` after each page; returns how many are kept now.
+export async function keepTajweed(onStep) {
+  const total = QCF_FONT_PAGES.length;
+  let done = 0;
+  let cache = null;
+  try {
+    cache = await caches.open(V4_CACHE);
+  } catch (e) {
+    cache = null;
+  }
+  for (const p of QCF_FONT_PAGES) {
+    try {
+      const url = V4(p);
+      const saved = cache && (await cache.match(url, { ignoreVary: true }));
+      if (saved) done++;
+      else {
+        const res = await fetch(url, { cache: 'no-cache' });
+        if (!res.ok) throw new Error(res.status);
+        // Without a service worker (a page opened before it is ready) the font is kept here.
+        if (cache && !(await cache.match(url, { ignoreVary: true }))) await cache.put(url, res.clone());
+        done++;
+      }
+    } catch (e) {
+      // This page's colours stay to be fetched; the rest go on.
+    }
+    onStep?.(done, total);
+  }
+  if (done) colourState('on');
+  return { kept: done, total };
+}
 
 // The fonts of a page, declared once: nothing is fetched until a verse of that page is shown.
 const declared = new Set();
@@ -55,6 +113,12 @@ function declare(p, glyph) {
 @font-palette-values --qcf4d${p} { font-family: qcf4-p${p}; base-palette: 1; }
 [data-theme='dark'] .qcf-run[data-p='${p}'] { font-palette: --qcf4d${p}; }`;
   document.head.append(st);
+  // Whether the colour font comes at all (it is fetched from quran.com the first time).
+  if (glyph)
+    document.fonts
+      ?.load(`20px qcf4-p${p}`, glyph)
+      .then((faces) => colourState(faces.length ? 'on' : 'off'))
+      .catch(() => colourState('off'));
   if (apple && glyph)
     darkInk(p, glyph).then(async (inv) => {
       if (!inv || !(await document.fonts.load(`20px qcf4-p${p}`, glyph).catch(() => [])).length) return;
