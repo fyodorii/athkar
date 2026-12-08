@@ -27,7 +27,12 @@ export function render(view, n) {
       sub: `${num(s.count)} آية · مصحف المدينة`,
       actions: `<button class="icon-btn ghost" data-zoom="-1" aria-label="تصغير">${icon('zoomOut', 21)}</button><button class="icon-btn ghost" data-zoom="1" aria-label="تكبير">${icon('zoomIn', 21)}</button>`,
     })}
-    ${tajweed ? `<details class="tj-bar"><summary>${icon('info', 16)} دليل ألوان التجويد</summary>${legend()}<a href="#/settings/fonts/quran">إخفاء الألوان من الإعدادات</a></details>` : ''}
+    ${
+      tajweed
+        ? `<details class="tj-bar"><summary>${icon('info', 16)} دليل ألوان التجويد</summary>${legend()}<a href="#/settings/fonts/quran">إخفاء الألوان من الإعدادات</a></details>
+           <p class="tj-off">${icon('info', 16)} ألوان التجويد لم تُحمَّل بعد؛ تحتاج اتصالاً مرة واحدة. <a href="#/settings/fonts/quran">حفظها للعمل دون إنترنت</a></p>`
+        : ''
+    }
     <div class="ms">
       ${q.map(([page, lines], i) => `<section class="ms-page">
         ${i === 0 ? `<div class="ms-head"><span>سورة ${esc(s.name)}</span></div><p class="ms-basmala ${bas ? 'qcf' : 'hafs'}">${bas ? qcfVerse(BASMALA, bas, tajweed) : esc(BASMALA)}</p>` : ''}
