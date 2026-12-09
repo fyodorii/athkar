@@ -88,6 +88,9 @@ export const DEFAULTS = {
   khatmaLog: [],
   // { id, dir: 'owe' | 'lent', person, amount, date, due, remind, note, paid, paidAt }
   debts: [],
+  // «اشتراكاتي» (js/views/subs.js), and the currency of the last one saved
+  subs: [],
+  subsCur: 'SAR',
   // Groups of the tasbeeh: adhkar counted one after another, each to its number; `i` and
   // `count` are where the group has reached.
   groups: [{ id: 'daily', name: 'برنامج يومي', i: 0, count: 0, items: [0, 6, 3, 7].map((n) => ({ text: MY_ADHKAR[n], target: 1000 })) }],
@@ -146,6 +149,10 @@ if (!state.migrated.wudu125) {
   state.migrated.wudu125 = true;
 }
 // Release 128: the verses in the King Fahd mushaf font, for those who had the default (Hafs).
+// The tasbeeh's beads and ring looks were removed (release 131): back to the classic one.
+if (state.tasbeeh.style !== 'classic') {
+  state.tasbeeh.style = 'classic';
+}
 if (!state.migrated.qcf128) {
   if (!state.settings.fontQuran || state.settings.fontQuran === 'hafs') state.settings.fontQuran = 'qcf';
   state.migrated.qcf128 = true;

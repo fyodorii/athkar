@@ -20,6 +20,7 @@ import * as audioView from './views/audio.js';
 import * as tools from './views/tools.js';
 import * as khatma from './views/khatma.js';
 import * as debts from './views/debts.js';
+import * as subs from './views/subs.js';
 import * as datecalc from './views/datecalc.js';
 import * as rawatib from './views/rawatib.js';
 import * as account from './views/account.js';
@@ -79,6 +80,8 @@ const ROUTES = [
   [/^#\/sahw$/, 'tools', (v) => tools.renderSahw(v)],
   [/^#\/khatma$/, 'khatma', (v) => khatma.render(v)],
   [/^#\/debts$/, 'debts', (v) => debts.render(v)],
+  [/^#\/subs$/, 'tools', (v) => subs.render(v)],
+  [/^#\/subs\/(new|\w+)$/, 'tools', (v, id) => subs.renderEdit(v, id)],
   [/^#\/datecalc$/, 'datecalc', (v) => datecalc.render(v)],
   [/^#\/rawatib$/, 'rawatib', (v) => rawatib.render(v)],
   [/^#\/notebook(?:\/\w+)?$/, 'mine', (v) => adhkar.renderMine(v, null, 'duas')], // «دفتري» on its duas tab («saved» and «notes» are old links)

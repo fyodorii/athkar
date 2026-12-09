@@ -1,7 +1,7 @@
 // My adhkar (the user's own list, with counters, which can also be
 // filled from the authentic adhkar), and the full-screen tasbeeh.
 
-import { CATEGORIES, CATEGORY_BY_ID, MY_ADHKAR, vocalised } from '../adhkar-data.js';
+import { CATEGORIES, CATEGORY_BY_ID, MY_ADHKAR } from '../adhkar-data.js';
 import { num } from '../dates.js';
 import { icon } from '../icons.js';
 import { newDay, onChange, save, state, uid } from '../store.js';
@@ -496,12 +496,12 @@ const T_BGS = [
 const T_INKS = ['#ffffff', '#e3c27a', '#a7f3d0', '#bae6fd', '#fbcfe8', '#fde68a', '#0f5c4d', '#7a4b12', '#1e293b', '#000000'];
 const DIM_STEPS = [0, 30, 50, 70];
 const DIM_MAX = 85;
-// Each look keeps its own background: black for the classic, white for the beads, green for the ring.
 // Fonts whose vowel marks push the words off their line in Safari: the dhikr is shown bare in them.
 const NO_MARKS = ['plex', 'cairo', 'ruqaa'];
-const BG_OF = { classic: 'black', beads: 'white', ring: 'emerald' };
-const tsbLook = (t) => (BG_OF[t.style] ? t.style : 'classic');
-const tsbBg = (t) => T_BGS.find((b) => b.id === (t.bgs?.[tsbLook(t)] || BG_OF[tsbLook(t)])) || T_BGS[0];
+// The tasbeeh has one look (the beads and the ring were removed in release 131); its background is
+// kept under `bgs.classic`, black at first.
+const tsbLook = () => 'classic';
+const tsbBg = (t) => T_BGS.find((b) => b.id === (t.bgs?.classic || 'black')) || T_BGS[0];
 
 // Istighfar has no fixed number: it is counted openly, and each one also goes to «متابعتي».
 export const isIstighfar = (text) => /[أا]ستغفر/.test(text || '');
@@ -613,83 +613,6 @@ export function renderTasbeeh(view, mineId) {
     return `الدورة ${num(Math.ceil(c / n) || 1)} • الهدف ${num(n)}`;
   };
 
-  // «حبّات المسبحة»: a ring of 33 beads filling clockwise as the count goes round, the count in
-  // its middle.
-  const BEADS = 33;
-  const beadsOn = () => t.style === 'beads';
-  const roundOf = () => {
-    const [c, n] = [src.count(), src.target()];
-    const size = n || BEADS;
-    const inRound = c > 0 && c % size === 0 ? size : c % size;
-    return { c, n, size, inRound, rounds: Math.floor(c / size) };
-  };
-  // The ring turns one bead with every count, like beads drawn under the thumb: the bead being
-  // said is always at the top, the ones said trail behind it.
-  const beadState = () => {
-    const { c, n, size, inRound } = roundOf();
-    const filled = Math.round((inRound / size) * BEADS);
-    const top = c > 0 ? (c - 1) % BEADS : 0; // the bead now at the top
-    return { c, n, inRound, filled, top, turn: c > 0 ? c - 1 : 0 };
-  };
-  const beadClass = (i, { filled, top }) => {
-    const back = (top - i + BEADS) % BEADS; // how far behind the top bead
-    return `tb-bead ${back < filled ? 'on' : ''} ${filled > 0 && back === 0 ? 'cur' : ''}`;
-  };
-  const ringHTML = () => {
-    const st = beadState();
-    const R = 128;
-    const beads = Array.from({ length: BEADS }, (_, i) => {
-      const a = (-90 + (i * 360) / BEADS) * (Math.PI / 180); // from the top, clockwise
-      return `<circle class="${beadClass(i, st)}" cx="${(150 + R * Math.cos(a)).toFixed(1)}" cy="${(150 + R * Math.sin(a)).toFixed(1)}" r="7.5"/>`;
-    }).join('');
-    return `<svg class="tb-svg" viewBox="0 0 300 300" aria-hidden="true"><defs><linearGradient id="tbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--tb-1)"/><stop offset="1" stop-color="var(--tb-2)"/></linearGradient></defs>
-      <circle class="tb-track" cx="150" cy="150" r="${R}"/><circle class="tb-core" cx="150" cy="150" r="96"/>
-      <circle class="tb-halo ${st.filled ? 'on' : ''}" cx="150" cy="${150 - R}" r="17"/>
-      <g class="tb-rot" style="transform:rotate(${((-st.turn * 360) / BEADS).toFixed(2)}deg)">${beads}</g></svg>
-      <div class="tb-mid"><b data-count>${num(st.n ? st.inRound : st.c)}</b><small>ذكراً</small></div>`;
-  };
-  // After a count the same beads turn on (no redraw), so the turn is seen.
-  const turnBeads = () => {
-    const st = beadState();
-    $('.tb-rot', view).style.transform = `rotate(${((-st.turn * 360) / BEADS).toFixed(2)}deg)`;
-    $$('.tb-bead', view).forEach((b, i) => b.setAttribute('class', beadClass(i, st)));
-    $('.tb-halo', view).classList.toggle('on', st.filled > 0);
-    $('[data-count]', view).textContent = num(st.n ? st.inRound : st.c);
-  };
-  // «الحلقة»: the dhikr in the naskh hand over black, the count inside a golden ring that fills
-  // with the round. A dhikr of a group waits, once its number is said, for «التالي».
-  const ringOn = () => t.style === 'ring';
-  // The ring shows the usual adhkar lightly vocalised, in the fonts that place the marks well.
-  const shown = (text) => (ringOn() && !mine?.quran && !NO_MARKS.includes(state.settings.fontTsb) ? vocalised(text) : text);
-  const ARC = 2 * Math.PI * 132;
-  const arcHTML = () => {
-    const { c, n, inRound } = roundOf();
-    const done = !!n && c > 0 && inRound === n;
-    return `<svg class="tr-svg" viewBox="0 0 300 300" aria-hidden="true">
-      <circle class="tr-track" cx="150" cy="150" r="132"/>
-      <circle class="tr-arc" cx="150" cy="150" r="132" transform="rotate(-90 150 150)" stroke-dasharray="${ARC.toFixed(1)}" stroke-dashoffset="${(ARC * (1 - (n ? inRound / n : 0))).toFixed(1)}"/></svg>
-      <div class="tr-mid ${done ? 'done' : ''}"><b data-count>${num(n ? inRound : c)}</b><small>${done ? (mine ? 'تمّ العدد' : 'اكتملت الدورة') : n ? `من ${num(n)}` : 'عدّ مفتوح'}</small></div>`;
-  };
-  const arcFoot = () => {
-    const { c, n, inRound, rounds } = roundOf();
-    const done = !!n && c > 0 && inRound === n;
-    if (group && done) {
-      const last = group.i + 1 >= group.items.length;
-      const next = group.items[last ? 0 : group.i + 1].text;
-      return `<button class="tr-next" data-next><span>${last ? 'تمّت المجموعة — من أولها' : `التالي: ${esc(shown(next).slice(0, 80))}`}</span>${icon('chevron', 18)}</button>
-        <small>أو اضغط على الشاشة لبدء دورة جديدة</small>`;
-    }
-    if (!n) return `<small>المجموع ${num(src.total())}</small>`;
-    if (mine) return `<small>${roundText()}</small>`;
-    return `<small>الدورة ${num(done ? rounds : rounds + 1)}${done ? ' • اضغط لبدء دورة جديدة' : ''}</small>`;
-  };
-  const footHTML = () => {
-    const { c, n, inRound, rounds } = roundOf();
-    if (!n) return `<span>عدّ مفتوح • المجموع ${num(c)}</span>`;
-    const done = inRound === n && c > 0;
-    return `<span class="tb-done ${done ? 'on' : ''}">${done ? icon('check', 13) : ''}</span><span>${num(inRound)} / ${num(n)}${rounds ? ` • دورات: ${num(rounds)}` : ''}</span>`;
-  };
-
   // The controls wait off the screen, so the dhikr has all of it: a swipe to the left (or the
   // tab at the edge) slides them in, a swipe back or a tap outside sends them away.
   let drawer = false;
@@ -746,36 +669,6 @@ export function renderTasbeeh(view, mineId) {
     // The whole screen is the tasbeeh: the phone's status bar takes the top of its colour, and
     // the page behind it (seen when iOS bounces) the bottom.
     const shades = (bg.css || '#2a5cc4 #070f2c').match(/#[0-9a-f]{3,6}/gi);
-    if (beadsOn()) {
-      const style2 = [`background:${bg.css || 'linear-gradient(170deg, #2a5cc4 0%, #12296a 50%, #070f2c 100%)'}`, `--tsb-scale:${t.counterSize}`, t.ink && `--tsb-ink:${t.ink}`].filter(Boolean).join(';');
-      view.innerHTML = `
-      <section class="tsb tsb-beads ${bg.light ? 'light' : 'dark'}" data-area data-top="${shades[0]}" style="${style2}">
-        <label class="tsb-tap" ${state.settings.haptics ? `for="${hapticSwitch()}"` : ''}>
-          <div class="tsb-phrase tb-phrase ${mine?.quran ? 'hafs' : ''}" data-phrase style="font-size:${Math.min(box.fontSize || 40, 34)}px"><span>${esc(src.phrase())}</span></div>
-          <div class="tb-ring" data-ring>${ringHTML()}</div>
-          <div class="tb-foot" data-foot>${footHTML()}</div>
-        </label>
-        <a class="tsb-x" data-ui href="${backTo}" aria-label="إغلاق">${icon('close', 20)}</a>
-        ${drawerHTML()}
-        <i class="tsb-dim" data-dim-layer style="opacity:${t.dim / 100}"></i>
-      </section>`;
-      return;
-    }
-    if (ringOn()) {
-      view.innerHTML = `
-      <section class="tsb tsb-ring ${bg.light ? 'light' : ''}" data-area data-top="${shades[0]}" style="${[`background:${bg.css || '#000'}`, t.ink && `--tsb-ink:${t.ink}`, `--tsb-scale:${t.counterSize}`].filter(Boolean).join(';')}">
-        <label class="tsb-tap" ${state.settings.haptics ? `for="${hapticSwitch()}"` : ''}>
-          <div class="tsb-phrase tr-phrase ${mine?.quran ? 'hafs' : ''}" data-phrase style="font-size:${box.fontSize || 40}px"><span>${esc(shown(src.phrase()))}</span></div>
-          <div class="tr-ring" data-ring>${arcHTML()}</div>
-          <div class="tr-foot" data-foot>${arcFoot()}</div>
-        </label>
-        <a class="tsb-x" data-ui href="${backTo}" aria-label="إغلاق">${icon('close', 20)}</a>
-
-        ${drawerHTML()}
-        <i class="tsb-dim" data-dim-layer style="opacity:${t.dim / 100}"></i>
-      </section>`;
-      return;
-    }
     view.innerHTML = `
       <section class="tsb ${bg.light ? 'light' : ''}" data-area data-top="${shades[0]}" style="${style}">
         <label class="tsb-tap" ${state.settings.haptics ? `for="${hapticSwitch()}"` : ''}>
@@ -801,17 +694,8 @@ export function renderTasbeeh(view, mineId) {
     const shades = $('[data-area]', view).dataset.top;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', shades);
     document.documentElement.style.setProperty('--tsb-page', ((tsbBg(t).css || '#070f2c').match(/#[0-9a-f]{3,6}/gi) || ['#070f2c']).at(-1));
-    if (ringOn()) {
-      // A long dhikr shrinks to three lines where it can, and always until it is whole.
-      const el = $('[data-phrase]', view);
-      let size = box.fontSize || 40;
-      const lines = () => el.firstElementChild.offsetHeight / parseFloat(getComputedStyle(el).lineHeight);
-      while (size > 26 && lines() > 3.6) el.style.fontSize = `${(size -= 2)}px`;
-      fit(size);
-    }
-    else if (!beadsOn() && mine && !mine.fontSize) fit();
-    else if (!beadsOn()) fit(group ? t.fontSize || 40 : box.fontSize || 40); // the chosen size, smaller only when a long dhikr would not fit whole
-    if (beadsOn()) fit(Math.min(box.fontSize || 40, 34));
+    if (mine && !mine.fontSize) fit();
+    else fit(group ? t.fontSize || 40 : box.fontSize || 40); // the chosen size, smaller only when a long dhikr would not fit whole
   };
   paint();
 
@@ -819,7 +703,6 @@ export function renderTasbeeh(view, mineId) {
     if (wird && src.count() >= src.target()) return; // said its number: nothing more to count
     if (t.tapSound || (t.alertSound && (t.alerts.length || group))) unlockAudio(); // sound needs a touch to start
     if (t.tapSound) tick();
-    if (ringOn() && group && src.target() && src.count() >= src.target()) src.reset(); // a new round of the same dhikr
     src.add();
     if (isIstighfar(src.phrase())) {
       const r = (state.worship[dayNow] ??= {});
@@ -835,11 +718,7 @@ export function renderTasbeeh(view, mineId) {
       if (t.alertVibrate) haptic(200, true, true);
       if (!reached) toast(`${icon('bell', 18)} بلغت ${num(c)}`);
     } else if (navigator.vibrate) haptic(reached ? 40 : 10); // on the iPhone the tap on the label has already ticked
-    if (reached && group && ringOn()) {
-      // The ring stays full and offers the next dhikr; a tap on the screen repeats this one.
-      if (t.alertSound) chime([0, 0.25], false);
-      haptic(200, true, t.alertVibrate);
-    } else if (reached && group) {
+    if (reached && group) {
       // This dhikr is done: on to the next one, or the group is complete and starts over.
       const last = group.i + 1 >= group.items.length;
       if (t.alertSound) chime(last ? [0, 0.25, 0.5] : [0, 0.25], false);
@@ -853,25 +732,10 @@ export function renderTasbeeh(view, mineId) {
       // Done: back to the wird, at this dhikr's card.
       toast(`${icon('check', 18)} أتممت ${num(n)}، تقبّل الله منك`);
       setTimeout(() => location.hash === `#/tasbeeh/${mineId}` && location.replace(backTo), 900);
-    } else if (reached && (mine || !ringOn())) toast(`${icon('check', 18)} ${mine ? 'أتممت وردك اليومي من هذا الذكر' : `أتممت ${num(n)} — ${esc(src.phrase())}`}`);
-    if (ringOn()) {
-      const arc = $('.tr-arc', view);
-      const { n, inRound } = roundOf();
-      // The arc moves on (and empties at once for a new round) without being redrawn.
-      arc.style.transition = inRound === 1 ? 'none' : '';
-      arc.setAttribute('stroke-dashoffset', (ARC * (1 - (n ? inRound / n : 0))).toFixed(1));
-      const fresh = document.createElement('div');
-      fresh.innerHTML = arcHTML();
-      $('.tr-mid', view).replaceWith(fresh.querySelector('.tr-mid'));
-      $('[data-foot]', view).innerHTML = arcFoot();
-    } else if (beadsOn()) {
-      turnBeads();
-      $('[data-foot]', view).innerHTML = footHTML();
-    } else {
-      $('[data-count]', view).textContent = num(c);
-      $('[data-round]', view).textContent = roundText();
-    }
-    const counter = $(ringOn() ? '.tr-mid' : beadsOn() ? '.tb-mid' : '.tsb-num', view);
+    } else if (reached) toast(`${icon('check', 18)} ${mine ? 'أتممت وردك اليومي من هذا الذكر' : `أتممت ${num(n)} — ${esc(src.phrase())}`}`);
+    $('[data-count]', view).textContent = num(c);
+    $('[data-round]', view).textContent = roundText();
+    const counter = $('.tsb-num', view);
     counter.classList.remove('pop');
     void counter.offsetWidth;
     counter.classList.add('pop');
@@ -900,7 +764,7 @@ export function renderTasbeeh(view, mineId) {
           const k = e.target.closest('[data-s]')?.dataset.s;
           if (!k) return;
           close();
-          const text = shown(src.phrase()); // as the screen shows it
+          const text = src.phrase();
           if (k === 'text') shareText(src.phrase());
           else shareImage(NO_MARKS.includes(state.settings.fontTsb) ? text.replace(/[\u064B-\u0652\u0670]/g, '') : text).catch(() => toast('تعذر إنشاء الصورة'));
         });
@@ -984,15 +848,6 @@ export function renderTasbeeh(view, mineId) {
     );
   };
 
-  // «التالي» of the ring: on to the next dhikr of the group, or back to its first.
-  const next = () => {
-    const last = group.i + 1 >= group.items.length;
-    if (last) toast(`${icon('check', 18)} أتممت «${esc(group.name)}»، تقبّل الله منك`);
-    Object.assign(group, { i: last ? 0 : group.i + 1, count: 0 });
-    haptic();
-    save();
-    paint();
-  };
   // A sideways swipe moves the drawer and is not a count.
   let from = null;
   let swiped = 0;
@@ -1025,7 +880,6 @@ export function renderTasbeeh(view, mineId) {
       e.preventDefault(); // a tap outside closes it, without counting
       return setDrawer(false);
     }
-    if (e.target.closest('[data-next]')) return next();
     if (e.target.closest('[data-reset]')) return reset();
     if (e.target.closest('[data-settings]')) return settings();
     if (e.target.closest('[data-ui], a, button')) return;
@@ -1200,10 +1054,6 @@ function tasbeehLook(redraw, box = state.tasbeeh) {
       const draw = () => {
         const bg = tsbBg(t);
         body.innerHTML = `
-          <h4 class="sheet-sub">شكل السبحة</h4>
-          <div class="seg-mini wide" data-style>
-            ${[['classic', 'كلاسيكي'], ['beads', 'حبّات المسبحة'], ['ring', 'الحلقة']].map(([v, l]) => `<button class="${(t.style || 'classic') === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}
-          </div>
           <h4 class="sheet-sub">خط الذكر</h4>
           <div class="chips tsb-fonts" data-font>${Object.keys(FONTS).map((v) => `<button class="chip-opt ${(state.settings.fontTsb || 'tajawal') === v ? 'on' : ''}" data-v="${v}" style="font-family:${FONTS[v]}">${FONT_NAMES[v]}</button>`).join('')}</div>
           <div class="chips tsb-fonts" data-weight>${WEIGHTS.filter(([w]) => [400, 700, 800].includes(w)).map(([w, l]) => `<button class="chip-opt ${Number(state.settings.tsbWeight || 700) === w ? 'on' : ''}" data-v="${w}" style="font-family:${FONTS[state.settings.fontTsb] || FONTS.tajawal};font-weight:${w}">${l}</button>`).join('')}</div>
@@ -1223,13 +1073,8 @@ function tasbeehLook(redraw, box = state.tasbeeh) {
       body.addEventListener('click', (e) => {
         const b = e.target.closest('[data-bg]');
         const k = e.target.closest('[data-ink]');
-        const st = e.target.closest('[data-style] [data-v]');
         const fo = e.target.closest('[data-font] [data-v]');
-        if (st) {
-          t.style = st.dataset.v;
-          if (t.style === 'ring') Object.assign(state.settings, { fontTsb: 'amiri', tsbWeight: 400 }); // its own hand, to start with
-        }
-        else if (fo) state.settings.fontTsb = fo.dataset.v;
+        if (fo) state.settings.fontTsb = fo.dataset.v;
         else if (e.target.closest('[data-weight] [data-v]')) state.settings.tsbWeight = Number(e.target.closest('[data-weight] [data-v]').dataset.v);
         else if (b) (t.bgs ??= {})[tsbLook(t)] = b.dataset.bg;
         else if (k) t.ink = k.dataset.ink;
@@ -1326,7 +1171,6 @@ async function shareImage(text) {
 export function tasbeehSettings() {
   const t = state.tasbeeh;
   tasbeehList();
-  const STYLES = { classic: 'كلاسيكي', beads: 'حبّات المسبحة', ring: 'الحلقة' };
   openSheet(
     `<div data-body></div>`,
     (el, close) => {
@@ -1339,7 +1183,7 @@ export function tasbeehSettings() {
             <button data-a="phrases">${icon('beads', 20)} اختيار الذكر</button>
             <button data-a="groups">${icon('layers', 20)} المجموعات</button>
             <button data-a="alerts">${icon('bell', 20)} تنبيه الأعداد</button>
-            <button data-a="look">${icon('palette', 20)} الشكل والألوان والخط (${STYLES[t.style] || STYLES.classic})</button>
+            <button data-a="look">${icon('palette', 20)} الألوان والخط</button>
             <button data-a="open">${icon('chevron', 20)} فتح السبحة</button>
           </div>`;
       };

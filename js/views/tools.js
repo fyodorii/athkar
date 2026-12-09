@@ -57,6 +57,7 @@ export const TOOLS = [
   ['#/ends', 'خروج الصلوات', 'متى ينتهي وقت كل صلاة، بأدلته من السنة', 'f-clock_alarm', 'amber'],
   ['#/khatma', 'ختماتي', 'موضعك في كل ختمة وما قرأت من ٦٠٤ صفحات', 'f-book_open', 'indigo'],
   ['#/rawatib', 'النوافل', 'ثنتا عشرة ركعة قبل الفرائض وبعدها', 'f-ribbon_star', 'teal'],
+  ['#/subs', 'اشتراكاتي', 'ما تدفعه بانتظام: كلفته في الشهر والسنة ومتى يتجدد', 'f-calendar', 'violet'],
   ['#/debts', 'الديون', 'ما عليّ وما لي، وتواريخ الاستحقاق', 'f-coin_multiple', 'amber'],
   ['#/datecalc', 'حاسبة التاريخ', 'الفرق بين تاريخين، وتاريخ بعد أيام، هجري وميلادي', 'f-calendar_data_bar', 'indigo'],
   ['#/sahw', 'سجود السهو', 'ماذا تفعل إن زدت أو نقصت أو شككت، قبل السلام أو بعده', 'f-warning', 'indigo'],
@@ -72,7 +73,7 @@ export const TOOL_GROUPS = [
   ['الأذكار', 'f-beads', ['#/mathur']],
   ['صلاتي', 'm-dhuhr', ['#/prayers', '#/ends', '#/nahy', '#/rawatib', '#/sahw']],
   ['القرآن', 'f-book_open', ['#/khatma', '#/ahzab']],
-  ['حاسبات', 'f-calendar_data_bar', ['#/vat', '#/tip', '#/datecalc', '#/timecalc', '#/timeconv', '#/debts']],
+  ['حاسبات', 'f-calendar_data_bar', ['#/vat', '#/tip', '#/datecalc', '#/timecalc', '#/timeconv', '#/debts', '#/subs']],
   ['الوقت والإنجاز', 'f-clock_alarm', ['#/stopwatch', '#/pomodoro', '#/clock', '#/focus']],
   ['العافية', 'f-heart', ['#/breathe', '#/qailulah', '#/walk']],
 ];
