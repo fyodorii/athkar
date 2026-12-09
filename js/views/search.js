@@ -23,6 +23,7 @@ const SECTIONS = [
   ['#/khatma', 'الختمات', 'quran'],
   ['#/rawatib', 'النوافل', 'mosque'],
   ['#/debts', 'الديون', 'wallet'],
+  ['#/subs', 'اشتراكاتي', 'repeat'],
   ['#/datecalc', 'حاسبة التاريخ', 'grid'],
   ['#/tools', 'الأدوات', 'widget'],
   ['#/sahw', 'سجود السهو', 'widget'],
