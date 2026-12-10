@@ -188,7 +188,8 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .page-title { flex: 1; min-width: 0; }
 .page-title h1 { margin: 0; font-size: 28px; line-height: 1.25; font-weight: 700; letter-spacing: -0.2px; }
 .page-head.with-back .page-title h1 { font-size: 22px; }
-.page-title p { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; display: flex; align-items: center; gap: 4px; }
+.page-title p { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; }
+.page-title p svg { vertical-align: middle; }
 .page-actions { display: flex; gap: 6px; }
 
 /* ---------- Bottom tabs ---------- */
