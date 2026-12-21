@@ -159,10 +159,13 @@ function streak(day, kept, belongs = () => true) {
 const daysWord = (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومان' : n <= 10 ? `${num(n)} أيام` : `${num(n)} يوماً`);
 
 let selected = null; // dayKey shown in the tracker
+let seenDay = null; // the day it was when the tracker was last drawn
 
 export function render(view) {
   const t = today();
-  if (!selected || selected > t.key) selected = t.key;
+  // A new day opens on itself, not on the day left selected before it.
+  if (!selected || seenDay !== t.key) selected = t.key;
+  seenDay = t.key;
 
   // Today, what belongs to a later time of the day waits for it.
   // Not yet its time today; and no fast on the two Eids.
