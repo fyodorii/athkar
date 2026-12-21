@@ -3383,3 +3383,32 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 .sb-photo img { width: 100%; display: block; }
 .sb-form input[type='number']::-webkit-inner-spin-button, .sb-form input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .sb-form input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+
+/* ---------- Version 133: review fixes ---------- */
+/* The weekday's kasra (الإِثْنَيْن) stays clear of the place's name. */
+.hx-day a { margin-top: 12px; }
+/* Shortcut names are shown whole, on two lines when the screen is narrow. */
+.hx-grid b { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* A button's icon sits in its middle, not at its edge. */
+.stepper button { display: grid; place-items: center; }
+.seg-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.focus .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.focus .stats > div { display: grid; gap: 2px; padding: 10px; border-radius: 16px; background: var(--bg-2); }
+.focus .stats small { color: var(--ink-3); font-size: 12.5px; }
+.focus .stats b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.tc-row .tc-fields { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+.kh-btns .btn { white-space: nowrap; }
+@media (max-width: 360px) {
+  .w-week small { font-size: 10.5px; }
+  .kh-btns .btn { font-size: 13.5px; padding: 0 6px; }
+}
+/* A long name, note or amount in «الديون»: the amount moves under the name instead of squeezing it. */
+.db-row { flex-wrap: wrap; }
+.db-text { flex: 1 1 140px; overflow-wrap: anywhere; }
+.db-text b, .db-text small + small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.db-amt { margin-inline-start: auto; }
+.db-sum div { min-width: 0; }
+@media (max-width: 360px) { .db-sum b { font-size: 18px; } }
+/* The tracker's two dates go to two lines whole, never broken at a hyphen. */
+.w-day-top small { flex-wrap: wrap; }
+.w-day-top small [dir='ltr'] { white-space: nowrap; }

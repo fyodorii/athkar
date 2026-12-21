@@ -18,7 +18,7 @@ import { $, ACCENTS, copyText, esc, FONT_NAMES, FONTS, haptic, openSheet, pageHe
 // A row whose icon sits on a coloured tile, as in the phone's own settings.
 const tile = (ic, tone) => `<span class="row-icon tile t-${tone}">${icon(ic, 18)}</span>`;
 const row = (href, ic, tone, label, value = '') =>
-  `<a class="row" href="${href}">${tile(ic, tone)}<span class="row-label">${label}</span><span class="row-value">${value}</span>${icon('chevron', 18, 'muted')}</a>`;
+  `<a class="row" href="${href}">${tile(ic, tone)}<span class="row-label">${label}</span>${value ? `<span class="row-value">${value}</span>` : ''}${icon('chevron', 18, 'muted')}</a>`;
 const iconName = (id) => (APP_ICONS.some((x) => x[0] === id) ? id : 'emerald');
 
 // ---- Main list ----
@@ -51,13 +51,13 @@ export function render(view) {
       <div class="row">${tile('layers', 'gray')}<span class="row-label">تصميم مسطّح<small>بلا زجاج سائل</small></span>${toggle('flat', s.flat)}</div>
       <div class="row">${tile('digits', 'blue')}<span class="row-label">الأرقام</span>
         <div class="seg-mini" data-digits>
-          ${[['arab', '١٢٣'], ['latn', '123']].map(([v, l]) => `<button class="${s.digits === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}
+          ${[['arab', '١٢٣'], ['latn', '123']].map(([v, l]) => `<button data-raw class="${s.digits === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}
         </div></div>
       <div class="row">${tile('clock', 'indigo')}<span class="row-label">نظام ٢٤ ساعة</span>${toggle('clock24', s.clock24)}</div>
     </div>
     <div class="group set">
       <h4>الرئيسية والأدوات</h4>
-      ${row('#/settings/order', 'grid', 'teal', 'الترتيب والتخصيص', 'الرئيسية والأدوات والقائمة الجانبية')}
+      ${row('#/settings/order', 'grid', 'teal', 'الترتيب والتخصيص<small>الرئيسية والأدوات والقائمة الجانبية</small>')}
       <div class="row">${tile('clock', 'gray')}<span class="row-label">ساعة أعلى الرئيسية</span>${toggle('topClock', s.topClock)}</div>
     </div>
     <div class="group set">
@@ -211,7 +211,7 @@ export function renderLocation(view) {
     <div class="group">
       <div class="loc-now">${icon('pin', 22)}<div><b>${esc(s.location.name)}</b><small>${num(s.location.lat.toFixed(3))}، ${num(s.location.lng.toFixed(3))}</small></div></div>
       <button class="btn primary wide" data-gps>${icon('locate', 20)} تحديد موقعي تلقائياً</button>
-      <p class="hint">الموقع يُستعمل لحساب المواقيت والقبلة على جهازك فقط، ولا يُرسل إلا اسم المدينة لتحديدها.</p>
+      <p class="hint">الموقع يُستعمل لحساب المواقيت على جهازك فقط، ولا يُرسل إلا اسم المدينة لتحديدها.</p>
     </div>
     <label class="search">${icon('search', 18)}<input type="search" placeholder="ابحث عن مدينة" data-q></label>
     <div class="group list" data-cities></div>`;

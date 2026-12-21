@@ -38,6 +38,7 @@ import { takeRedirect } from './google.js';
 import { CATEGORY_BY_ID } from './adhkar-data.js';
 import { APP_NAME, APP_VERSION, DESIGNER } from './config.js';
 import { checkReminders } from './notify.js';
+import { today } from './today.js';
 import { anyTimerRunning, checkTimers, keepAwake } from './timers.js';
 import { onRadio, radioStatus, stop as stopRadio, toggle as toggleRadio } from './radio.js';
 
@@ -106,6 +107,9 @@ const ROUTES = [
 const view = $('#view');
 let current = null;
 let currentHash = '';
+let shownDay = ''; // the day the screen was drawn for
+// Screens whose content depends on the day: drawn again when it changes while they are open.
+const DAY_PAGES = /^#\/(mine|notebook|adhkar|mathur|ruqyah|karb|masjid|worship|prayers|ends|calendar|khatma|debts|subs$|ahzab|baqarah|rawatib|qailulah|nahy)\b/;
 
 function route() {
   const hash = location.hash || '#/home';
@@ -128,6 +132,7 @@ function route() {
   view.className = `view view-${tab}`;
   if (hash !== currentHash) window.scrollTo(0, 0);
   currentHash = hash;
+  shownDay = today().key;
   closeNav(false);
   try {
     current = fn(view, ...m.slice(1)) || null;
@@ -380,7 +385,9 @@ setInterval(() => {
   }
   if (document.visibilityState !== 'visible') return;
   checkTimers();
-  if (current?.tick?.() === 'rerender') route();
+  // Not while a sheet is open or something is being typed: the next second is soon enough.
+  const newDay = shownDay !== today().key && DAY_PAGES.test(location.hash) && !document.querySelector('#sheet-root .sheet-wrap') && !document.activeElement?.matches('input, textarea, select');
+  if (current?.tick?.() === 'rerender' || newDay) route();
 }, 1000);
 
 // Leaving the app: send a change not yet sent now, before the system stops the app.
@@ -467,7 +474,7 @@ document.documentElement.classList.add('ready');
 // the choice too, everywhere, as each page is drawn.
 // Text the user is editing (a textarea's content, an editable block) is left as typed.
 function editable(n) {
-  return !!n.parentElement?.closest('textarea, [contenteditable], script, style');
+  return !!n.parentElement?.closest('textarea, [contenteditable], script, style, [data-raw]');
 }
 function fixDigits(root) {
   if (!latinDigits() || !root) return;
