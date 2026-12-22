@@ -4,7 +4,7 @@
   "type": "module",
   "description": "مواقيت — تطبيق ويب للآيفون",
   "scripts": {
-    "zip": "node scripts/package.mjs"
+    "zip": "node scripts/offline.mjs && node scripts/package.mjs"
   },
   "engines": {
     "node": ">=22"

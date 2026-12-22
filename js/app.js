@@ -3,7 +3,8 @@
 import { latinDigits, setDigits, toLatin } from './dates.js';
 import { FONTS, QURAN_COLORS, QURAN_FONTS, TEXT_COLORS } from './ui.js';
 import { icon } from './icons.js';
-import { checkForUpdate, isIOS, isStandalone, registerServiceWorker } from './push.js';
+import { checkForUpdate, isIOS, isStandalone, registerServiceWorker, offlineFiles } from './push.js';
+import { keepTajweed, qcfOn, tajweedOn } from './qcf.js';
 import { onChange, persistStorage, state } from './store.js';
 import { MENU, MENU_SETTINGS } from './menu.js';
 import { ordered } from './order.js';
@@ -27,6 +28,7 @@ import * as account from './views/account.js';
 import * as prayersView from './views/prayers.js';
 import * as breathe from './views/breathe.js';
 import * as baqarah from './views/baqarah.js';
+import { renderPager } from './views/pager.js';
 import * as calc from './views/calc.js';
 import * as pomodoro from './views/pomodoro.js';
 import * as clockView from './views/clock.js';
@@ -43,20 +45,22 @@ import { anyTimerRunning, checkTimers, keepAwake } from './timers.js';
 import { onRadio, radioStatus, stop as stopRadio, toggle as toggleRadio } from './radio.js';
 
 // [pattern, tab, view(viewEl, ...params)]
+const ruqyah = (v, back) => renderPager(v, { id: 'ruqyah', title: 'الرقية الشرعية', back, done: 'أتممت الرقية، تقبّل الله منك وشفاك', items: CATEGORY_BY_ID.ruqyah.items });
 const ROUTES = [
   [/^#\/home$/, 'home', (v) => home.render(v)],
   [/^#\/mine(?:\/([\w-]+))?$/, 'mine', (v, id) => adhkar.renderMine(v, id, 'adhkar')],
   // A set of adhkar (morning, evening, sleep, or one of the day's occasions); an unknown one opens «الأذكار المأثورة».
+  [/^#\/adhkar\/ruqyah$/, 'pager', (v) => ruqyah(v, '#/mathur')],
   [/^#\/adhkar(?:\/([\w-]+))?$/, 'tools', (v, id) => (CATEGORY_BY_ID[id] ? adhkar.renderWird(v, id) : adhkar.renderMathur(v))],
   [/^#\/mathur$/, 'tools', (v) => adhkar.renderMathur(v)],
   [/^#\/radio$/, 'radio', (v) => radioView.renderRadio(v)],
   [/^#\/audio$/, 'audio', (v) => audioView.render(v)],
   [/^#\/calendar$/, 'calendar', (v) => calendar.render(v)],
   [/^#\/counter$/, 'counter', (v) => counter.render(v)],
-  [/^#\/ruqyah$/, 'ruqyah', (v) => adhkar.renderWird(v, 'ruqyah')],
+  [/^#\/ruqyah$/, 'pager', (v) => ruqyah(v, '#/home')],
   [/^#\/karb$/, 'karb', (v) => adhkar.renderWird(v, 'karb')],
   [/^#\/breathe$/, 'breathe', (v) => breathe.render(v)],
-  [/^#\/baqarah$/, 'baqarah', (v) => baqarah.render(v)],
+  [/^#\/baqarah$/, 'pager', (v) => baqarah.render(v)],
   [/^#\/read\/(\d+)$/, 'mine', (v, n) => surahView.render(v, n)],
   [/^#\/vat$/, 'tools', (v) => calc.renderVat(v)],
   [/^#\/stopwatch$/, 'tools', (v) => calc.renderStopwatch(v)],
@@ -172,9 +176,13 @@ function showError(err) {
     </section>`;
   view.querySelector('[data-err-copy]').onclick = () => navigator.clipboard?.writeText(text).then(() => toast('نُسخ الخطأ'), () => {});
   view.querySelector('[data-err-repair]').onclick = async () => {
+    // The saved copy is thrown away only when a new one can be had: without a connection it is all there is.
+    const online = await fetch(`sw.js?${Date.now()}`, { cache: 'no-store' }).then((r) => r.text()).then((t) => t.includes('const FILES'), () => false);
     try {
-      for (const k of await caches.keys()) await caches.delete(k);
-      for (const r of (await navigator.serviceWorker?.getRegistrations()) || []) await r.unregister();
+      if (online) {
+        for (const k of await caches.keys()) if (k.startsWith('adhkar-')) await caches.delete(k);
+        for (const r of (await navigator.serviceWorker?.getRegistrations()) || []) await r.unregister();
+      }
     } catch (e) {}
     location.reload();
   };
@@ -264,6 +272,7 @@ function paintStatusBar() {
   const bgHex = !clear && bg.length === 3 && bg.every((v) => v >= 0 && v <= 255) ? '#' + bg.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('') : STATUS.dark.other;
   const shade = document.documentElement.dataset.theme === 'dark' ? { ...STATUS.dark, home: mixHex(hex, '#141a26', 0.3), other: bgHex } : { home: mixHex(hex, '#e6e7ee', 0.42), other: main };
   const tab = document.body.dataset.tab;
+  if (tab === 'counter' || tab === 'pager') shade.other = bgHex; // no coloured header on these
   const own = tab === 'tasbeeh' && document.querySelector('.tsb')?.dataset.top;
   document.querySelector('meta[name="theme-color"]').setAttribute('content', own || shade[tab] || shade.other);
 }
@@ -348,6 +357,28 @@ function installHint() {
     1500
   );
 }
+
+// ---- Without a connection ----
+
+// A little after the app opens, and whenever the connection comes back: what is missing of the app on
+// the device is fetched, and the mushaf's colour fonts with it, so everything read opens offline.
+let keepingOffline = false;
+async function keepOffline(delay = 6000) {
+  await new Promise((ok) => setTimeout(ok, delay));
+  if (keepingOffline || navigator.onLine === false) return;
+  keepingOffline = true;
+  try {
+    await offlineFiles(true);
+    if (qcfOn() && tajweedOn() && !navigator.connection?.saveData) await keepTajweed(null, true);
+  } catch {
+    // The next opening tries again.
+  }
+  keepingOffline = false;
+}
+window.addEventListener('online', () => {
+  checkForUpdate();
+  keepOffline(1500);
+});
 
 // ---- Start ----
 
@@ -472,6 +503,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 registerServiceWorker();
+keepOffline();
 syncPush();
 persistStorage();
 installHint();
