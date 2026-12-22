@@ -67,6 +67,8 @@ export const DEFAULTS = {
   seeded: 0,
   wudu: { at: 0 }, // when the user marked their wudu (0: not in wudu)
   worship: {},
+  favs: [], // the starred pages of the ruqyah (js/views/pager.js), by item id
+  pager: { day: '', at: {} }, // the page each of its sets was left at today
   worshipCustom: [],
   diary: {},
   migrated: {}, // one-time data changes done

@@ -23,9 +23,46 @@ export function registerServiceWorker() {
       reloading = true;
       reloadWhenFree();
     });
-    registration = navigator.serviceWorker.register('sw.js').catch(() => null);
+    start();
   }
   return registration;
+}
+
+const PAUSES = [5, 20, 60, 180]; // seconds before a download cut short is taken up again
+let tries = 0;
+let again = 0;
+
+function start() {
+  clearTimeout(again);
+  registration = navigator.serviceWorker.register('sw.js').then(
+    (reg) => {
+      if (!reg) return null;
+      watch(reg);
+      reg.addEventListener('updatefound', () => watch(reg));
+      return reg;
+    },
+    () => null
+  );
+  registration.then((reg) => reg || retry());
+}
+
+// A download that ended without all the files (the connection was cut, or the site was still changing) is
+// started again after a while; the files that came are kept, so it goes on from there.
+function watch(reg) {
+  const worker = reg.installing;
+  if (!worker || worker.seen) return;
+  worker.seen = true;
+  let whole = false;
+  worker.addEventListener('statechange', () => {
+    if (worker.state === 'installed') whole = true;
+    if (whole) tries = 0;
+    else if (worker.state === 'redundant') retry();
+  });
+}
+function retry() {
+  if (tries >= PAUSES.length) return; // the next opening, or the connection coming back, tries again
+  clearTimeout(again);
+  again = setTimeout(checkForUpdate, PAUSES[tries++] * 1000);
 }
 
 // Not while something is being written (a note, a debt, a subscription): after it.
@@ -36,5 +73,26 @@ function reloadWhenFree() {
 
 // Asks the server for a newer release; an iPhone home-screen app can stay open for days.
 export function checkForUpdate() {
-  registerServiceWorker().then((reg) => reg?.update().catch(() => {}));
+  registerServiceWorker().then((reg) => {
+    // A first download that was cut short leaves no worker behind: it is started again.
+    if (!reg || (!reg.active && !reg.installing && !reg.waiting)) return 'serviceWorker' in navigator && start();
+    return reg.update().catch(() => {});
+  });
+}
+
+// How much of the app is on the device: { kept, total }, or null when it cannot be known (no service
+// worker). With `repair`, what the system has removed is fetched again first.
+export async function offlineFiles(repair = false) {
+  const reg = await registerServiceWorker();
+  const worker = reg?.active;
+  if (!worker) return null;
+  return new Promise((ok) => {
+    const line = new MessageChannel();
+    const timer = setTimeout(() => ok(null), repair ? 120000 : 5000);
+    line.port1.onmessage = (e) => {
+      clearTimeout(timer);
+      ok(e.data);
+    };
+    worker.postMessage({ type: 'offline', repair }, [line.port2]);
+  });
 }

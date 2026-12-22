@@ -2,7 +2,7 @@
 // Madinah Mushaf, shipped with the app under the Complex's free licence), or, with the tajweed colours
 // on, version 4 (the Complex's colour font, loaded from quran.com's font server and kept by sw.js).
 // Each run of a verse names its page's fonts: the colour one first, the plain one after it, so a
-// verse shows plain until the colour font has come, and stays plain without a connection.
+// verse shows plain at once until the colour font has come (however slow the network), and stays plain without a connection.
 // Chosen in settings → الخطوط والألوان → الآيات («نوع الخط»: مصحف المجمع، and «ألوان التجويد»).
 
 import { QCF_PAGES } from './qcf-data.js';
@@ -39,7 +39,8 @@ export async function tajweedKept() {
 
 // Fetches the colour fonts the app has not kept yet, so the tajweed colours work without a
 // connection afterwards. `onStep(done, total)` after each page; returns how many are kept now.
-export async function keepTajweed(onStep) {
+// `quiet`: in the background as the app opens; a font that does not come ends it until the next time.
+export async function keepTajweed(onStep, quiet = false) {
   const total = QCF_FONT_PAGES.length;
   let done = 0;
   let cache = null;
@@ -54,7 +55,9 @@ export async function keepTajweed(onStep) {
       const saved = cache && (await cache.match(url, { ignoreVary: true }));
       if (saved) done++;
       else {
-        const res = await fetch(url, { cache: 'no-cache' });
+        const stop = new AbortController();
+        const timer = setTimeout(() => stop.abort(), 15000); // a weak network would hold it for minutes
+        const res = await fetch(url, { cache: 'no-cache', signal: stop.signal }).finally(() => clearTimeout(timer));
         if (!res.ok) throw new Error(res.status);
         // Without a service worker (a page opened before it is ready) the font is kept here.
         if (cache && !(await cache.match(url, { ignoreVary: true }))) await cache.put(url, res.clone());
@@ -62,6 +65,7 @@ export async function keepTajweed(onStep) {
       }
     } catch (e) {
       // This page's colours stay to be fetched; the rest go on.
+      if (quiet) break;
     }
     onStep?.(done, total);
   }
@@ -109,7 +113,7 @@ function declare(p, glyph) {
   const st = document.createElement('style');
   st.dataset.qcf = p;
   st.textContent = `@font-face { font-family: qcf2-p${p}; src: url(fonts/qcf2/p${p}.woff2) format('woff2'); font-display: block; }
-@font-face { font-family: qcf4-p${p}; src: url(${V4(p)}) format('woff2'); font-display: block; }
+@font-face { font-family: qcf4-p${p}; src: url(${V4(p)}) format('woff2'); font-display: swap; }
 @font-palette-values --qcf4d${p} { font-family: qcf4-p${p}; base-palette: 1; }
 [data-theme='dark'] .qcf-run[data-p='${p}'] { font-palette: --qcf4d${p}; }`;
   document.head.append(st);

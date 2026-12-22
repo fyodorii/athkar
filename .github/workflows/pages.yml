@@ -23,6 +23,7 @@ jobs:
 
       - name: Copy the app (without the server scripts and repository tooling)
         run: |
+          node scripts/offline.mjs # the files' prints in sw.js, always those of what is published
           mkdir dist
           cp -r index.html privacy.html manifest.webmanifest sw.js css fonts icons js dist/
 

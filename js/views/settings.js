@@ -7,7 +7,8 @@ import { clockText, hijriText, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { METHODS, PRAYER_NAMES } from '../prayer.js';
 import { exportData, importData, save, state } from '../store.js';
-import { keepTajweed, qcfHtml, qcfOn, tajweedKept } from '../qcf.js';
+import { keepTajweed, qcfHtml, qcfOn, tajweedKept, tajweedOn } from '../qcf.js';
+import { checkForUpdate, offlineFiles } from '../push.js';
 import { QCF_SAMPLE, QCF_SAMPLE_SHORT } from '../qcf-verses.js';
 import { legend as tajweedLegend } from '../tajweed.js';
 import { today } from '../today.js';
@@ -70,6 +71,7 @@ export function render(view) {
     </div>
     <div class="group set">
       <h4>بياناتك</h4>
+      <div class="row" data-offline>${tile('download', 'teal')}<span class="row-label">العمل دون إنترنت<small data-offline-state>جارٍ الفحص…</small></span><button class="btn ghost sm" data-offline-get hidden>حفظ</button></div>
       ${row('#/settings/account', 'upload', 'blue', 'حساب Google', googleAccount().email ? esc(googleAccount().email) : 'الحفظ في Drive')}
       <button class="row" data-export>${tile('download', 'green')}<span class="row-label">نسخة احتياطية</span><span class="row-value">تصدير</span></button>
       <label class="row">${tile('upload', 'gray')}<span class="row-label">استعادة نسخة</span><span class="row-value">استيراد</span><input type="file" accept="application/json,.json" hidden data-import></label>
@@ -118,6 +120,7 @@ export function render(view) {
     if (th) return ((s.theme = th.dataset.v), again());
     const hd = e.target.closest('[data-hijri] [data-d]');
     if (hd) return ((s.hijriAdjust = Math.max(-2, Math.min(2, s.hijriAdjust + Number(hd.dataset.d)))), again());
+    if (e.target.closest('[data-offline-get]')) return void offlineShow(view, true);
     if (e.target.closest('[data-tasbeeh]')) import('./adhkar.js').then((m) => m.tasbeehSettings());
     if (e.target.closest('[data-counter]')) import('./counter.js').then((m) => m.counterSettings());
     if (e.target.closest('[data-export]')) exportBackup();
@@ -125,6 +128,7 @@ export function render(view) {
   };
   view.onchange = onChange;
   view.onclick = onClick;
+  offlineShow(view);
   return {
     destroy() {
       view.onchange = view.onclick = null;
@@ -199,6 +203,30 @@ async function exportBackup() {
 }
 
 // ---- Location ----
+
+// «العمل دون إنترنت»: how much of the app and of the mushaf's colours is on the device, and fetching the rest.
+async function offlineShow(view, get = false) {
+  const at = () => $('[data-offline]', view);
+  const say = (text, button) => {
+    const row = at();
+    if (!row) return;
+    $('[data-offline-state]', row).textContent = text;
+    $('[data-offline-get]', row).hidden = !button;
+  };
+  const colours = qcfOn() && tajweedOn();
+  if (get) {
+    if (navigator.onLine === false) return toast('لا يوجد اتصال الآن؛ أعد المحاولة عند الاتصال');
+    say('جارٍ الحفظ…');
+    checkForUpdate();
+  }
+  const files = await offlineFiles(get);
+  const tj = colours ? await (get ? keepTajweed((d, t) => say(`ألوان التجويد… ${num(d)} من ${num(t)}`)) : tajweedKept()) : null;
+  if (!at()) return;
+  if (!files) return say('لم يُحفظ التطبيق على جهازك بعد؛ أبقه مفتوحاً قليلاً وأنت متصل', true);
+  if (files.kept < files.total) return say(`حُفظ ${num(files.kept)} من ${num(files.total)} ملفاً`, true);
+  if (tj && tj.kept < tj.total) return say('التطبيق محفوظ كله؛ بقيت ألوان التجويد', true);
+  say('محفوظ كله على جهازك. الإذاعة والصوتيات وحساب Google وحدها تحتاج اتصالاً');
+}
 
 export function renderLocation(view) {
   const s = state.settings;
