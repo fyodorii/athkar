@@ -40,7 +40,7 @@ export const FONTS = {
 export const FONT_NAMES = {
   tajawal: 'تجوال',
   cairo: 'القاهرة',
-  plex: 'IBM Plex عربي',
+  plex: 'سانس عربي',
   vazirmatn: 'وزير متن',
   amiri: 'أميري',
   lateef: 'لطيف',
@@ -128,6 +128,8 @@ export function hapticSwitch() {
     tick.setAttribute('aria-hidden', 'true');
     tick.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none';
     tick.innerHTML = '<input type="checkbox" switch tabindex="-1" id="haptic-switch">';
+    // A tap on its label would leave the focus on it, and busy() would take that for writing.
+    tick.firstElementChild.addEventListener('focus', (e) => e.target.blur());
     document.body.appendChild(tick);
   }
   return 'haptic-switch';
@@ -190,7 +192,7 @@ export function openSheet(content, onMount, { title = '' } = {}) {
   wrap.className = 'sheet-wrap';
   wrap.innerHTML = `
     <div class="sheet-backdrop"></div>
-    <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet" role="dialog" aria-modal="true" tabindex="-1">
       <div class="sheet-grip"></div>
       ${title ? `<div class="sheet-head"><h3>${esc(title)}</h3><button class="icon-btn ghost" data-close aria-label="إغلاق">${icon('close', 20)}</button></div>` : ''}
       <div class="sheet-body">${content}</div>
@@ -198,11 +200,15 @@ export function openSheet(content, onMount, { title = '' } = {}) {
   wrap.dataset.at = Date.now();
   root.appendChild(wrap);
   document.body.classList.add('sheet-open');
+  // The keyboard moves to the sheet (its opener would open it again), and back when it closes.
+  const opener = document.activeElement;
+  wrap.querySelector('.sheet').focus({ preventScroll: true });
   requestAnimationFrame(() => wrap.classList.add('open'));
   const close = () => {
     if (wrap.closing) return;
     wrap.closing = true;
     wrap.classList.remove('open');
+    if (wrap.contains(document.activeElement) && opener?.matches('button, a') && opener.isConnected) opener.focus({ preventScroll: true });
     setTimeout(() => {
       wrap.remove();
       if (!root.children.length) document.body.classList.remove('sheet-open');
@@ -210,6 +216,14 @@ export function openSheet(content, onMount, { title = '' } = {}) {
   };
   wrap.querySelector('.sheet-backdrop').addEventListener('click', close);
   wrap.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));
+  // While it slides away nothing in it answers: a second tap on «حفظ» would save twice, and a tap
+  // after a move to another page would draw the old page over the new one.
+  const still = (e) => {
+    if (!wrap.closing) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  for (const type of ['click', 'submit']) wrap.addEventListener(type, still, true);
   wrap.close = close;
   onMount?.(wrap.querySelector('.sheet'), close);
   return close;

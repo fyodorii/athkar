@@ -4,7 +4,6 @@
 
 import { num } from '../dates.js';
 import { icon } from '../icons.js';
-import { record, statsSheet } from '../stats.js';
 import { save, state } from '../store.js';
 import { tick, unlockAudio } from '../timers.js';
 import { $, confirmSheet, esc, haptic, hapticSwitch, openSheet, toast, toggle } from '../ui.js';
@@ -54,7 +53,7 @@ export function counterSettings() {
       const drawS = () => {
         const custom = ![33, 100, 0].includes(c.alertEvery);
         body.innerHTML = `
-          <div class="ct-preview"><p style="font-size:${Math.min(28, sizeOf(cur()))}px">${esc(cur())}</p><b style="opacity:${c.opacity / 100}">${num(countOf(cur()))}</b><small>معاينة</small></div>
+          <div class="ct-preview"><p class="${isUthmani(cur()) ? 'hafs' : ''}" style="font-size:${Math.min(28, sizeOf(cur()))}px">${esc(cur())}</p><b style="opacity:${c.opacity / 100}">${num(countOf(cur()))}</b><small>معاينة</small></div>
           <div class="group ct-group">
             <div class="row"><span class="row-label">الاهتزاز مع كل عدّة</span>${toggle('vib', c.vib)}</div>
             <div class="row"><span class="row-label">صوت العدّ<small>لا يُسمع والجوال على الصامت</small></span>${toggle('sound', !c.mute)}</div>
@@ -125,14 +124,14 @@ export function render(view) {
       <section class="ct" data-area>
         <div class="ct-top" data-ui>
           <a class="ct-btn" href="#/home" aria-label="رجوع">${icon('back', 22)}</a>
-          <span class="ct-title">العداد<small>${items.length > 1 ? `${num(c.i + 1)} من ${num(items.length)}` : 'ذكر واحد'}</small></span>
+          <span class="ct-title">العداد<small>${items.length > 1 ? `${num(c.i + 1)} من ${num(items.length)}` : items.length ? 'ذكر واحد' : 'القائمة فارغة'}</small></span>
           <span class="ct-top-end">
             <button class="ct-btn" data-list aria-label="قائمة الأذكار">${icon('rows', 21)}</button>
             <button class="ct-btn" data-more aria-label="المزيد">${icon('more', 22)}</button>
           </span>
         </div>
         <label class="ct-tap" ${c.vib && state.settings.haptics ? `for="${hapticSwitch()}"` : ''}>
-          <p class="ct-text${isUthmani(cur()) ? ' hafs' : ''}" data-text style="font-size:${sizeOf(cur())}px">${esc(cur())}</p>
+          <p class="ct-text${isUthmani(cur()) ? ' hafs' : ''}" data-text style="font-size:${sizeOf(cur())}px">${esc(cur()) || '<small>أضف ذكراً من «قائمة الأذكار» أعلى الشاشة</small>'}</p>
           <b class="ct-num" data-num style="opacity:${c.opacity / 100}">${num(n)}</b>
           ${goalOf(cur()) ? `<small class="ct-goal" data-goal>${goalText(n, goalOf(cur()))}</small>` : ''}
         </label>
@@ -159,7 +158,6 @@ export function render(view) {
       tick();
     }
     c.counts[text] = countOf(text) + 1;
-    record('c', text);
     save();
     const n = c.counts[text];
     $('[data-num]', view).textContent = num(n);
@@ -203,11 +201,12 @@ export function render(view) {
           const text = f.text.value.trim();
           if (!text) return;
           const l = list();
+          if (text !== old && l.includes(text)) return toast('هذا الذكر في القائمة من قبل');
           if (old) {
             const k = l.indexOf(old);
             if (k >= 0) l[k] = text;
             movePhrase(old, text);
-          } else if (!l.includes(text)) {
+          } else {
             l.push(text);
             c.i = l.length - 1;
           }
@@ -311,8 +310,7 @@ export function render(view) {
     openSheet(
       `<div class="menu">
         <button data-m="mathur">${icon('book', 20)} أضف من الأذكار المأثورة</button>
-        <button data-m="stats">${icon('chart', 20)} الإحصائية</button>
-        <button data-m="edit">${icon('edit', 20)} تعديل الذكر</button>
+        ${cur() ? `<button data-m="edit">${icon('edit', 20)} تعديل الذكر</button>` : ''}
         <button data-m="mute">${icon('sound', 20)} ${c.mute ? 'شغّل صوت العداد' : 'أغلق صوت العداد'}</button>
         <button data-m="settings">${icon('gear', 20)} إعدادات العداد…</button>
         <button data-m="zero">${icon('reset', 20)} تصفير عداد الصفحة</button>
@@ -324,7 +322,6 @@ export function render(view) {
           if (!m) return;
           close();
           if (m === 'mathur') addMathur();
-          if (m === 'stats') statsSheet();
           if (m === 'edit') editSheet(cur());
           if (m === 'mute') {
             c.mute = !c.mute;
@@ -372,7 +369,7 @@ export function render(view) {
     count();
   };
   const onKey = (e) => {
-    if (e.target.closest('input, textarea, select')) return;
+    if (e.target.closest?.('input, textarea, select, button, a, summary') || $('.sheet-wrap')) return;
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
       count();

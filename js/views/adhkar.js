@@ -10,7 +10,6 @@ import { chime, tick, unlockAudio } from '../timers.js';
 import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwitch, openSheet, pageHeader, pinchZoom, ring, segmented, shareText, toast, toggle } from '../ui.js';
 import * as notebook from './notebook.js';
 import { qcfRuns, qcfVerse } from '../qcf.js';
-import { record, statsSheet } from '../stats.js';
 
 
 // ---- Morning, evening, sleep and waking: tap a card to count it down ----
@@ -729,7 +728,6 @@ export function renderTasbeeh(view, mineId) {
           <button data-d="vibrate" class="${state.settings.haptics ? '' : 'off'}"><i>${icon('vibrate', 24)}</i>الاهتزاز</button>
           <button data-d="reset"><i>${icon('reset', 24)}</i>تصفير</button>
           <button data-d="share"><i>${icon('share', 24)}</i>مشاركة</button>
-          <button data-d="stats"><i>${icon('chart', 24)}</i>الإحصائية</button>
           <button data-d="settings"><i>${icon('more', 24)}</i>الإعدادات</button>
         </div>`;
   const setDrawer = (on) => {
@@ -750,10 +748,6 @@ export function renderTasbeeh(view, mineId) {
       if (state.settings.haptics) haptic(30, true);
     } else if (d === 'reset') return reset(true);
     else if (d === 'share') return shareSheet();
-    else if (d === 'stats') {
-      setDrawer(false);
-      return statsSheet();
-    }
     else if (d === 'settings') {
       setDrawer(false);
       return settings();
@@ -806,7 +800,6 @@ export function renderTasbeeh(view, mineId) {
     if (t.tapSound || (t.alertSound && (t.alerts.length || group))) unlockAudio(); // sound needs a touch to start
     if (t.tapSound) tick();
     src.add();
-    record('s', src.phrase());
     if (isIstighfar(src.phrase())) {
       const r = (state.worship[dayNow] ??= {});
       r.istighfar = (r.istighfar || 0) + 1;
@@ -904,7 +897,6 @@ export function renderTasbeeh(view, mineId) {
             <div class="menu">
               ${mine || group ? '' : `<button data-a="phrases">${icon('beads', 20)} اختيار الذكر</button>`}
               <button data-a="mathur">${icon('book', 20)} أضف من الأذكار المأثورة</button>
-              <button data-a="stats">${icon('chart', 20)} الإحصائية</button>
               <button data-a="groups">${icon('layers', 20)} المجموعات</button>
               <button data-a="alerts">${icon('bell', 20)} تنبيه الأعداد</button>
               <button data-a="look">${icon('palette', 20)} الألوان وحجم الخط</button>
@@ -954,7 +946,6 @@ export function renderTasbeeh(view, mineId) {
               save();
               paint();
             });
-          if (a === 'stats') statsSheet();
           if (a === 'groups') tasbeehGroups();
           if (a === 'alerts') tasbeehAlerts(paint);
           if (a === 'look') tasbeehLook(paint, box);
@@ -1028,7 +1019,7 @@ export function renderTasbeeh(view, mineId) {
     if (pinching) e.stopPropagation();
   };
   const onKey = (e) => {
-    if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('input, textarea, button')) {
+    if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest?.('input, textarea, select, button, a, summary') && !$('.sheet-wrap')) {
       e.preventDefault();
       tap();
     }
@@ -1145,7 +1136,7 @@ function choosePhrase(redraw) {
         if (!text) return;
         const i = Number(form.dataset.save);
         const isEdit = i < list.length;
-        if (!isEdit && list.includes(text)) return toast('هذا الذكر في السبحة من قبل');
+        if (list.includes(text) && !(isEdit && list[i] === text)) return toast('هذا الذكر في السبحة من قبل');
         if (isEdit) {
           movePhrase(list[i], text);
           list[i] = text;
@@ -1304,7 +1295,6 @@ export function tasbeehSettings() {
           <div class="menu">
             <button data-a="phrases">${icon('beads', 20)} اختيار الذكر</button>
             <button data-a="mathur">${icon('book', 20)} أضف من الأذكار المأثورة</button>
-            <button data-a="stats">${icon('chart', 20)} الإحصائية</button>
             <button data-a="groups">${icon('layers', 20)} المجموعات</button>
             <button data-a="alerts">${icon('bell', 20)} تنبيه الأعداد</button>
             <button data-a="look">${icon('palette', 20)} الألوان والخط</button>
@@ -1323,7 +1313,6 @@ export function tasbeehSettings() {
         const a = e.target.closest('[data-a]')?.dataset.a;
         if (a === 'phrases') choosePhrase(draw);
         if (a === 'mathur') pickForTasbeeh(draw);
-        if (a === 'stats') statsSheet();
         if (a === 'groups') tasbeehGroups();
         if (a === 'alerts') tasbeehAlerts(draw);
         if (a === 'look') tasbeehLook(draw);

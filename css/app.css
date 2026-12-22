@@ -602,7 +602,6 @@ select, input[type='time'] {
 .about p { margin: 0; color: var(--ink-2); font-size: 14px; }
 .steps { margin: 6px 0 14px; padding-right: 20px; display: grid; gap: 6px; font-size: 14.5px; }
 
-
 /* ---------- Sheets ---------- */
 
 .sheet-wrap { position: fixed; inset: 0; z-index: 60; }
@@ -690,7 +689,6 @@ select, input[type='time'] {
 }
 
 /* ---------- Home additions: actions, today's cards, worship ---------- */
-
 
 .today-cards {
   display: flex;
@@ -1000,8 +998,6 @@ body[data-tab='tasbeeh'] { background: #070f2c; }
 
 /* ---------- Current time ---------- */
 
-
-
 /* Weight of the adhkar text (bold or regular, from the settings); verses keep the mushaf font. */
 .dhikr-text, .mine-text, .note-text, .note-full-text, .daily-text, .tc-text, .tsb-phrase, .sheet-preview,
 .pick-item, .phrase-pick, .menu.phrases button, .sample, .field textarea, .diary textarea { font-weight: var(--text-weight); }
@@ -1156,10 +1152,8 @@ body[data-tab='tasbeeh'] { background: #070f2c; }
 :root { --tabs-h: calc(86px + var(--safe-bottom)); }
 .mini { bottom: calc(82px + var(--safe-bottom)); }
 
-
 .card { box-shadow: var(--shadow); }
 .card-head h2 small { font-size: 12.5px; font-weight: 500; margin-right: 4px; }
-
 
 /* Radio as a tab. */
 .view-radio .page-title h1 { font-size: 30px; }
@@ -1823,7 +1817,6 @@ html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adju
 .kh-ends span { display: grid; padding: 5px 12px; border-radius: 12px; background: var(--bg-2); font-size: 14px; font-weight: 600; color: var(--kc); line-height: 1.4; }
 .kh-ends span:last-child { text-align: left; }
 .kh-ends small { font-size: 11px; font-weight: 400; color: var(--ink-3); }
-
 
 /* ---------- Version 23: light blue, flatter and easier on the eye ---------- */
 
@@ -2505,7 +2498,8 @@ body[data-tab='counter'] #tabs { display: none; }
 .ct-total small { font-size: 18px; font-weight: 700; color: var(--ink-2); }
 .ct-total b { font-size: 46px; font-weight: 800; }
 .ct-preview { display: grid; justify-items: center; gap: 4px; padding: 18px; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 1px var(--line); text-align: center; }
-.ct-preview p { margin: 0; font-family: var(--font-text); line-height: 1.6; }
+.ct-preview p { margin: 0; font-family: var(--font-text); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.ct-preview p.hafs { line-height: 2; }
 .ct-preview b { font-size: 54px; font-weight: 700; line-height: 1.1; }
 .ct-preview small { color: var(--ink-3); }
 .ct-group { margin: 0 0 6px; }
@@ -3009,7 +3003,7 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 .ord-list { padding: 4px 6px; }
 .ord { position: relative; display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 4px 4px; border-radius: 14px; background: var(--card); }
 .ord + .ord { box-shadow: 0 -1px 0 var(--line); }
-.ord b { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ord b { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 600; line-height: 1.35; }
 .ord-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--bg-2); }
 .ord-grip { width: 38px; height: 44px; display: grid; place-items: center; color: var(--ink-3); touch-action: none; cursor: grab; }
 .ord-move, .ord-eye { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-3); }
@@ -3420,7 +3414,7 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 .w-day-top small { flex-wrap: wrap; }
 .w-day-top small [dir='ltr'] { white-space: nowrap; }
 
-/* ---------- Release 135: the statistics, and long adhkar on the tasbeeh and counter ---------- */
+/* ---------- Release 135: long adhkar on the tasbeeh and counter ---------- */
 
 .tsb-phrase { touch-action: pan-y; }
 .tsb-phrase > span { white-space: pre-line; }
@@ -3432,41 +3426,4 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 .pick-item .pick-q, .phrase-pick .pick-q, .ct-row span.pick-q { font-family: var(--font-quran, 'KFGQPC Hafs', 'Amiri', serif); font-weight: 400; }
 /* The drawer waiting off-screen never scrolls the tasbeeh sideways. */
 .tsb { overflow: clip; }
-
-.st-hero { text-align: center; margin: 14px 0 8px; }
-.st-hero b { display: block; font-size: 52px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
-.st-hero small { color: var(--ink-3); font-size: 13.5px; }
-.st-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
-.st-tiles > div { background: var(--bg-2); border-radius: 14px; padding: 10px 6px; text-align: center; }
-.st-tiles small { display: block; color: var(--ink-3); font-size: 12px; }
-.st-tiles b { font-size: 20px; font-variant-numeric: tabular-nums; }
-.st-chart { display: flex; gap: 2px; height: 170px; touch-action: pan-y; }
-.st-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
-.st-col.on { background: var(--bg-2); }
-.st-plot { position: relative; flex: 1; width: 100%; margin-top: 18px; border-bottom: 1px solid var(--line); }
-.st-plot i { position: absolute; bottom: 0; left: 50%; width: min(70%, 24px); transform: translateX(-50%); border-radius: 4px 4px 0 0; background: var(--primary); }
-.st-plot em { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11.5px; color: var(--ink-2); white-space: nowrap; }
-.st-col small { height: 16px; font-size: 10.5px; line-height: 16px; color: var(--ink-3); white-space: nowrap; }
-.st-col.on small { color: var(--ink); font-weight: 700; }
-/* With thin columns, the labels of the two end ones grow inward, not off the sheet (the chart runs
-   right to left). */
-.st-chart.dense .st-col:first-child small { align-self: flex-start; }
-.st-chart.dense .st-col:last-child small { align-self: flex-end; }
-.st-chart.dense .st-col:first-child em { left: auto; right: 0; transform: none; }
-.st-chart.dense .st-col:last-child em { left: 0; transform: none; }
-.st-read { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin: 8px 2px 0; font-size: 13.5px; }
-.st-read span { flex: 1; color: var(--ink-3); }
-.st-read em { font-style: normal; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
-.st-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.st-rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; }
-.st-rank p { margin: 0; font-family: var(--font-text); font-size: 15.5px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.st-rank b { font-size: 15px; font-variant-numeric: tabular-nums; }
-.st-rank i { grid-column: 1 / -1; height: 6px; margin-top: 3px; border-radius: 4px 0 0 4px; background: var(--primary); }
-.st-rank .st-rest p { color: var(--ink-3); }
-.st-table { margin-top: 14px; }
-.st-table summary { display: flex; align-items: center; gap: 8px; padding: 8px 0; list-style: none; cursor: pointer; color: var(--ink-2); font-size: 14px; }
-.st-table summary::-webkit-details-marker { display: none; }
-.st-table table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
-.st-table th, .st-table td { padding: 8px 4px; text-align: center; border-top: 1px solid var(--line); }
-.st-table th:first-child, .st-table td:first-child { text-align: start; }
-.st-table th { color: var(--ink-3); font-weight: 500; }
+.sheet:focus { outline: none; }

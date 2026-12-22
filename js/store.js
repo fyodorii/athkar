@@ -63,8 +63,6 @@ export const DEFAULTS = {
   custom: [],
   notebook: [],
   tasbeeh: { phrase: 'سبحان الله وبحمده', target: 33, count: 0, total: 0, day: '', today: 0, list: null, fontSize: 40, counterSize: 1, bg: 'black', ink: '', dim: 0, ripple: false, style: 'classic', alerts: [33, 100, 150], alertSound: true, alertVibrate: true },
-  // The tasbeeh's and counter's counts by day (js/stats.js): days[key] = { s, c, n: { name index: count } }.
-  stats: { days: {}, names: [] },
   radio: { station: 'saudi', custom: '' },
   seeded: 0,
   wudu: { at: 0 }, // when the user marked their wudu (0: not in wudu)
@@ -120,10 +118,11 @@ function merge(base, value) {
   return value === undefined || value === null ? base : value;
 }
 
-// Data of features the app no longer has (memorization, the qibla, al-Mulk) is dropped when
+// Data of features the app no longer has (memorization, the qibla, al-Mulk, the statistics) is dropped when
 // loading, so old saves and backups stay light.
 function prune(data) {
-  for (const k of ['hifz', 'surahs', 'saved', 'notes', 'appointments']) delete data[k];
+  for (const k of ['hifz', 'surahs', 'saved', 'notes', 'appointments', 'stats']) delete data[k];
+  delete data.migrated?.stats135;
   const s = data.settings;
   if (s) for (const k of ['tajweed', 'prayerLayout', 'mushafMode', 'mushafInk', 'quranScale', 'textBold', 'uiBold']) delete s[k];
   return data;

@@ -226,7 +226,12 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#nav-backdrop')) closeNav();
   else if (e.target.closest('#tabs a')) closeNav(e.target.closest('#tabs a').getAttribute('href') === location.hash);
 });
-document.addEventListener('keydown', (e) => e.key === 'Escape' && closeNav());
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const sheet = [...document.querySelectorAll('#sheet-root .sheet-wrap')].at(-1); // the one on top first
+  if (sheet) sheet.close?.();
+  else closeNav();
+});
 
 // ---- No zooming: the app is laid out for the screen, like a native one. The viewport and
 // `touch-action` in the CSS stop the double tap; these stop the pinch where Safari ignores them. ----
