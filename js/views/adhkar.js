@@ -1,7 +1,7 @@
 // My adhkar (the user's own list, with counters, which can also be
 // filled from the authentic adhkar), and the full-screen tasbeeh.
 
-import { CATEGORIES, CATEGORY_BY_ID, MY_ADHKAR } from '../adhkar-data.js';
+import { bare, CATEGORIES, CATEGORY_BY_ID, MY_ADHKAR } from '../adhkar-data.js';
 import { num } from '../dates.js';
 import { icon } from '../icons.js';
 import { newDay, onChange, save, state, uid } from '../store.js';
@@ -10,6 +10,7 @@ import { chime, tick, unlockAudio } from '../timers.js';
 import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwitch, openSheet, pageHeader, pinchZoom, ring, segmented, shareText, toast, toggle } from '../ui.js';
 import * as notebook from './notebook.js';
 import { qcfRuns, qcfVerse } from '../qcf.js';
+import { record, statsSheet } from '../stats.js';
 
 
 // ---- Morning, evening, sleep and waking: tap a card to count it down ----
@@ -124,6 +125,11 @@ export function renderWird(view, id) {
     if (!card) return;
     const item = cat.items.find((x) => x.id === card.dataset.id);
     if (e.target.closest('summary, details')) return;
+    // «اقرأ سورة … كاملة» opens the surah and is not a count; coming back, the page returns here.
+    if (e.target.closest('a')) {
+      returnTo = item.id;
+      return;
+    }
     if (item.count >= TSB_FROM && (counts()[item.id] || 0) < item.count) {
       returnTo = item.id;
       location.replace(`#/tasbeeh/w-${item.id}`);
@@ -229,7 +235,7 @@ export function renderMathur(view) {
   };
   draw();
   const onClick = (e) => {
-    if (e.target.closest('[data-pick]')) pickAdhkar(draw);
+    if (e.target.closest('[data-pick]')) pickForMine(draw);
   };
   view.addEventListener('click', onClick);
   return { destroy: () => view.removeEventListener('click', onClick) };
@@ -427,50 +433,93 @@ export function editCustom(item, onDone, preset = {}) {
   );
 }
 
-// Adds adhkar from the Book and Sunnah to "my adhkar", a whole set or one by one.
-function pickAdhkar(redraw) {
-  const have = new Set(state.custom.map((c) => c.text));
-  const textOf = (x) => (x.before ? x.before + '\n' : '') + x.text; // as «أذكاري» keeps it
-  const added = (x) => have.has(textOf(x)) || have.has(x.text);
+// Picks from the adhkar of the Book and Sunnah, a whole set or one by one. The caller says which
+// are there already (`added`), adds one (`add`) and hears what was added (`done`).
+function pickAdhkar({ hint, button, added, add, done, skip = () => false }) {
+  const timesText = (n) => (n === 2 ? 'مرتان' : `${num(n)} ${n <= 10 ? 'مرات' : 'مرة'}`);
   openSheet(
-    `<p class="hint">اختر ما تريد إضافته إلى أذكارك، بعدده ومصدره. يمكنك تعديله أو حذفه بعد ذلك.</p>
-     ${CATEGORIES.map(
-       (c) => `<details class="pick-cat">
-         <summary><span class="tone-${c.tone} pick-icon">${icon(c.icon, 18)}</span><b>${esc(c.title)}</b><small>${num(c.items.length)}</small></summary>
+    `<p class="hint">${hint}</p>
+     ${CATEGORIES.map((c) => {
+       const items = c.items.filter((x) => !skip(x));
+       return `<details class="pick-cat">
+         <summary><span class="tone-${c.tone} pick-icon">${icon(c.icon, 18)}</span><b>${esc(c.title)}</b><small>${num(items.length)}</small></summary>
          <button type="button" class="btn ghost wide" data-all="${c.id}">${icon('plus', 18)} أضف الكل</button>
-         ${c.items
+         ${items
            .map(
              (x) => `<label class="pick-item"><input type="checkbox" value="${x.id}" ${added(x) ? 'checked disabled' : ''}>
-               <span>${x.title ? `<b>${esc(x.title)}</b> ` : ''}${esc(x.text.length > 140 ? x.text.slice(0, 137) + '…' : x.text)}<small>${x.count > 1 ? `${num(x.count)} مرات • ` : ''}${esc(x.ref || '')}</small></span></label>`
+               <span>${x.title ? `<b>${esc(x.title)}</b> ` : ''}<span class="${x.quran ? 'pick-q' : ''}">${esc(x.text.length > 140 ? x.text.slice(0, 137) + '…' : x.text)}</span><small>${[x.count > 1 ? timesText(x.count) : '', esc(x.ref || '')].filter(Boolean).join(' • ')}</small></span></label>`
            )
            .join('')}
-       </details>`
-     ).join('')}
-     <div class="sheet-actions sticky"><button class="btn primary" data-add-picked>إضافة المحدد إلى أذكاري</button></div>`,
+       </details>`;
+     }).join('')}
+     <div class="sheet-actions sticky"><button class="btn primary" data-add-picked>${button}</button></div>`,
     (el, close) => {
       const items = Object.fromEntries(CATEGORIES.flatMap((c) => c.items.map((x) => [x.id, x])));
-      const add = (ids) => {
-        let n = 0;
+      const addAll = (ids) => {
+        const out = [];
         for (const id of ids) {
           const x = items[id];
-          if (!x || added(x)) continue;
-          state.custom.push({ id: uid(), text: textOf(x), target: x.count, ref: x.ref || '', quran: !!x.quran, today: 0, total: 0, created: Date.now() });
-          have.add(textOf(x));
-          n++;
+          if (x && !skip(x) && !added(x)) out.push(add(x));
         }
         save();
         close();
-        toast(n ? `${icon('check', 18)} أُضيف ${num(n)} إلى أذكاري` : 'لم تختر شيئاً جديداً');
-        redraw();
+        done(out);
       };
       el.addEventListener('click', (e) => {
         const all = e.target.closest('[data-all]');
-        if (all) return add(CATEGORIES.find((c) => c.id === all.dataset.all).items.map((x) => x.id));
-        if (e.target.closest('[data-add-picked]')) add($$('input:checked:not(:disabled)', el).map((i) => i.value));
+        if (all) return addAll(CATEGORIES.find((c) => c.id === all.dataset.all).items.map((x) => x.id));
+        if (e.target.closest('[data-add-picked]')) addAll($$('input:checked:not(:disabled)', el).map((i) => i.value));
       });
     },
     { title: 'من الأذكار المأثورة' }
   );
+}
+
+// Into «أذكاري», each with its own counter, its number and its source.
+function pickForMine(redraw) {
+  const have = new Set(state.custom.map((c) => c.text));
+  const textOf = (x) => (x.before ? x.before + '\n' : '') + x.text; // as «أذكاري» keeps it
+  pickAdhkar({
+    hint: 'اختر ما تريد إضافته إلى أذكارك، بعدده ومصدره. يمكنك تعديله أو حذفه بعد ذلك.',
+    button: 'إضافة المحدد إلى أذكاري',
+    added: (x) => have.has(textOf(x)) || have.has(x.text),
+    add(x) {
+      state.custom.push({ id: uid(), text: textOf(x), target: x.count, ref: x.ref || '', quran: !!x.quran, today: 0, total: 0, created: Date.now() });
+      have.add(textOf(x));
+      return x.id;
+    },
+    done(ids) {
+      toast(ids.length ? `${icon('check', 18)} أُضيف ${num(ids.length)} إلى أذكاري` : 'لم تختر شيئاً جديداً');
+      redraw();
+    },
+  });
+}
+
+// Into the list the tasbeeh and the counter share; one said more than once keeps its number as
+// its goal. The two whole surahs of the night are left to their pages.
+export function pickForTasbeeh(done) {
+  const list = tasbeehList();
+  const t = state.tasbeeh;
+  const key = (s) => bare(s).replace(/[.،]/g, '');
+  const textOf = (x) => ((x.before ? x.before + '\n' : '') + x.text).replace(/\s*\.$/, '');
+  const have = new Set(list.map(key));
+  pickAdhkar({
+    hint: 'تُضاف إلى أذكار السبحة والعداد (قائمة واحدة)، وما يُقال أكثر من مرة يأتي بعدده.',
+    button: 'إضافة المحدد',
+    skip: (x) => x.id === 'sl-22' || x.id === 'sl-3',
+    added: (x) => have.has(key(textOf(x))) || have.has(key(x.text)),
+    add(x) {
+      const text = textOf(x);
+      list.push(text);
+      have.add(key(text));
+      if (x.count > 1) (t.goals ??= {})[text] = x.count;
+      return text;
+    },
+    done(texts) {
+      toast(texts.length ? `${icon('check', 18)} أُضيف ${num(texts.length)} إلى السبحة والعداد` : 'لم تختر شيئاً جديداً');
+      done?.(texts);
+    },
+  });
 }
 
 // ---- Tasbeeh (السبحة): a full-screen counter; tap anywhere to count ----
@@ -506,6 +555,53 @@ const tsbBg = (t) => T_BGS.find((b) => b.id === (t.bgs?.classic || 'black')) || 
 
 // Istighfar has no fixed number: it is counted openly, and each one also goes to «متابعتي».
 export const isIstighfar = (text) => /[أا]ستغفر/.test(text || '');
+
+// Verses in the mushaf's script, to be shown in its font.
+export const isUthmani = (text) => /[\u0671\u06E1\u06E2\u06E5\u06E6\uFC00-\uFD1D]/.test(text || '');
+
+// The tasbeeh's dhikr. One with a goal of its own (from the picker) brings it, and istighfar is
+// counted openly; the number the user had comes back with the next ordinary dhikr.
+export function selectPhrase(text) {
+  const t = state.tasbeeh;
+  t.phrase = text;
+  t.count = 0;
+  const own = t.goals?.[text] ?? (isIstighfar(text) ? 0 : undefined);
+  if (own !== undefined) {
+    t.base ??= t.target;
+    t.target = own;
+  } else if (t.base !== undefined && t.base !== null) {
+    t.target = t.base;
+    delete t.base;
+  }
+}
+
+function setTarget(n) {
+  const t = state.tasbeeh;
+  t.target = n;
+  if (t.goals?.[t.phrase] !== undefined) t.goals[t.phrase] = n;
+  else delete t.base;
+}
+
+const targetChips = () => {
+  const t = state.tasbeeh;
+  const all = [...new Set([...T_TARGETS, t.target])].sort((a, b) => (a || Infinity) - (b || Infinity));
+  return `<div class="chips wrap">${all.map((n) => `<button class="chip-opt ${t.target === n ? 'on' : ''}" data-t="${n}">${n ? num(n) : 'مفتوح'}</button>`).join('')}</div>`;
+};
+
+// Renaming a dhikr of the list (or deleting it, with no new text) takes its goal, its counter
+// count and, if chosen, the tasbeeh with it.
+export function movePhrase(old, text) {
+  const t = state.tasbeeh;
+  if (old === text) return;
+  for (const map of [t.goals, state.counter?.counts]) {
+    if (!map || map[old] === undefined) continue;
+    if (text) map[text] = map[old];
+    delete map[old];
+  }
+  if (t.phrase !== old) return;
+  if (text) t.phrase = text;
+  else selectPhrase(tasbeehList()[0] || 'سبحان الله');
+}
 
 // With an id, the screen counts one of «أذكاري» towards its daily number instead of the
 // tasbeeh's own dhikr; with «g-<id>» it runs a group, one dhikr after another, each to its
@@ -633,6 +729,7 @@ export function renderTasbeeh(view, mineId) {
           <button data-d="vibrate" class="${state.settings.haptics ? '' : 'off'}"><i>${icon('vibrate', 24)}</i>الاهتزاز</button>
           <button data-d="reset"><i>${icon('reset', 24)}</i>تصفير</button>
           <button data-d="share"><i>${icon('share', 24)}</i>مشاركة</button>
+          <button data-d="stats"><i>${icon('chart', 24)}</i>الإحصائية</button>
           <button data-d="settings"><i>${icon('more', 24)}</i>الإعدادات</button>
         </div>`;
   const setDrawer = (on) => {
@@ -653,6 +750,10 @@ export function renderTasbeeh(view, mineId) {
       if (state.settings.haptics) haptic(30, true);
     } else if (d === 'reset') return reset(true);
     else if (d === 'share') return shareSheet();
+    else if (d === 'stats') {
+      setDrawer(false);
+      return statsSheet();
+    }
     else if (d === 'settings') {
       setDrawer(false);
       return settings();
@@ -673,7 +774,7 @@ export function renderTasbeeh(view, mineId) {
     view.innerHTML = `
       <section class="tsb ${bg.light ? 'light' : ''}" data-area data-top="${shades[0]}" style="${style}">
         <label class="tsb-tap" ${state.settings.haptics ? `for="${hapticSwitch()}"` : ''}>
-          <div class="tsb-phrase ${mine?.quran ? 'hafs' : ''}" data-phrase style="font-size:${box.fontSize || 40}px"><span>${esc(src.phrase())}</span></div>
+          <div class="tsb-phrase ${mine?.quran || isUthmani(src.phrase()) ? 'hafs' : ''}" data-phrase style="font-size:${box.fontSize || 40}px"><span>${esc(src.phrase())}</span></div>
           <div class="tsb-counter">
             <span class="tsb-num"><b data-count>${num(src.count())}</b><small data-round>${roundText()}</small></span>
           </div>
@@ -705,6 +806,7 @@ export function renderTasbeeh(view, mineId) {
     if (t.tapSound || (t.alertSound && (t.alerts.length || group))) unlockAudio(); // sound needs a touch to start
     if (t.tapSound) tick();
     src.add();
+    record('s', src.phrase());
     if (isIstighfar(src.phrase())) {
       const r = (state.worship[dayNow] ??= {});
       r.istighfar = (r.istighfar || 0) + 1;
@@ -733,7 +835,11 @@ export function renderTasbeeh(view, mineId) {
       // Done: back to the wird, at this dhikr's card.
       toast(`${icon('check', 18)} أتممت ${num(n)}، تقبّل الله منك`);
       setTimeout(() => location.hash === `#/tasbeeh/${mineId}` && location.replace(backTo), 900);
-    } else if (reached) toast(`${icon('check', 18)} ${mine ? 'أتممت وردك اليومي من هذا الذكر' : `أتممت ${num(n)} — ${esc(src.phrase())}`}`);
+    } else if (reached) {
+      // A long dhikr is on the screen already; only a short one is named.
+      const said = src.phrase().length > 40 ? '، تقبّل الله منك' : ` — ${esc(src.phrase())}`;
+      toast(`${icon('check', 18)} ${mine ? 'أتممت وردك اليومي من هذا الذكر' : `أتممت ${num(n)}${said}`}`);
+    }
     $('[data-count]', view).textContent = num(c);
     $('[data-round]', view).textContent = roundText();
     const counter = $('.tsb-num', view);
@@ -767,7 +873,7 @@ export function renderTasbeeh(view, mineId) {
           close();
           const text = src.phrase();
           if (k === 'text') shareText(src.phrase());
-          else shareImage(NO_MARKS.includes(state.settings.fontTsb) ? text.replace(/[\u064B-\u0652\u0670]/g, '') : text).catch(() => toast('تعذر إنشاء الصورة'));
+          else shareImage(!isUthmani(text) && NO_MARKS.includes(state.settings.fontTsb) ? text.replace(/[\u064B-\u0652\u0670]/g, '') : text).catch(() => toast('تعذر إنشاء الصورة'));
         });
       },
       { title: 'مشاركة' }
@@ -793,10 +899,12 @@ export function renderTasbeeh(view, mineId) {
                 : mine
                   ? ''
                   : `<p class="sheet-sub">الهدف</p>
-                     <div class="chips">${T_TARGETS.map((n) => `<button class="chip-opt ${t.target === n ? 'on' : ''}" data-t="${n}">${n ? num(n) : 'مفتوح'}</button>`).join('')}</div>`
+                     ${targetChips()}`
             }
             <div class="menu">
               ${mine || group ? '' : `<button data-a="phrases">${icon('beads', 20)} اختيار الذكر</button>`}
+              <button data-a="mathur">${icon('book', 20)} أضف من الأذكار المأثورة</button>
+              <button data-a="stats">${icon('chart', 20)} الإحصائية</button>
               <button data-a="groups">${icon('layers', 20)} المجموعات</button>
               <button data-a="alerts">${icon('bell', 20)} تنبيه الأعداد</button>
               <button data-a="look">${icon('palette', 20)} الألوان وحجم الخط</button>
@@ -809,7 +917,7 @@ export function renderTasbeeh(view, mineId) {
         body.addEventListener('click', (e) => {
           const n = e.target.closest('[data-t]');
           if (n) {
-            t.target = Number(n.dataset.t);
+            setTarget(Number(n.dataset.t));
             save();
             paint();
             return drawSheet();
@@ -839,6 +947,14 @@ export function renderTasbeeh(view, mineId) {
           }
           close();
           if (a === 'phrases') choosePhrase(paint);
+          if (a === 'mathur')
+            pickForTasbeeh((texts) => {
+              // On the tasbeeh's own dhikr, the first one added is the one to count.
+              if (!mine && !group && texts.length) selectPhrase(texts[0]);
+              save();
+              paint();
+            });
+          if (a === 'stats') statsSheet();
           if (a === 'groups') tasbeehGroups();
           if (a === 'alerts') tasbeehAlerts(paint);
           if (a === 'look') tasbeehLook(paint, box);
@@ -855,7 +971,11 @@ export function renderTasbeeh(view, mineId) {
   const onTouchStart = (e) => (from = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null);
   // The screen holds still under the finger: no dragging or bouncing of the page while counting.
   const onTouchMove = (e) => {
-    if (!e.target.closest('.sheet-wrap')) e.preventDefault();
+    if (e.target.closest('.sheet-wrap')) return;
+    // A dhikr too long for the screen scrolls; everything else holds still.
+    const phrase = e.target.closest('[data-phrase]');
+    if (phrase && phrase.scrollHeight > phrase.clientHeight + 2) return;
+    e.preventDefault();
   };
   const onTouchEnd = (e) => {
     if (!from) return;
@@ -965,18 +1085,19 @@ function choosePhrase(redraw) {
           <div class="menu phrases">${list
             .map((p, i) =>
               i === editing
-                ? `<form class="phrase-edit" data-save="${i}"><textarea name="text" rows="2" maxlength="160">${esc(p)}</textarea>
+                ? `<form class="phrase-edit" data-save="${i}"><textarea name="text" rows="3" maxlength="2000">${esc(p)}</textarea>
                     <div><button class="btn primary" type="submit">حفظ</button><button class="btn ghost" type="button" data-cancel>إلغاء</button></div></form>`
                 : `<div class="phrase-row ${p === t.phrase ? 'on' : ''}">
-                    <button class="phrase-pick" data-i="${i}">${p === t.phrase ? icon('check', 18) : icon('beads', 18)} <span>${esc(short(p))}</span></button>
+                    <button class="phrase-pick" data-i="${i}">${p === t.phrase ? icon('check', 18) : icon('beads', 18)} <span class="${isUthmani(p) ? 'pick-q' : ''}">${esc(short(p))}</span></button>
                     <button class="icon-btn ghost sm" data-edit="${i}" aria-label="تعديل">${icon('edit', 18)}</button>
                     <button class="icon-btn ghost sm danger-ic" data-del="${i}" aria-label="حذف">${icon('trash', 18)}</button>
                   </div>`
             )
             .join('')}</div>
           ${list.length ? '' : '<p class="hint center">القائمة فارغة، أضف ذكراً بالأسفل.</p>'}
+          <button type="button" class="btn ghost wide" data-mathur>${icon('book', 18)} أضف من الأذكار المأثورة</button>
           <form class="form new-phrase" data-save="${list.length}">
-            <label class="field"><span>ذكر جديد للسبحة</span><textarea name="text" rows="2" maxlength="160" placeholder="اكتب الذكر هنا"></textarea></label>
+            <label class="field"><span>أو اكتب ذكراً جديداً</span><textarea name="text" rows="2" maxlength="2000" placeholder="اكتب الذكر هنا"></textarea></label>
             <button class="btn primary" type="submit">${icon('plus', 18)} إضافة</button>
           </form>`;
         if (editing >= 0 && editing < list.length) body.querySelector('.phrase-edit textarea')?.focus();
@@ -984,11 +1105,14 @@ function choosePhrase(redraw) {
       draw();
 
       body.addEventListener('click', async (e) => {
+        if (e.target.closest('[data-mathur]'))
+          return pickForTasbeeh(() => {
+            redraw();
+            draw();
+          });
         const pick = e.target.closest('[data-i]');
         if (pick) {
-          t.phrase = list[Number(pick.dataset.i)];
-          t.count = 0;
-          if (isIstighfar(t.phrase)) t.target = 0;
+          selectPhrase(list[Number(pick.dataset.i)]);
           save();
           close();
           return redraw();
@@ -1008,10 +1132,7 @@ function choosePhrase(redraw) {
           if (!(await confirmSheet(`حذف «${short(list[i])}» من السبحة نهائياً؟`, { ok: 'حذف نهائي' }))) return;
           const [gone] = list.splice(i, 1);
           editing = -1;
-          if (gone === t.phrase) {
-            t.phrase = list[0] || 'سبحان الله';
-            t.count = 0;
-          }
+          movePhrase(gone, '');
           save();
           redraw();
           return draw();
@@ -1026,7 +1147,7 @@ function choosePhrase(redraw) {
         const isEdit = i < list.length;
         if (!isEdit && list.includes(text)) return toast('هذا الذكر في السبحة من قبل');
         if (isEdit) {
-          if (list[i] === t.phrase) t.phrase = text;
+          movePhrase(list[i], text);
           list[i] = text;
         } else list.push(text);
         editing = -1;
@@ -1111,17 +1232,18 @@ async function shareImage(text) {
   [c.width, c.height] = [W, H];
   const x = c.getContext('2d');
   const css = getComputedStyle(document.documentElement);
-  const font = css.getPropertyValue('--font-tsb').trim() || 'sans-serif';
-  const weight = css.getPropertyValue('--tsb-weight').trim() || 700;
+  const quran = isUthmani(text); // the mushaf's script needs the mushaf's font
+  const font = quran ? "'KFGQPC Hafs', 'Amiri', serif" : css.getPropertyValue('--font-tsb').trim() || 'sans-serif';
+  const weight = quran ? 400 : css.getPropertyValue('--tsb-weight').trim() || 700;
   x.fillStyle = '#000';
   x.fillRect(0, 0, W, H);
   x.direction = 'rtl';
   x.textAlign = 'center';
   x.textBaseline = 'middle';
-  // The largest size that keeps the dhikr within seven lines.
+  // The largest size that keeps the dhikr within seven lines, or a long one within the picture.
   let size = 96;
   let lines = [];
-  for (; size >= 36; size -= 6) {
+  for (; ; size -= 6) {
     x.font = `${weight} ${size}px ${font}`;
     await document.fonts.load(x.font, text).catch(() => {});
     lines = [];
@@ -1134,7 +1256,7 @@ async function shareImage(text) {
       } else line = next;
     }
     lines.push(line);
-    if (lines.length <= 7) break;
+    if (lines.length <= 7 || (size <= 48 && lines.length * size * 1.75 <= H - 160) || size <= 24) break;
   }
   const lh = size * 1.75;
   const top = H / 2 - ((lines.length - 1) * lh) / 2 + size * 0.3;
@@ -1170,7 +1292,6 @@ async function shareImage(text) {
 
 // The tasbeeh's settings, opened from the app's settings: the same sheets the tasbeeh opens.
 export function tasbeehSettings() {
-  const t = state.tasbeeh;
   tasbeehList();
   openSheet(
     `<div data-body></div>`,
@@ -1179,9 +1300,11 @@ export function tasbeehSettings() {
       const draw = () => {
         body.innerHTML = `
           <p class="sheet-sub">الهدف</p>
-          <div class="chips">${T_TARGETS.map((n) => `<button class="chip-opt ${t.target === n ? 'on' : ''}" data-t="${n}">${n ? num(n) : 'مفتوح'}</button>`).join('')}</div>
+          ${targetChips()}
           <div class="menu">
             <button data-a="phrases">${icon('beads', 20)} اختيار الذكر</button>
+            <button data-a="mathur">${icon('book', 20)} أضف من الأذكار المأثورة</button>
+            <button data-a="stats">${icon('chart', 20)} الإحصائية</button>
             <button data-a="groups">${icon('layers', 20)} المجموعات</button>
             <button data-a="alerts">${icon('bell', 20)} تنبيه الأعداد</button>
             <button data-a="look">${icon('palette', 20)} الألوان والخط</button>
@@ -1192,13 +1315,15 @@ export function tasbeehSettings() {
       body.addEventListener('click', (e) => {
         const n = e.target.closest('[data-t]');
         if (n) {
-          t.target = Number(n.dataset.t);
+          setTarget(Number(n.dataset.t));
           haptic();
           save();
           return draw();
         }
         const a = e.target.closest('[data-a]')?.dataset.a;
         if (a === 'phrases') choosePhrase(draw);
+        if (a === 'mathur') pickForTasbeeh(draw);
+        if (a === 'stats') statsSheet();
         if (a === 'groups') tasbeehGroups();
         if (a === 'alerts') tasbeehAlerts(draw);
         if (a === 'look') tasbeehLook(draw);

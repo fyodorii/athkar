@@ -63,6 +63,8 @@ export const DEFAULTS = {
   custom: [],
   notebook: [],
   tasbeeh: { phrase: 'سبحان الله وبحمده', target: 33, count: 0, total: 0, day: '', today: 0, list: null, fontSize: 40, counterSize: 1, bg: 'black', ink: '', dim: 0, ripple: false, style: 'classic', alerts: [33, 100, 150], alertSound: true, alertVibrate: true },
+  // The tasbeeh's and counter's counts by day (js/stats.js): days[key] = { s, c, n: { name index: count } }.
+  stats: { days: {}, names: [] },
   radio: { station: 'saudi', custom: '' },
   seeded: 0,
   wudu: { at: 0 }, // when the user marked their wudu (0: not in wudu)
