@@ -13,7 +13,7 @@ import { legend as tajweedLegend } from '../tajweed.js';
 import { today } from '../today.js';
 import { PRAYERS } from '../today.js';
 import { anyTimerRunning, keepAwake } from '../timers.js';
-import { $, ACCENTS, copyText, esc, FONT_NAMES, FONTS, haptic, openSheet, pageHeader, QURAN_COLORS, QURAN_FONTS, QURAN_WEIGHTS, TEXT_COLORS, toast, toggle, WEIGHTS } from '../ui.js';
+import { $, ACCENTS, confirmSheet, copyText, esc, FONT_NAMES, FONTS, haptic, openSheet, pageHeader, QURAN_COLORS, QURAN_FONTS, QURAN_WEIGHTS, TEXT_COLORS, toast, toggle, WEIGHTS } from '../ui.js';
 
 // A row whose icon sits on a coloured tile, as in the phone's own settings.
 const tile = (ic, tone) => `<span class="row-icon tile t-${tone}">${icon(ic, 18)}</span>`;
@@ -96,16 +96,10 @@ export function render(view) {
       if (s.awake || !anyTimerRunning()) keepAwake(s.awake);
       if (s.awake && !navigator.wakeLock) toast('هذا الجهاز لا يدعم إبقاء الشاشة مضاءة (يحتاج iOS 16.4 أو أحدث)');
     }
-    if (t.matches('[data-import]') && t.files[0]) {
-      t.files[0].text().then((text) => {
-        try {
-          importData(text);
-          toast(`${icon('check', 18)} استُعيدت بياناتك`);
-          render(view);
-        } catch (err) {
-          toast(err.message || 'تعذرت قراءة الملف');
-        }
-      });
+    if (t.matches('[data-import]')) {
+      const file = t.files[0];
+      t.value = ''; // the same file can be chosen again
+      if (file) importBackup(file, view);
       return;
     }
     save();
@@ -173,6 +167,18 @@ export function shareApp() {
   );
 }
 
+// Replaces the app's data with a backup file, once the user has said so.
+async function importBackup(file, view) {
+  if (!(await confirmSheet('تستبدل بيانات هذا الجهاز بما في الملف؟', { ok: 'استعد', danger: false }))) return;
+  try {
+    importData(await file.text());
+    toast(`${icon('check', 18)} استُعيدت بياناتك`);
+    render(view);
+  } catch (err) {
+    toast(err instanceof SyntaxError ? 'الملف ليس نسخة احتياطية سليمة' : err.message || 'تعذرت قراءة الملف');
+  }
+}
+
 async function exportBackup() {
   const text = exportData();
   const name = `adhkar-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -211,7 +217,7 @@ export function renderLocation(view) {
     <div class="group">
       <div class="loc-now">${icon('pin', 22)}<div><b>${esc(s.location.name)}</b><small>${num(s.location.lat.toFixed(3))}، ${num(s.location.lng.toFixed(3))}</small></div></div>
       <button class="btn primary wide" data-gps>${icon('locate', 20)} تحديد موقعي تلقائياً</button>
-      <p class="hint">الموقع يُستعمل لحساب المواقيت على جهازك فقط، ولا يُرسل إلا اسم المدينة لتحديدها.</p>
+      <p class="hint">الموقع يُستعمل لحساب المواقيت على جهازك. وإن لم تكن قرب مدينة في القائمة أُرسلت إحداثياتك إلى خدمة BigDataCloud لمعرفة اسم مكانك.</p>
     </div>
     <label class="search">${icon('search', 18)}<input type="search" placeholder="ابحث عن مدينة" data-q></label>
     <div class="group list" data-cities></div>`;
@@ -269,7 +275,8 @@ function locate(pick) {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || null;
       pick({ name: name || 'موقعي الحالي', lat, lng, tz, source: 'gps' });
       toast(`${icon('check', 18)} ${esc(name || 'موقعك الحالي')}`);
-      location.replace('#/home');
+      // Home, unless another page was opened while the phone was finding the place.
+      if (location.hash === '#/settings/location') location.replace('#/home');
     },
     (err) => {
       toast(err.code === 1 ? 'لم يُسمح بالوصول إلى الموقع. فعّله من الإعدادات ← الخصوصية ← خدمات الموقع ← Safari' : 'تعذر تحديد الموقع، اختر مدينتك من القائمة');

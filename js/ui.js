@@ -215,6 +215,10 @@ export function openSheet(content, onMount, { title = '' } = {}) {
   return close;
 }
 
+// Something the user is writing: a sheet open, a field in use, or a subscription not yet saved.
+// Drawing the page again or reloading the app now would throw it away.
+export const busy = () => !!document.querySelector('#sheet-root .sheet-wrap, .sb-form') || !!document.activeElement?.matches('input, textarea, select');
+
 // Closes the sheets opened before a move to another page (one opened with the move itself, in
 // the same moment, stays).
 export function closeSheets() {

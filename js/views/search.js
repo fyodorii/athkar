@@ -35,10 +35,15 @@ const SECTIONS = [
 ];
 
 const norm = (s) => String(s).replace(/[ً-ٰٟـۖ-ۭ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+// A few words around the match. The match is found without the harakat, so its place is
+// counted back in the text as written.
 const snip = (text, q) => {
   const t = String(text).replace(/\s+/g, ' ');
-  const i = norm(t).indexOf(q);
-  const from = Math.max(0, i - 30);
+  const at = []; // the place in `t` of each letter `norm` keeps
+  for (let k = 0; k < t.length; k++) if (norm(t[k])) at.push(k);
+  const i = at[norm(t).indexOf(q)] ?? 0;
+  let from = Math.max(0, i - 30);
+  if (from) from = t.lastIndexOf(' ', from) + 1; // not from the middle of a word
   return (from ? '…' : '') + t.slice(from, from + 90) + (t.length > from + 90 ? '…' : '');
 };
 

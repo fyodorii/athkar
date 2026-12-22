@@ -83,9 +83,9 @@ const whenText = (left) => (left === 0 ? 'اليوم' : left === 1 ? 'غدًا' 
 // The subscription's mark: its photo, or its first letter on its colour.
 export function subIcon(s, size = 46) {
   const st = `width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.28)}px`;
-  if (s.img) return `<span class="sb-ic" style="${st}"><img src="${s.img}" alt=""></span>`;
+  if (s.img) return `<span class="sb-ic" style="${st}"><img src="${esc(s.img)}" alt=""></span>`;
   const ch = [...(s.name || '').trim().replace(/^ال(?=\S{2})/, '')][0] || '';
-  return `<span class="sb-ic" style="${st};background:${s.color || COLORS[6]};font-size:${Math.round(size * 0.44)}px">${esc(ch.toUpperCase())}</span>`;
+  return `<span class="sb-ic" style="${st};background:${esc(s.color || COLORS[6])};font-size:${Math.round(size * 0.44)}px">${esc(ch.toUpperCase())}</span>`;
 }
 
 // ---- The invoices' photos, on the device (IndexedDB) ----
@@ -281,19 +281,19 @@ export function renderEdit(view, id) {
       <h3 class="section-title small">الدفع</h3>
       <section class="group list">
         <div class="row">${tile('repeat')}<span class="row-label">يتكرر</span>
-          <label class="sb-select"><select name="cycle">${PRESETS.map(([k, l]) => `<option value="${k}" ${!custom && k === `${s.every}${s.unit}` ? 'selected' : ''}>${l}</option>`).join('')}<option value="custom" ${custom ? 'selected' : ''}>مخصص</option></select></label></div>
+          <label class="sb-select"><select name="cycle" aria-label="يتكرر">${PRESETS.map(([k, l]) => `<option value="${k}" ${!custom && k === `${s.every}${s.unit}` ? 'selected' : ''}>${l}</option>`).join('')}<option value="custom" ${custom ? 'selected' : ''}>مخصص</option></select></label></div>
         <div class="row sb-custom" ${custom ? '' : 'hidden'}><span class="row-label">كل</span>
-          <input name="every" type="number" inputmode="numeric" min="1" max="99" value="${s.every}">
-          <label class="sb-select"><select name="unit">${Object.entries(UNITS).map(([k, [, few]]) => `<option value="${k}" ${k === s.unit ? 'selected' : ''}>${few}</option>`).join('')}</select></label></div>
-        <div class="row">${tile('calendar')}<span class="row-label">تاريخ البدء</span><input name="start" type="date" value="${s.start}"></div>
+          <input name="every" type="number" aria-label="عدد المرات بين الدفعتين" inputmode="numeric" min="1" max="99" value="${s.every}">
+          <label class="sb-select"><select name="unit" aria-label="وحدة التكرار">${Object.entries(UNITS).map(([k, [, few]]) => `<option value="${k}" ${k === s.unit ? 'selected' : ''}>${few}</option>`).join('')}</select></label></div>
+        <div class="row">${tile('calendar')}<span class="row-label">تاريخ البدء</span><input name="start" type="date" aria-label="تاريخ البدء" value="${s.start}"></div>
         <div class="row sb-next-row"><span class="row-label">الدفعة القادمة</span><span class="row-value" data-next></span></div>
       </section>
 
       <section class="group list">
         <div class="row">${tile('gift')}<span class="row-label">فترة تجربة مجانية<small>أول دفعة عند نهايتها</small></span>${sw('trial', s.trial)}</div>
-        <div class="row sub" data-show="trial" ${s.trial ? '' : 'hidden'}><span class="row-label">تنتهي التجربة في</span><input name="trialEnd" type="date" value="${s.trialEnd}"></div>
+        <div class="row sub" data-show="trial" ${s.trial ? '' : 'hidden'}><span class="row-label">تنتهي التجربة في</span><input name="trialEnd" type="date" aria-label="تنتهي التجربة في" value="${s.trialEnd}"></div>
         <div class="row">${tile('clock')}<span class="row-label">له تاريخ انتهاء<small>لا يتجدد بعده</small></span>${sw('ends', s.ends)}</div>
-        <div class="row sub" data-show="ends" ${s.ends ? '' : 'hidden'}><span class="row-label">ينتهي في</span><input name="end" type="date" value="${s.end}"></div>
+        <div class="row sub" data-show="ends" ${s.ends ? '' : 'hidden'}><span class="row-label">ينتهي في</span><input name="end" type="date" aria-label="ينتهي في" value="${s.end}"></div>
       </section>
 
       <h3 class="section-title small">تفاصيل</h3>

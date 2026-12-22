@@ -23,7 +23,9 @@ const API = 'https://www.googleapis.com';
 
 export const googleReady = () => !!GOOGLE_CLIENT_ID;
 
-// { email, name, picture, token, expires, auto, savedAt, fileId } or {}.
+// { email, name, picture, token, expires, auto, savedAt, fileId, remoteTime, hold, interactive } or {}.
+// remoteTime: the copy's date in Drive as this device last saved or restored it. hold: there is a
+// copy this device has not seen, so nothing is saved over it until the user chooses.
 function load() {
   try {
     return JSON.parse(localStorage.getItem(KEY) || '{}') || {};
@@ -80,9 +82,11 @@ export async function ensureToken() {
 // Goes to Google's sign-in; the app opens again at `back` when it returns.
 export async function signIn(back = location.hash || '#/home', silent = false) {
   const lasting = !silent && (await lastingReady());
+  // A sign-in without a prompt that Google refused is asked for with one the next time.
+  const quiet = silent && !account.interactive;
   const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
   try {
-    localStorage.setItem(`${KEY}:state`, JSON.stringify({ nonce, back }));
+    localStorage.setItem(`${KEY}:state`, JSON.stringify({ nonce, back, quiet }));
   } catch (e) {
     /* the check on return then fails safely */
   }
@@ -94,7 +98,7 @@ export async function signIn(back = location.hash || '#/home', silent = false) {
     include_granted_scopes: 'true',
     state: nonce,
     // A lasting sign-in: Google gives its refresh token only with «offline» and the consent shown.
-    ...(lasting ? { access_type: 'offline', prompt: 'consent select_account' } : { prompt: silent ? 'none' : 'select_account' }),
+    ...(lasting ? { access_type: 'offline', prompt: 'consent select_account' } : { prompt: quiet ? 'none' : 'select_account' }),
     ...(account.email ? { login_hint: account.email } : {}),
   });
   location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${q}`);
@@ -118,9 +122,13 @@ export function takeRedirect() {
   }
   const back = /^#\/[\w/-]*$/.test(saved.back || '') ? saved.back : '#/settings/account';
   if (p.get('state') !== saved.nonce) return { back, error: 'تعذّر التحقق من الدخول، حاول مرة أخرى' };
+  if (p.get('error') && saved.quiet) {
+    keep({ interactive: true });
+    return { back, error: 'انتهت جلسة Google؛ اضغط الزر مرة أخرى لتسجيل الدخول' };
+  }
   if (p.get('error')) return { back, error: p.get('error') === 'access_denied' ? 'لم يُسمح بالدخول' : 'تعذّر الدخول بحساب Google' };
-  if (coded) keep({ code: p.get('code'), fresh: true });
-  else keep({ token: p.get('access_token'), expires: Date.now() + Number(p.get('expires_in') || 3600) * 1000, fresh: true });
+  if (coded) keep({ code: p.get('code'), fresh: true, interactive: false });
+  else keep({ token: p.get('access_token'), expires: Date.now() + Number(p.get('expires_in') || 3600) * 1000, fresh: true, interactive: false });
   return { back };
 }
 
@@ -130,11 +138,12 @@ async function call(path, opts = {}) {
     keep({ token: '', expires: 0 });
     throw Object.assign(new Error('انتهت جلسة Google، سجّل الدخول مرة أخرى'), { expired: true });
   }
-  if (!res.ok) throw new Error('تعذّر الاتصال بـ Google Drive');
+  if (!res.ok) throw Object.assign(new Error('تعذّر الاتصال بـ Google Drive'), { status: res.status });
   return res;
 }
 
-// After returning from Google: who signed in, and whether Drive already holds a copy.
+// After returning from Google: who signed in, and the copy Drive holds, if any:
+// { file, unseen }, where unseen means this device has not saved or restored that copy.
 export async function finishSignIn() {
   if (account.fresh && account.code) {
     // The server turns the code into the hour's token and the key for the hours after.
@@ -145,8 +154,13 @@ export async function finishSignIn() {
   }
   if (!account.fresh || !hasToken()) return null;
   const me = await (await call('/oauth2/v3/userinfo')).json();
-  keep({ fresh: false, email: me.email || '', name: me.name || '', picture: me.picture || '', auto: account.auto ?? true });
-  return remoteFile();
+  // Another account has a copy of its own, and nothing of it was saved from here.
+  if (account.email && me.email !== account.email) keep({ fileId: '', savedAt: 0, remoteTime: '' });
+  keep({ fresh: false, email: me.email || '', name: me.name || '', picture: me.picture || '', auto: account.auto ?? true, hold: true });
+  const file = await remoteFile();
+  const unseen = !!file && (account.remoteTime ? file.modifiedTime !== account.remoteTime : !(account.savedAt && Date.parse(file.modifiedTime) <= account.savedAt + 300000));
+  keep({ hold: unseen });
+  return { file, unseen };
 }
 
 // The copy in Drive: { id, modifiedTime } or null.
@@ -162,19 +176,25 @@ export async function saveToDrive() {
   if (!(await ensureToken())) throw Object.assign(new Error('سجّل الدخول بحساب Google أولاً'), { expired: true });
   const body = exportData();
   const file = account.fileId ? { id: account.fileId } : await remoteFile();
+  let made;
   if (file) {
-    await call(`/upload/drive/v3/files/${file.id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body });
+    try {
+      made = await (await call(`/upload/drive/v3/files/${file.id}?uploadType=media&fields=id,modifiedTime`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body })).json();
+    } catch (e) {
+      if (e.status !== 404 || !account.fileId) throw e;
+      keep({ fileId: '' }); // the copy was deleted from Drive: look again, or make a new one
+      return saveToDrive();
+    }
   } else {
     // Drive's multipart upload: the file's details, then its content, as multipart/related.
     const b = `mogait${Date.now().toString(36)}`;
     const meta = JSON.stringify({ name: FILE, parents: ['appDataFolder'] });
     const parts = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${body}\r\n--${b}--`;
-    const made = await (
-      await call('/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${b}` }, body: parts })
+    made = await (
+      await call('/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime', { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${b}` }, body: parts })
     ).json();
-    keep({ fileId: made.id });
   }
-  keep({ savedAt: Date.now() });
+  keep({ fileId: made.id, remoteTime: made.modifiedTime || '', savedAt: Date.now(), hold: false });
 }
 
 // Replaces the app's data with the copy in Drive.
@@ -183,7 +203,7 @@ export async function restoreFromDrive() {
   const file = await remoteFile();
   if (!file) throw new Error('لا توجد نسخة محفوظة في حسابك بعد');
   importData(await (await call(`/drive/v3/files/${file.id}?alt=media`)).text());
-  keep({ savedAt: Date.now() });
+  keep({ remoteTime: file.modifiedTime, savedAt: Date.now(), hold: false });
 }
 
 export async function signOut() {
@@ -206,10 +226,13 @@ export function setAuto(on) {
 // the hour's sign-in is valid (then the account page offers to sign in again).
 let timer;
 let saving = false;
-onChange(() => {
-  if (!account.auto || !account.email || !(hasToken() || account.gkey) || saving) return;
+let again = false; // a change while saving: save once more after it
+function autoSave() {
+  if (!account.auto || account.hold || !account.email || !(hasToken() || account.gkey)) return;
+  if (saving) return void (again = true);
   clearTimeout(timer);
   timer = setTimeout(async () => {
+    if (account.hold) return;
     saving = true;
     try {
       await saveToDrive();
@@ -217,5 +240,10 @@ onChange(() => {
       /* tried again on the next change */
     }
     saving = false;
+    if (again) {
+      again = false;
+      autoSave();
+    }
   }, 8000);
-});
+}
+onChange(autoSave);

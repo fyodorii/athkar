@@ -71,7 +71,7 @@ function noteCard(n) {
   return `<article class="note" data-note="${n.id}">
     ${n.pinned ? `<span class="note-pin">${icon('pin', 14)}</span>` : ''}
     ${n.title ? `<h3>${esc(n.title)}</h3>` : ''}
-    ${n.image ? `<img class="note-img" src="${n.image}" alt="" loading="lazy">` : ''}
+    ${n.image ? `<img class="note-img" src="${esc(n.image)}" alt="" loading="lazy">` : ''}
     <p class="note-text">${esc(n.text)}</p>
     <div class="note-meta"><span></span><time>${dateLabel(n.updated)}</time></div>
   </article>`;
@@ -87,7 +87,7 @@ function openNote(kind, n, redraw) {
   openSheet(
     `<article class="note-full">
        ${n.title ? `<h2>${esc(n.title)}</h2>` : ''}
-       ${n.image ? `<img class="note-img" src="${n.image}" alt="">` : ''}
+       ${n.image ? `<img class="note-img" src="${esc(n.image)}" alt="">` : ''}
        <p class="note-full-text">${esc(n.text)}</p>
      </article>
      <div class="menu">
@@ -166,7 +166,7 @@ function editNote(kind, n, redraw) {
       const pic = el.querySelector('[data-pic]');
       const drawPic = () => {
         pic.innerHTML = image
-          ? `<img class="note-img" src="${image}" alt=""><button class="btn ghost" type="button" data-nopic>${icon('trash', 18)} إزالة الصورة</button>`
+          ? `<img class="note-img" src="${esc(image)}" alt=""><button class="btn ghost" type="button" data-nopic>${icon('trash', 18)} إزالة الصورة</button>`
           : `<label class="btn ghost wide">${icon('plus', 18)} إضافة صورة<input type="file" accept="image/*" hidden data-file></label>`;
       };
       drawPic();

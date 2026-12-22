@@ -430,6 +430,8 @@ export function editCustom(item, onDone, preset = {}) {
 // Adds adhkar from the Book and Sunnah to "my adhkar", a whole set or one by one.
 function pickAdhkar(redraw) {
   const have = new Set(state.custom.map((c) => c.text));
+  const textOf = (x) => (x.before ? x.before + '\n' : '') + x.text; // as «أذكاري» keeps it
+  const added = (x) => have.has(textOf(x)) || have.has(x.text);
   openSheet(
     `<p class="hint">اختر ما تريد إضافته إلى أذكارك، بعدده ومصدره. يمكنك تعديله أو حذفه بعد ذلك.</p>
      ${CATEGORIES.map(
@@ -438,7 +440,7 @@ function pickAdhkar(redraw) {
          <button type="button" class="btn ghost wide" data-all="${c.id}">${icon('plus', 18)} أضف الكل</button>
          ${c.items
            .map(
-             (x) => `<label class="pick-item"><input type="checkbox" value="${x.id}" ${have.has(x.text) ? 'checked disabled' : ''}>
+             (x) => `<label class="pick-item"><input type="checkbox" value="${x.id}" ${added(x) ? 'checked disabled' : ''}>
                <span>${x.title ? `<b>${esc(x.title)}</b> ` : ''}${esc(x.text.length > 140 ? x.text.slice(0, 137) + '…' : x.text)}<small>${x.count > 1 ? `${num(x.count)} مرات • ` : ''}${esc(x.ref || '')}</small></span></label>`
            )
            .join('')}
@@ -451,10 +453,9 @@ function pickAdhkar(redraw) {
         let n = 0;
         for (const id of ids) {
           const x = items[id];
-          if (!x || have.has(x.text)) continue;
-          const text = (x.before ? x.before + '\n' : '') + x.text;
-          state.custom.push({ id: uid(), text, target: x.count, ref: x.ref || '', quran: !!x.quran, today: 0, total: 0, created: Date.now() });
-          have.add(x.text);
+          if (!x || added(x)) continue;
+          state.custom.push({ id: uid(), text: textOf(x), target: x.count, ref: x.ref || '', quran: !!x.quran, today: 0, total: 0, created: Date.now() });
+          have.add(textOf(x));
           n++;
         }
         save();
@@ -1322,7 +1323,9 @@ function tasbeehGroups() {
         else if (e.target.closest('[data-back]')) edit = null;
         else if (e.target.closest('[data-add]')) {
           edit.name = body.querySelector('[name=name]').value;
-          edit.items.push({ text: tasbeehList()[Number(body.querySelector('[name=pick]').value)], target: 100 });
+          const text = tasbeehList()[Number(body.querySelector('[name=pick]').value)];
+          if (!text) return toast('قائمة السبحة فارغة؛ أضف إليها ذكراً أولاً');
+          edit.items.push({ text, target: 100 });
         } else if (e.target.closest('[data-rm]')) edit.items.splice(Number(e.target.closest('[data-rm]').dataset.rm), 1);
         else if (e.target.closest('[data-up]')) {
           const i = Number(e.target.closest('[data-up]').dataset.up);
