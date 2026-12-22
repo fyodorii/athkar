@@ -46,7 +46,6 @@ const P = {
   locate: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',
   calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   rows: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-  chart: '<path d="M4 4v15a1 1 0 0 0 1 1h15"/><path d="M8.5 16v-4M13 16V7M17.5 16v-6"/>',
   grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
   eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   eyeOff: '<path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.4 6.4A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.6-1.8M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"/>',
