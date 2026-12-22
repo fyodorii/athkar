@@ -79,14 +79,8 @@ const MOMENT_NOTE = {
 export function render(view) {
   const s = state.settings;
   const info = today();
-  const daily = DAILY[(info.day.d + info.day.m * 3) % DAILY.length];
-  const d = dailyFor(info.day);
-  const texts = {
-    ayah: `﴿${d.ayah.text}﴾ [${d.ayah.ref}]`,
-    hadith: `قال رسول الله ﷺ: ${d.hadith.text} ${d.hadith.ref}`,
-    advice: d.advice.text,
-    dhikr: `${daily.text} — ${daily.note}`,
-  };
+  let slot = cardSlot();
+  let cards4 = cardsAt(slot);
 
   const h = hijri(info.day, s.hijriAdjust);
   const sectionHtml = (id) =>
@@ -104,10 +98,7 @@ export function render(view) {
       moments: momentsCard(info),
       today: `<div><h3 class="section-title small h-title">${icon('stars', 16)} زاد اليوم</h3>
   <section class="today-cards" data-cards>
-    ${todayCard('ayah', 'آية اليوم', 'quran', `<span class="hafs ayah"><span class="ayah-br">﴿</span>${esc(d.ayah.text)}<span class="ayah-br">﴾</span></span>`, d.ayah.ref)}
-    ${todayCard('hadith', 'حديث اليوم', 'quote', esc(d.hadith.text), d.hadith.ref)}
-    ${todayCard('advice', 'نصيحة اليوم', 'heart', esc(d.advice.text), '')}
-    ${todayCard('dhikr', 'ذكر اليوم', 'beads', esc(daily.text), daily.note)}
+    ${CARDS.map(([kind, label, ic]) => todayCard(kind, label, ic, cards4[kind].html, cards4[kind].ref)).join('')}
   </section>
   <div class="dots" data-dots>${[0, 1, 2, 3].map((i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>`,
     })[id] || '';
@@ -161,6 +152,20 @@ export function render(view) {
       const p2 = nowTile(info2);
       const pt = $('[data-period-tile]', view);
       if (p2 !== lastTile && pt) pt.innerHTML = lastTile = p2;
+      if (cardSlot() !== slot) {
+        slot = cardSlot();
+        cards4 = cardsAt(slot);
+        for (const [kind] of CARDS) {
+          const card = $(`.tc-${kind}`, view);
+          if (!card) continue;
+          const p = $('.tc-text', card);
+          p.innerHTML = cards4[kind].html;
+          $('.tc-foot small', card).textContent = cards4[kind].ref;
+          p.classList.remove('tc-new');
+          void p.offsetWidth; // start the fade again
+          p.classList.add('tc-new');
+        }
+      }
     },
     destroy() {
       view.removeEventListener('click', onClick);
@@ -190,7 +195,7 @@ export function render(view) {
     const act = e.target.closest('[data-card-act]');
     if (act) {
       const [kind, what] = act.dataset.cardAct.split(':');
-      return what === 'copy' ? copyText(texts[kind]) : shareText(texts[kind]);
+      return what === 'copy' ? copyText(cards4[kind].text) : shareText(cards4[kind].text);
     }
   }
 }
@@ -366,6 +371,36 @@ function worshipCard(info) {
     </div>
     <small class="hx-score-sub">متابعة · ${num(sc.done)} من ${num(sc.total)} اليوم</small>
     <div class="hx-dark-bar"><i style="--p:${Math.round(sc.fraction * 100)}%"></i></div></a>`;
+}
+
+// «زاد اليوم»: four cards that move on every three minutes.
+const CARDS = [
+  ['ayah', 'آية', 'quran'],
+  ['hadith', 'حديث', 'quote'],
+  ['advice', 'نصيحة', 'heart'],
+  ['dhikr', 'ذكر', 'beads'],
+];
+const CARD_MS = 3 * 60 * 1000;
+const cardSlot = () => Math.floor(Date.now() / CARD_MS);
+
+// Each card's content, its source line, and the text to copy or share.
+function cardsAt(slot) {
+  const d = dailyFor(slot);
+  const dhikr = DAILY[slot % DAILY.length];
+  const verse = (text) => `<span class="hafs ayah"><span class="ayah-br">﴿</span>${esc(text)}<span class="ayah-br">﴾</span></span>`;
+  const [dref, ...extra] = dhikr.note.split(' — ');
+  const h = d.hadith;
+  return {
+    ayah: { html: verse(d.ayah.text), ref: d.ayah.ref, text: `﴿${d.ayah.text}﴾ [${d.ayah.ref}]` },
+    // Only the Prophet's own words take «قال رسول الله ﷺ»; the others name their speaker.
+    hadith: { html: esc(h.text), ref: h.ref, text: `${h.text.startsWith('«') ? 'قال رسول الله ﷺ: ' : ''}${h.text} ${h.ref}` },
+    advice: { html: esc(d.advice.text), ref: '', text: d.advice.text },
+    dhikr: {
+      html: dhikr.quran ? verse(dhikr.text) : esc(dhikr.text),
+      ref: dhikr.note,
+      text: dhikr.quran ? [`﴿${dhikr.text}﴾ [${dref}]`, ...extra].join(' — ') : `${dhikr.text} — ${dhikr.note}`,
+    },
+  };
 }
 
 function todayCard(kind, label, ic, html, ref) {

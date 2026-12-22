@@ -1,12 +1,14 @@
 // «العداد»: a quiet counter, one dhikr to a page. A tap anywhere counts; a swipe moves to the
-// next dhikr (or stay on one page, from the settings). Its adhkar are the tasbeeh's list.
+// next dhikr (or stay on one page, from the settings). Its adhkar are the tasbeeh's list, and one
+// added from the adhkar of the Book and Sunnah with a number buzzes on reaching it.
 
 import { num } from '../dates.js';
 import { icon } from '../icons.js';
+import { record, statsSheet } from '../stats.js';
 import { save, state } from '../store.js';
 import { tick, unlockAudio } from '../timers.js';
 import { $, confirmSheet, esc, haptic, hapticSwitch, openSheet, toast, toggle } from '../ui.js';
-import { tasbeehList } from './adhkar.js';
+import { isUthmani, movePhrase, pickForTasbeeh, tasbeehList } from './adhkar.js';
 
 const SIZES = [['auto', 'تلقائي'], ['xs', 'صغير جداً', 24], ['s', 'صغير', 30], ['m', 'متوسط', 36], ['l', 'كبير', 44], ['xl', 'كبير جداً', 54]];
 const OPACITY = [100, 80, 60, 40, 20, 10];
@@ -29,6 +31,8 @@ const cfg = () => {
 const list = () => tasbeehList();
 const countOf = (text) => cfg().counts[text] || 0;
 const total = () => list().reduce((n, x) => n + countOf(x), 0);
+const goalOf = (text) => state.tasbeeh.goals?.[text] || 0; // the number a ma'thur dhikr came with
+const goalText = (n, goal) => (n >= goal ? `${icon('check', 14)} أتممت ${num(goal)}` : `من ${num(goal)}`);
 const sizeOf = (text) => {
   const s = SIZES.find(([k]) => k === cfg().size);
   if (s?.[2]) return s[2];
@@ -128,8 +132,9 @@ export function render(view) {
           </span>
         </div>
         <label class="ct-tap" ${c.vib && state.settings.haptics ? `for="${hapticSwitch()}"` : ''}>
-          <p class="ct-text" style="font-size:${sizeOf(cur())}px">${esc(cur())}</p>
+          <p class="ct-text${isUthmani(cur()) ? ' hafs' : ''}" data-text style="font-size:${sizeOf(cur())}px">${esc(cur())}</p>
           <b class="ct-num" data-num style="opacity:${c.opacity / 100}">${num(n)}</b>
+          ${goalOf(cur()) ? `<small class="ct-goal" data-goal>${goalText(n, goalOf(cur()))}</small>` : ''}
         </label>
         <div class="ct-bar" data-ui>
           <button class="ct-btn" data-go="-1" ${c.mode === 'pages' && items.length > 1 ? '' : 'disabled'} aria-label="الذكر السابق">${icon('back', 22)}</button>
@@ -141,7 +146,7 @@ export function render(view) {
     // A long dhikr on a small screen: smaller until it fits whole, never cut.
     const t = $('.ct-text', view);
     let size = parseFloat(t.style.fontSize);
-    while (t.scrollHeight > t.clientHeight + 1 && size > 15) t.style.fontSize = `${(size -= 1)}px`;
+    while (t.scrollHeight > t.clientHeight + 1 && size > 17) t.style.fontSize = `${(size -= 1)}px`;
   };
   redraw = draw;
   draw();
@@ -154,11 +159,17 @@ export function render(view) {
       tick();
     }
     c.counts[text] = countOf(text) + 1;
+    record('c', text);
     save();
     const n = c.counts[text];
     $('[data-num]', view).textContent = num(n);
     const every = c.alertEvery;
-    if (every > 0 && n % every === 0) {
+    const goal = goalOf(text);
+    if (goal) $('[data-goal]', view).innerHTML = goalText(n, goal);
+    if (goal && n === goal) {
+      haptic(300, true, true);
+      toast(`${icon('check', 18)} أتممت ${num(n)}، تقبّل الله منك`);
+    } else if (every > 0 && n % every === 0) {
       haptic(300, true, true);
       toast(`${icon('check', 18)} ${num(n)}`);
     } else if (c.vib && navigator.vibrate) haptic(10); // the iPhone ticks through the label
@@ -195,10 +206,7 @@ export function render(view) {
           if (old) {
             const k = l.indexOf(old);
             if (k >= 0) l[k] = text;
-            if (old !== text) {
-              c.counts[text] = c.counts[old] || 0;
-              delete c.counts[old];
-            }
+            movePhrase(old, text);
           } else if (!l.includes(text)) {
             l.push(text);
             c.i = l.length - 1;
@@ -221,8 +229,9 @@ export function render(view) {
         const drawList = () => {
           body.innerHTML = `
             <div class="ct-list-tools"><button class="btn ghost" data-add>${icon('plus', 18)} أضف ذكراً</button><button class="btn ghost" data-all>${icon('reset', 18)} تصفير الكل</button></div>
+            <button class="btn ghost wide ct-mathur" data-mathur>${icon('book', 18)} أضف من الأذكار المأثورة</button>
             <div class="menu ct-list">${list()
-              .map((x, k) => `<div class="ct-row ${k === c.i ? 'on' : ''}" data-k="${k}"><span>${esc(x)}</span><b>${num(countOf(x))}</b><button class="icon-btn ghost sm" data-act="${k}" aria-label="خيارات">${icon('more', 18)}</button></div>`)
+              .map((x, k) => `<div class="ct-row ${k === c.i ? 'on' : ''}" data-k="${k}"><span class="${isUthmani(x) ? 'pick-q' : ''}">${esc(x)}</span><b>${num(countOf(x))}</b><button class="icon-btn ghost sm" data-act="${k}" aria-label="خيارات">${icon('more', 18)}</button></div>`)
               .join('')}</div>
             <p class="hint center">اضغط على الذكر لفتحه، ومن «⋯» تعديله أو تصفيره أو حذفه.</p>
             <div class="ct-total"><small>المجموع</small><b>${num(total())}</b></div>`;
@@ -232,6 +241,10 @@ export function render(view) {
           if (e.target.closest('[data-add]')) {
             close();
             return editSheet();
+          }
+          if (e.target.closest('[data-mathur]')) {
+            close();
+            return addMathur();
           }
           if (e.target.closest('[data-all]')) {
             if (!(await confirmSheet('تصفير عداد كل الأذكار؟', { ok: 'تصفير' }))) return;
@@ -259,7 +272,7 @@ export function render(view) {
                     if (list().length < 2) return toast('يبقى ذكر واحد على الأقل');
                     if (!(await confirmSheet('حذف هذا الذكر من القائمة؟'))) return;
                     list().splice(list().indexOf(x), 1);
-                    delete c.counts[x];
+                    movePhrase(x, '');
                     c.i = Math.min(c.i, list().length - 1);
                   }
                   save();
@@ -286,9 +299,19 @@ export function render(view) {
 
   const settingsSheet = () => counterSettings();
 
+  // The first of those added opens.
+  const addMathur = () =>
+    pickForTasbeeh((texts) => {
+      if (texts.length) c.i = Math.max(0, list().indexOf(texts[0]));
+      save();
+      draw();
+    });
+
   const moreSheet = () => {
     openSheet(
       `<div class="menu">
+        <button data-m="mathur">${icon('book', 20)} أضف من الأذكار المأثورة</button>
+        <button data-m="stats">${icon('chart', 20)} الإحصائية</button>
         <button data-m="edit">${icon('edit', 20)} تعديل الذكر</button>
         <button data-m="mute">${icon('sound', 20)} ${c.mute ? 'شغّل صوت العداد' : 'أغلق صوت العداد'}</button>
         <button data-m="settings">${icon('gear', 20)} إعدادات العداد…</button>
@@ -300,6 +323,8 @@ export function render(view) {
           const m = e.target.closest('[data-m]')?.dataset.m;
           if (!m) return;
           close();
+          if (m === 'mathur') addMathur();
+          if (m === 'stats') statsSheet();
           if (m === 'edit') editSheet(cur());
           if (m === 'mute') {
             c.mute = !c.mute;
@@ -322,7 +347,11 @@ export function render(view) {
   let swiped = 0;
   const onStart = (e) => (from = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null);
   const onMove = (e) => {
-    if (!e.target.closest('.sheet-wrap')) e.preventDefault();
+    if (e.target.closest('.sheet-wrap')) return;
+    // A dhikr too long for the screen scrolls; everything else holds still.
+    const text = e.target.closest('[data-text]');
+    if (text && text.scrollHeight > text.clientHeight + 2) return;
+    e.preventDefault();
   };
   const onEnd = (e) => {
     if (!from) return;

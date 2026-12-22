@@ -137,11 +137,15 @@ function allItems(key) {
   return [...GROUPS.flatMap((g) => groupItems(g, key)), ...customItems()];
 }
 
+// The five prayers are half of the day's percentage, a tenth each; everything else shares the
+// other half.
 export function dayScore(key) {
   // A fast counts once kept, or in Ramadan; on other days it is not a missed item.
   const items = allItems(key).filter((x) => !x.bonus || isDone(x, key) || fastNote(key).ramadan);
   const done = items.filter((x) => isDone(x, key)).length;
-  return { done, total: items.length, fraction: items.length ? done / items.length : 0 };
+  const share = (list) => (list.length ? list.filter((x) => isDone(x, key)).length / list.length : 0);
+  const fraction = (share(items.filter((x) => x.prayer)) + share(items.filter((x) => !x.prayer))) / 2;
+  return { done, total: items.length, fraction };
 }
 
 // Days in a row, ending today (or yesterday while today is still open), on which `kept(key)`
@@ -204,7 +208,7 @@ export function render(view) {
 
   const head = (g, items = groupItems(g, selected)) => {
     const done = items.filter((x) => isDone(x, selected)).length;
-    return `<div class="w-head"><h2>${esc(g.title)}</h2>${g.link ? `<a class="link" href="${g.link[0]}">${g.link[1]}</a>` : ''}
+    return `<div class="w-head"><h2>${esc(g.title)}${g.id === 'prayers' ? ` <small>${num(50)}٪ من إنجاز اليوم</small>` : ''}</h2>${g.link ? `<a class="link" href="${g.link[0]}">${g.link[1]}</a>` : ''}
       <span>${done === items.length && items.length ? icon('check', 18) : num(`${done}/${items.length}`)}</span></div>`;
   };
 
@@ -263,7 +267,7 @@ export function render(view) {
     ${dayCard()}
     ${GROUPS.map((g) => section(g)).join('')}
     ${section({ id: 'custom', title: 'متابعاتي الخاصة' }, customItems(), `<button class="btn ghost wide" data-add-habit>${icon('plus', 18)} أضف عبادة تتابعها</button>`)}
-    <p class="hint center">اضغط على العبادة لتسجيلها. السلسلة أيام متتالية حافظت فيها على العبادة، وسلسلة اليوم بربع القائمة فأكثر.</p>`;
+    <p class="hint center">اضغط على العبادة لتسجيلها. الصلوات الخمس نصف إنجاز اليوم (${num(10)}٪ لكل صلاة)، وبقية العبادات نصفه الآخر. السلسلة أيام متتالية حافظت فيها على العبادة، وسلسلة اليوم ببلوغ ${num(25)}٪ فأكثر.</p>`;
 
   const draw = () => {
     view.innerHTML = `
