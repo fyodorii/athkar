@@ -9,9 +9,9 @@
             <polygon points="0 0 512 0 0 512 0 0" fill="none"/>
         </clipPath>
         <linearGradient id="c" x1="264.58" y1="244.37" x2="303.42" y2="311.63" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stop-color="#d4d7dd"/>
-            <stop offset="0.45" stop-color="#d4d7dd"/>
-            <stop offset="1" stop-color="#bec1c6"/>
+            <stop offset="0" stop-color="#b3bac7"/>
+            <stop offset="0.45" stop-color="#b3bac7"/>
+            <stop offset="1" stop-color="#98a0ae"/>
         </linearGradient>
         <linearGradient id="d" x1="324.58" y1="244.37" x2="363.42" y2="311.63" xlink:href="#c"/>
         <symbol id="e" viewBox="0 0 384 384">

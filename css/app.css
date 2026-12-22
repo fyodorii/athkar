@@ -1790,8 +1790,9 @@ html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adju
 .kh-two input, .kh-two select { width: 100%; min-width: 0; border: 0; outline: 0; border-radius: 12px; background: var(--bg-2); padding: 10px 12px; font-size: 16px; font-weight: 600; color: var(--ink); min-height: 44px; }
 .kh-sum { color: var(--ink-2); font-size: 12.5px; }
 .kh-form .row { min-height: 48px; padding: 2px 0; }
-.kh-week { margin: -4px 0 0; gap: 6px; }
-.kh-week .chip-opt { padding: 6px 10px; font-size: 13px; }
+.kh-week { display: grid; grid-template-columns: repeat(7, 1fr); margin: -4px 0 0; gap: 5px; }
+.kh-week .chip-opt { padding: 6px 0; font-size: 13px; text-align: center; white-space: nowrap; }
+@media (max-width: 360px) { .kh-week { gap: 3px; } .kh-week .chip-opt { font-size: 11.5px; } }
 .kh-per { color: var(--primary); font-weight: 700; font-size: 15px; }
 .kh-form input[type='time']:disabled { opacity: 0.4; }
 

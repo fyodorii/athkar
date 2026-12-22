@@ -43,6 +43,7 @@ export function render(view) {
                  <div class="row"><span class="row-icon">${icon('upload', 20)}</span><span class="row-label">آخر حفظ في Drive<small>${a.savedAt ? when(a.savedAt) : 'لم يُحفظ بعد'}</small></span></div>
                  <div class="row"><span class="row-icon">${icon('reset', 20)}</span><span class="row-label">حفظ تلقائي<small>${a.gkey ? 'بعد كل تغيير، دائماً' : 'بعد كل تغيير، ما دام الدخول سارياً (ساعة تقريباً)'}</small></span>${toggle('auto', a.auto !== false)}</div>
                  ${live ? '' : `<p class="hint">انتهت جلسة الدخول؛ الحفظ يطلب الدخول مرة أخرى.</p>`}
+                 ${a.hold ? `<p class="hint">في حسابك نسخة ليست من هذا الجهاز، والحفظ التلقائي متوقف حتى تختار: «احفظ الآن» أو «استعد من حسابك».</p>` : ''}
                  ${!a.gkey && lasting ? `<button class="btn ghost wide" data-lasting>${icon('reset', 20)} اجعل الحفظ التلقائي دائماً</button><p class="hint">تدخل مرة واحدة بعدها، ويبقى الحفظ في Drive يعمل وحده دون أن يطلب الدخول كل ساعة.</p>` : ''}
                  <button class="btn primary wide" data-save ${busy ? 'disabled' : ''}>${icon('upload', 20)} ${busy === 'save' ? 'جارٍ الحفظ…' : 'احفظ الآن'}</button>
                  <button class="btn ghost wide" data-restore ${busy ? 'disabled' : ''}>${icon('download', 20)} ${busy === 'restore' ? 'جارٍ الاستعادة…' : 'استعد من حسابك'}</button>
@@ -73,9 +74,11 @@ export function render(view) {
   // Back from Google: who it is, and what to do with a copy already in their Drive.
   if (googleAccount().fresh) {
     finishSignIn()
-      .then(async (file) => {
+      .then(async (found) => {
         draw();
-        if (!file) return run('save', saveToDrive, 'حُفظت بياناتك في حسابك');
+        if (!found) return;
+        const { file, unseen } = found;
+        if (!unseen) return run('save', saveToDrive, 'حُفظت بياناتك في حسابك');
         const restore = await confirmSheet(`في حسابك نسخة محفوظة (${when(Date.parse(file.modifiedTime))}). تستعيدها مكان بيانات هذا الجهاز؟`, { ok: 'استعد النسخة', danger: false });
         if (restore) run('restore', restoreFromDrive, 'استُعيدت بياناتك من حسابك');
         draw();
@@ -88,7 +91,10 @@ export function render(view) {
 
   view.onclick = async (e) => {
     if (e.target.closest('[data-in]') || e.target.closest('[data-lasting]')) return signIn('#/settings/account');
-    if (e.target.closest('[data-save]')) return run('save', saveToDrive, 'حُفظت بياناتك في حسابك');
+    if (e.target.closest('[data-save]')) {
+      if (googleAccount().hold && !(await confirmSheet('تحلّ بيانات هذا الجهاز محل النسخة المحفوظة في حسابك؟', { ok: 'احفظ', danger: false }))) return;
+      return run('save', saveToDrive, 'حُفظت بياناتك في حسابك');
+    }
     if (e.target.closest('[data-restore]')) {
       if (!(await confirmSheet('تستبدل بيانات هذا الجهاز بالنسخة المحفوظة في حسابك؟', { ok: 'استعد', danger: false }))) return;
       return run('restore', restoreFromDrive, 'استُعيدت بياناتك من حسابك');

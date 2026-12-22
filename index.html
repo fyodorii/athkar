@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>مواقيت</title>
     <meta name="description" content="مواقيت الصلاة والأذكار، متابعة العبادات، الختمة، السنن الرواتب، الديون وحاسبة التاريخ الهجري — مع تنبيهات." />
-    <meta name="theme-color" content="#2c6fcc" />
+    <meta name="theme-color" content="#2f6b5c" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -24,7 +24,7 @@
         var t = st.theme || 'auto';
         if (t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) {
           document.documentElement.dataset.theme = 'dark';
-          document.querySelector('meta[name=theme-color]').content = '#101b30';
+          document.querySelector('meta[name=theme-color]').content = '#0f1412';
         }
         // The chosen fonts, before the first paint (same stacks as FONTS in js/ui.js).
         var sys = "-apple-system, 'SF Arabic', 'Geeza Pro', system-ui, sans-serif";
@@ -95,8 +95,8 @@
           try { tried = sessionStorage.getItem('adhkar-app:repair') === '1'; } catch (e) {}
           if (!tried) return repair();
           var box = document.createElement('div');
-          box.setAttribute('style', 'position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#eef3fb;color:#0e1b33;font:16px -apple-system,system-ui,sans-serif;direction:rtl');
-          box.innerHTML = '<b style="font-size:20px">تعذر تشغيل التطبيق</b><span>تأكد من الاتصال بالإنترنت ثم اضغط «إعادة المحاولة».</span><button style="padding:12px 22px;border:0;border-radius:14px;background:#2c6fcc;color:#fff;font:inherit;font-weight:700">إعادة المحاولة</button><small style="direction:ltr;opacity:.6;max-width:90vw;word-break:break-word"></small>';
+          box.setAttribute('style', 'position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#f4f3ee;color:#1d3631;font:16px -apple-system,system-ui,sans-serif;direction:rtl');
+          box.innerHTML = '<b style="font-size:20px">تعذر تشغيل التطبيق</b><span>تأكد من الاتصال بالإنترنت ثم اضغط «إعادة المحاولة».</span><button style="padding:12px 22px;border:0;border-radius:14px;background:#2f6b5c;color:#fff;font:inherit;font-weight:700">إعادة المحاولة</button><small style="direction:ltr;opacity:.6;max-width:90vw;word-break:break-word"></small>';
           box.querySelector('small').textContent = errors.slice(0, 3).join(' | ');
           box.querySelector('button').onclick = repair;
           document.body.appendChild(box);

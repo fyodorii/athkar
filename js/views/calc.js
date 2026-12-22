@@ -3,7 +3,7 @@
 import { num } from '../dates.js';
 import { icon } from '../icons.js';
 import { chime, unlockAudio } from '../timers.js';
-import { haptic, pageHeader } from '../ui.js';
+import { esc, haptic, pageHeader } from '../ui.js';
 
 const RATE = 0.15;
 const money = (v) => num(v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -27,7 +27,7 @@ export function renderVat(view) {
           <button class="${mode === 'out' ? 'on' : ''}" data-mode="out">استخراجها (÷ ١٫١٥)</button>
         </div>
         <label class="field"><span>${mode === 'add' ? 'المبلغ قبل الضريبة (ر.س)' : 'المبلغ شامل الضريبة (ر.س)'}</span>
-          <input data-amount inputmode="decimal" placeholder="0.00" value="${value}" dir="ltr"></label>
+          <input data-amount inputmode="decimal" placeholder="0.00" value="${esc(value)}" dir="ltr"></label>
         <div class="vt-out">
           <div><small>قبل الضريبة</small><b data-o="net">${money(net)}</b></div>
           <div class="vat"><small>الضريبة ١٥٪</small><b data-o="vat">${money(vat)}</b></div>

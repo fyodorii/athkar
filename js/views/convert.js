@@ -4,7 +4,7 @@
 import { num, toLatin } from '../dates.js';
 import { icon } from '../icons.js';
 import { save, state } from '../store.js';
-import { copyText, haptic, openSheet, pageHeader } from '../ui.js';
+import { copyText, esc, haptic, openSheet, pageHeader } from '../ui.js';
 
 // [id, name, short name, seconds in one]
 export const UNITS = [
@@ -42,7 +42,7 @@ export function render(view) {
       <section class="card conv-in">
         <label class="field"><span>المدة</span>
           <span class="conv-row">
-            <input data-amount inputmode="decimal" value="${toLatin(c.value)}" dir="ltr" placeholder="0">
+            <input data-amount inputmode="decimal" value="${esc(toLatin(c.value))}" dir="ltr" placeholder="0">
             <button class="btn ghost conv-unit" data-pick>${name} ${icon('chevron', 16, 'muted')}</button>
           </span></label>
         <p class="conv-head">${show(amount(c.value))} ${name} تساوي:</p>

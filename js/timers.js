@@ -65,12 +65,20 @@ export function tick() {
   }
 }
 
-// Keeps the screen on while a timer runs (iOS 16.4+), so it can sound on time.
+// Keeps the screen on while a timer runs (iOS 16.4+), so it can sound on time. The system
+// takes the lock back whenever the app is hidden (lock.released), so it is asked for again.
 let lock;
+let wanted = false;
+let asking = null;
 export async function keepAwake(on) {
+  wanted = on;
   try {
-    if (on && !lock && navigator.wakeLock) lock = await navigator.wakeLock.request('screen');
-    if (!on && lock && !state.settings.awake) {
+    if (on && (!lock || lock.released) && navigator.wakeLock) {
+      asking ??= navigator.wakeLock.request('screen').finally(() => (asking = null));
+      lock = await asking;
+    }
+    // Released only when nothing else needs the screen on (a timer, the full-screen clock).
+    if (!wanted && lock && !state.settings.awake && !anyTimerRunning() && !document.querySelector('.clock-full')) {
       await lock.release();
       lock = null;
     }

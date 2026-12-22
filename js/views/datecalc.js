@@ -66,7 +66,7 @@ export function render(view) {
       </div>
       ${
         cal === 'g'
-          ? `<label class="dc-edit">${icon('edit', 18)}<input type="date" value="${dayKey(day)}" data-g="${id}"></label>`
+          ? `<label class="dc-edit">${icon('edit', 18)}<input type="date" value="${dayKey(day)}" data-g="${id}" aria-label="التاريخ الميلادي"></label>`
           : `<div class="dc-edit hij" data-h="${id}">${icon('edit', 18)}
               <select name="d" aria-label="اليوم">${opts(hijriMonthLength(h.y, h.m, adj), h.d)}</select>
               <select name="m" aria-label="الشهر">${opts(12, h.m, (i) => HIJRI_MONTHS[i - 1])}</select>

@@ -7,7 +7,7 @@ import { checkForUpdate, isIOS, isStandalone, registerServiceWorker } from './pu
 import { onChange, persistStorage, state } from './store.js';
 import { MENU, MENU_SETTINGS } from './menu.js';
 import { ordered } from './order.js';
-import { $, closeSheets, esc, toast } from './ui.js';
+import { $, busy, closeSheets, esc, toast } from './ui.js';
 import * as home from './views/home.js';
 import * as adhkar from './views/adhkar.js';
 import * as calendar from './views/calendar.js';
@@ -385,9 +385,9 @@ setInterval(() => {
   }
   if (document.visibilityState !== 'visible') return;
   checkTimers();
-  // Not while a sheet is open or something is being typed: the next second is soon enough.
-  const newDay = shownDay !== today().key && DAY_PAGES.test(location.hash) && !document.querySelector('#sheet-root .sheet-wrap') && !document.activeElement?.matches('input, textarea, select');
-  if (current?.tick?.() === 'rerender' || newDay) route();
+  const newDay = shownDay !== today().key && DAY_PAGES.test(location.hash);
+  // Not while something is being written (busy): the next second is soon enough.
+  if ((current?.tick?.() === 'rerender' || newDay) && !busy()) route();
 }, 1000);
 
 // Leaving the app: send a change not yet sent now, before the system stops the app.
@@ -448,20 +448,22 @@ document.addEventListener('click', (e) => {
 // page cache): a new day, or a new moment, draws the screen again at once.
 const wake = () => {
   if (document.visibilityState !== 'visible') return;
-  if (current?.tick?.() === 'rerender') route();
+  if (current?.tick?.() === 'rerender' && !busy()) route();
 };
 window.addEventListener('pageshow', wake);
 window.addEventListener('focus', wake);
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return flushPush();
-  if (current?.tick) route();
+  // Back from another app (say, after copying a dua): a sheet being written stays as it is.
+  if (current?.tick && !busy()) route();
   checkForUpdate();
   checkTimers();
   checkReminders();
   syncPush();
-  // The screen lock is dropped when the app is hidden; take it again for a running timer.
-  if (anyTimerRunning() || state.settings.awake) keepAwake(true);
+  // The screen lock is dropped when the app is hidden; take it again for a running timer
+  // or the full-screen clock.
+  if (anyTimerRunning() || state.settings.awake || document.querySelector('.clock-full')) keepAwake(true);
 });
 
 registerServiceWorker();

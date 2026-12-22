@@ -41,9 +41,13 @@ function ensureAudio() {
   audio.addEventListener('error', () => status !== 'stopped' && set('error'));
   audio.addEventListener('ended', () => current?.clip && stop()); // a recording ends; a live stream does not
   if ('mediaSession' in navigator) {
-    navigator.mediaSession.setActionHandler('play', () => resume());
-    navigator.mediaSession.setActionHandler('pause', () => pause());
-    navigator.mediaSession.setActionHandler('stop', () => stop());
+    for (const [action, fn] of [['play', resume], ['pause', pause], ['stop', stop]]) {
+      try {
+        navigator.mediaSession.setActionHandler(action, () => fn());
+      } catch (e) {
+        /* this button is not offered by the phone */
+      }
+    }
   }
   return audio;
 }
@@ -67,7 +71,7 @@ function start(st) {
   current = st;
   a.src = st.url;
   set('loading');
-  a.play().catch(() => set('error'));
+  tryPlay();
   if ('mediaSession' in navigator && window.MediaMetadata) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: st.name,
@@ -89,11 +93,20 @@ export function resume() {
   // A recording goes on where it was paused; a live stream resumes at the live point.
   if (current.clip) {
     set('loading');
-    return audio.play().catch(() => set('error'));
+    return tryPlay();
   }
   audio.src = current.url;
   set('loading');
-  audio.play().catch(() => set('error'));
+  tryPlay();
+}
+
+// Play, showing an error only for a real failure: another station, a pause or a stop before
+// it started also ends the attempt (AbortError), and is not one.
+function tryPlay() {
+  const asked = current;
+  return audio.play().catch((e) => {
+    if (e?.name !== 'AbortError' && current === asked) set('error');
+  });
 }
 
 export function stop() {

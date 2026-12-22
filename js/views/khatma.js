@@ -206,6 +206,19 @@ export function render(view) {
           f.from = Math.max(1, Math.min(PAGES, from));
           f.to = Math.max(f.from, Math.min(PAGES, to));
         };
+        // The juz range shown in place while a slider is dragged: a slider drawn again would
+        // drop the finger after its first step.
+        const showJuz = () => {
+          const [ja, jb] = juzRange();
+          for (const s of form.querySelectorAll('[data-juz]')) {
+            const [v, word] = s.dataset.juz === 'from' ? [ja, 'من'] : [jb, 'إلى'];
+            s.value = v;
+            s.previousElementSibling.textContent = `${word}: الجزء ${num(v)}`;
+          }
+          form.querySelector('.kh-sum').textContent = `${pagesWord(f.to - f.from + 1)}: من صفحة ${num(f.from)} إلى ${num(f.to)}`;
+          form.querySelector('[data-span] b').textContent = num(f.span);
+          form.querySelector('.kh-per').textContent = wirdWord(khatmaInfo({ from: f.from, to: f.to, span: f.span }));
+        };
         drawForm();
         form.addEventListener('click', (e) => {
           const c = e.target.closest('[data-c]');
@@ -237,8 +250,7 @@ export function render(view) {
             setRange(JUZ[a - 1], (JUZ[b] || PAGES + 1) - 1);
             // As in the mushaf: a juz a day.
             f.span = b - a + 1;
-            drawForm();
-            form.querySelector(`[data-juz=${t.dataset.juz}]`).focus();
+            showJuz();
           }
         });
         form.addEventListener('change', (e) => {

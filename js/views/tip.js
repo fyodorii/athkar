@@ -3,7 +3,7 @@
 import { num, toLatin } from '../dates.js';
 import { icon } from '../icons.js';
 import { save, state } from '../store.js';
-import { haptic, openSheet, pageHeader } from '../ui.js';
+import { esc, haptic, openSheet, pageHeader } from '../ui.js';
 
 const CURRENCIES = [
   ['SAR', 'ر.س', 'ريال سعودي'],
@@ -41,7 +41,7 @@ export function render(view) {
       <section class="card tip-in">
         <label class="field"><span>قيمة الفاتورة</span>
           <span class="conv-row">
-            <input data-bill inputmode="decimal" value="${toLatin(t.bill)}" dir="ltr" placeholder="0.00">
+            <input data-bill inputmode="decimal" value="${esc(toLatin(t.bill))}" dir="ltr" placeholder="0.00">
             <button class="btn ghost conv-unit" data-cur>${cur} ${icon('chevron', 16, 'muted')}</button>
           </span></label>
       </section>
