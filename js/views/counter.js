@@ -117,7 +117,9 @@ export function render(view) {
   c.i = Math.max(0, Math.min(list().length - 1, c.i));
   const cur = () => list()[c.i] || '';
 
+  let left = false; // a sheet still open after leaving must not draw the counter over the next page
   const draw = () => {
+    if (left) return;
     const items = list();
     const n = countOf(cur());
     view.innerHTML = `
@@ -384,6 +386,7 @@ export function render(view) {
   document.addEventListener('keydown', onKey);
   return {
     destroy() {
+      left = true;
       view.removeEventListener('touchstart', onStart);
       view.removeEventListener('touchmove', onMove);
       view.removeEventListener('touchend', onEnd);
