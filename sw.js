@@ -1,7 +1,7 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v138'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v139'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 
 // Every file of the app with the start of its SHA-256, written by `node scripts/offline.mjs` (the
 // deployment runs it too). The print names the file's content: what a phone already has is not fetched
@@ -11,7 +11,7 @@ const FILES = {
   'index.html': 'd72a9e3eff10',
   'manifest.webmanifest': 'd3dc3d15f1e6',
   'privacy.html': 'c531792e39e9',
-  'css/app.css': '3875a9d51197',
+  'css/app.css': '1b6a984b4614',
   'fonts/amiri-bold.woff2': 'e0bbd3153015',
   'fonts/amiri-regular.woff2': '92c7723d893c',
   'fonts/cairo-arabic.woff2': '748022f50c42',
@@ -137,12 +137,12 @@ const FILES = {
   'icons/meteo/sunrise.svg': 'e5bee6d88452',
   'icons/meteo/sunset.svg': '42911f300a9d',
   'icons/meteo/wind.svg': 'c947c5c87b56',
-  'js/adhkar-data.js': 'e37776decc60',
+  'js/adhkar-data.js': '4fddd867e45b',
   'js/app.js': 'da76bca8ce20',
   'js/audio-data.js': '5d1b45884d68',
   'js/away.js': 'd9364f3a9d10',
   'js/cities.js': 'afc6a52be69a',
-  'js/config.js': 'fbf3a61c70e4',
+  'js/config.js': 'c18d73fd8e6f',
   'js/daily-data.js': '32128dd6ef5b',
   'js/dates.js': '7551d9408c8b',
   'js/ends.js': '2c72175ca404',
