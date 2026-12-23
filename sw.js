@@ -1,7 +1,7 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v137'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v138'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 
 // Every file of the app with the start of its SHA-256, written by `node scripts/offline.mjs` (the
 // deployment runs it too). The print names the file's content: what a phone already has is not fetched
@@ -137,18 +137,18 @@ const FILES = {
   'icons/meteo/sunrise.svg': 'e5bee6d88452',
   'icons/meteo/sunset.svg': '42911f300a9d',
   'icons/meteo/wind.svg': 'c947c5c87b56',
-  'js/adhkar-data.js': '5d46854c8407',
+  'js/adhkar-data.js': 'e37776decc60',
   'js/app.js': 'da76bca8ce20',
   'js/audio-data.js': '5d1b45884d68',
   'js/away.js': 'd9364f3a9d10',
   'js/cities.js': 'afc6a52be69a',
-  'js/config.js': 'e6747cc2d160',
+  'js/config.js': 'fbf3a61c70e4',
   'js/daily-data.js': '32128dd6ef5b',
   'js/dates.js': '7551d9408c8b',
   'js/ends.js': '2c72175ca404',
   'js/google.js': '7f4296232cb1',
   'js/icons-fluent.js': 'cbdd94ccdc09',
-  'js/icons.js': '7732e4ef8a1b',
+  'js/icons.js': 'af62b339cbc4',
   'js/khatma.js': '70ab0c3983c7',
   'js/menu.js': '0023129984cb',
   'js/mushaf-data.js': '1d496d4a7c10',
@@ -179,7 +179,7 @@ const FILES = {
   'js/views/calendar.js': 'c3471703d4c8',
   'js/views/clock.js': 'fe2ac2bad4c0',
   'js/views/convert.js': '358f4f477a03',
-  'js/views/counter.js': 'a45aecf1cadd',
+  'js/views/counter.js': 'ad63cf0e1a32',
   'js/views/datecalc.js': '08f4f29063bd',
   'js/views/debts.js': '22862e397434',
   'js/views/home.js': '5d4ca7f30010',

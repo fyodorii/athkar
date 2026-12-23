@@ -42,6 +42,7 @@ const P = {
   mosque:
     '<path d="M12 2v2"/><path d="M8 10a4 4 0 0 1 8 0"/><path d="M5 21V12h14v9"/><path d="M2 21h20"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/><path d="M8 10h8"/>',
   minaret: '<path d="M12 2l2 3v3h-4V5z"/><path d="M9 8h6l-1 3h-4z"/><path d="M10 11h4v10h-4z"/><path d="M6 21h12"/>',
+  bag: '<path d="M5 8h14l1 13H4z"/><path d="M8.5 11V7a3.5 3.5 0 0 1 7 0v4"/>',
   heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
   kaaba: '<path d="M4 7l8-3 8 3v11l-8 3-8-3z"/><path d="M4 7l8 3 8-3M12 10v11"/><path d="M4 10.5l8 3 8-3"/>',
   locate: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',
