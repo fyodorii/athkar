@@ -1,7 +1,7 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v140'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v141'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 
 // Every file of the app with the start of its SHA-256, written by `node scripts/offline.mjs` (the
 // deployment runs it too). The print names the file's content: what a phone already has is not fetched
@@ -137,12 +137,12 @@ const FILES = {
   'icons/meteo/sunrise.svg': 'e5bee6d88452',
   'icons/meteo/sunset.svg': '42911f300a9d',
   'icons/meteo/wind.svg': 'c947c5c87b56',
-  'js/adhkar-data.js': 'f42707b41fd4',
+  'js/adhkar-data.js': '61e78f4a5595',
   'js/app.js': 'da76bca8ce20',
   'js/audio-data.js': '5d1b45884d68',
   'js/away.js': 'd9364f3a9d10',
   'js/cities.js': 'afc6a52be69a',
-  'js/config.js': '5ab88c6c9b63',
+  'js/config.js': 'f9a82c5d02df',
   'js/daily-data.js': '32128dd6ef5b',
   'js/dates.js': '7551d9408c8b',
   'js/ends.js': '2c72175ca404',
