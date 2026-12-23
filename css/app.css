@@ -3473,3 +3473,5 @@ body[data-tab='pager'] #tabs { display: none; }
 .pg-item.on { box-shadow: inset 0 0 0 2px var(--primary); }
 .pg-item.on em { background: transparent; box-shadow: inset 0 0 0 1.5px var(--primary); color: var(--primary); }
 .pg-item.done em { background: var(--primary-soft); color: var(--primary); }
+/* Nothing under the virtue: it leaves the corner to the tick. */
+.dhikr.once > .virtue:last-child { margin-inline-end: 34px; }
