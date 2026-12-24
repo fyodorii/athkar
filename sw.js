@@ -1,17 +1,17 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v141'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v142'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 
 // Every file of the app with the start of its SHA-256, written by `node scripts/offline.mjs` (the
 // deployment runs it too). The print names the file's content: what a phone already has is not fetched
 // again, and what comes damaged, old, or from a public network's sign-in page is never kept.
 // <files>
 const FILES = {
-  'index.html': 'd72a9e3eff10',
+  'index.html': '8c141b101bc2',
   'manifest.webmanifest': 'd3dc3d15f1e6',
   'privacy.html': 'c531792e39e9',
-  'css/app.css': '1b6a984b4614',
+  'css/app.css': '57555c005214',
   'fonts/amiri-bold.woff2': 'e0bbd3153015',
   'fonts/amiri-regular.woff2': '92c7723d893c',
   'fonts/cairo-arabic.woff2': '748022f50c42',
@@ -142,11 +142,12 @@ const FILES = {
   'js/audio-data.js': '5d1b45884d68',
   'js/away.js': 'd9364f3a9d10',
   'js/cities.js': 'afc6a52be69a',
-  'js/config.js': 'f9a82c5d02df',
+  'js/clean.js': '50346e97d0b4',
+  'js/config.js': '9a2be98d96a3',
   'js/daily-data.js': '32128dd6ef5b',
   'js/dates.js': '7551d9408c8b',
   'js/ends.js': '2c72175ca404',
-  'js/google.js': '7f4296232cb1',
+  'js/google.js': '6eb88f569ea3',
   'js/icons-fluent.js': 'cbdd94ccdc09',
   'js/icons.js': 'af62b339cbc4',
   'js/khatma.js': '70ab0c3983c7',
@@ -157,15 +158,15 @@ const FILES = {
   'js/occasions.js': '38bb03fcf1a0',
   'js/order.js': '26ca9e266132',
   'js/prayer.js': '55ebf74e6b4a',
-  'js/push.js': 'a741c87509a2',
+  'js/push.js': '6db04518ee0d',
   'js/qailulah-data.js': '6bd569a1c08c',
   'js/qcf-data.js': '049dcc613eab',
   'js/qcf-verses.js': 'fb83e3953c38',
-  'js/qcf.js': '9c233a6710cc',
+  'js/qcf.js': '6fc193296118',
   'js/quran-data.js': '1b583fcd39e3',
   'js/radio.js': 'cf3a3d95cc01',
   'js/sahw-data.js': 'f4b88c84f844',
-  'js/store.js': 'a442ad7a2850',
+  'js/store.js': '8544bdcde8c6',
   'js/tajweed.js': 'ce088338be86',
   'js/timers.js': '53b230c60e6d',
   'js/today.js': 'c7368c91d1ab',
@@ -192,9 +193,9 @@ const FILES = {
   'js/views/rawatib.js': '52f817ac64ea',
   'js/views/search.js': 'd739390d15fb',
   'js/views/settings.js': '1829e72bc3db',
-  'js/views/subs.js': '8ec9d9013771',
+  'js/views/subs.js': '15208c392c96',
   'js/views/surah.js': '0b7d07f05084',
-  'js/views/timecalc.js': '97152e520bbc',
+  'js/views/timecalc.js': 'aa1e519e2ef2',
   'js/views/tip.js': '1c2cfcdfef9e',
   'js/views/tools.js': '091e59199170',
   'js/views/worship.js': '9af2927d5d25',
@@ -306,6 +307,7 @@ self.addEventListener('activate', (event) => {
 
 // The app asks how much of it is on the device, and has what the system removed fetched again.
 self.addEventListener('message', (event) => {
+  if (event.data?.type === 'go') return event.waitUntil(self.skipWaiting()); // js/push.js: this release is whole and still waiting
   if (event.data?.type !== 'offline') return;
   event.waitUntil(
     (async () => {
@@ -401,7 +403,8 @@ self.addEventListener('push', (event) => {
 // A tapped reminder brings the app forward at its screen.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = event.notification.data?.url || '#/home';
+  const to = String(event.notification.data?.url || '');
+  const url = /^#\/[\w/-]*$/.test(to) ? to : '#/home'; // a screen of the app, nothing else
   event.waitUntil(
     (async () => {
       const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });

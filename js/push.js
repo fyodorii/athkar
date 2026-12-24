@@ -38,6 +38,7 @@ function start() {
     (reg) => {
       if (!reg) return null;
       watch(reg);
+      if (reg.waiting) takeOver(reg.waiting); // whole since the last time, but not in use yet
       reg.addEventListener('updatefound', () => watch(reg));
       return reg;
     },
@@ -54,10 +55,22 @@ function watch(reg) {
   worker.seen = true;
   let whole = false;
   worker.addEventListener('statechange', () => {
-    if (worker.state === 'installed') whole = true;
+    if (worker.state === 'installed') {
+      whole = true;
+      takeOver(worker);
+    }
     if (whole) tries = 0;
     else if (worker.state === 'redundant') retry();
   });
+}
+// A release that is whole asks to take over once, and the browser may leave it waiting when the one in
+// use was busy at that moment (saving the colour fonts): it is asked again until it does.
+function takeOver(worker, turns = 40) {
+  setTimeout(() => {
+    if (worker.state !== 'installed') return;
+    worker.postMessage({ type: 'go' });
+    if (turns > 1) takeOver(worker, turns - 1);
+  }, 3000);
 }
 function retry() {
   if (tries >= PAUSES.length) return; // the next opening, or the connection coming back, tries again

@@ -3,6 +3,7 @@
 
 import { CATEGORY_BY_ID, MY_ADHKAR } from './adhkar-data.js';
 import { CITIES } from './cities.js';
+import { clean, merge } from './clean.js';
 
 const KEY = 'adhkar-app:v1';
 const MAKKAH = CITIES[0];
@@ -108,18 +109,6 @@ export const DEFAULTS = {
 // A copy of the defaults, so the state never shares objects with DEFAULTS.
 const fresh = () => JSON.parse(JSON.stringify(DEFAULTS));
 
-function merge(base, value) {
-  if (Array.isArray(base)) return Array.isArray(value) ? value : base;
-  if (base && typeof base === 'object') {
-    const out = { ...base };
-    if (value && typeof value === 'object') {
-      for (const k of Object.keys(value)) out[k] = k in base ? merge(base[k], value[k]) : value[k];
-    }
-    return out;
-  }
-  return value === undefined || value === null ? base : value;
-}
-
 // Data of features the app no longer has (memorization, the qibla, al-Mulk, the statistics) is dropped when
 // loading, so old saves and backups stay light.
 function prune(data) {
@@ -133,7 +122,7 @@ function prune(data) {
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    return prune(merge(fresh(), raw ? JSON.parse(raw) : {}));
+    return clean(prune(merge(fresh(), raw ? JSON.parse(raw) : {})), fresh());
   } catch (e) {
     return merge(fresh(), {});
   }
@@ -375,7 +364,7 @@ export function exportData() {
 export function importData(text) {
   const data = JSON.parse(text);
   if (!data || data.app !== 'adhkar') throw new Error('ليس ملف نسخة احتياطية من التطبيق');
-  const merged = prune(merge(fresh(), data));
+  const merged = clean(prune(merge(fresh(), data)), fresh());
   for (const k of Object.keys(DEFAULTS)) state[k] = merged[k];
   // A backup from before release 22 carries one khatma.
   const old = data.khatma;

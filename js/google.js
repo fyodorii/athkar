@@ -45,6 +45,9 @@ function keep(patch) {
 export const googleAccount = () => account;
 const hasToken = () => account.token && account.expires > Date.now() + 60000;
 
+// Gives up on a request that gets no answer (a connection that hangs).
+const within = (ms) => (AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {});
+
 const redirectUri = () => location.origin + location.pathname;
 
 // Whether the server keeps sign-ins (it has the client's secret); asked once per launch.
@@ -52,14 +55,14 @@ let serverReady = null;
 export async function lastingReady() {
   if (serverReady !== null) return serverReady;
   try {
-    serverReady = !!(PUSH_URL && (await (await fetch(`${PUSH_URL}/google/ready`)).json()).ready);
+    serverReady = !!(PUSH_URL && (await (await fetch(`${PUSH_URL}/google/ready`, within(8000))).json()).ready);
   } catch (e) {
-    serverReady = false;
+    return false; // no answer now: asked again the next time
   }
   return serverReady;
 }
 const server = async (path, body) => {
-  const res = await fetch(`${PUSH_URL}/google/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await fetch(`${PUSH_URL}/google/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), ...within(20000) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || 'server'), { status: res.status });
   return data;
@@ -84,7 +87,7 @@ export async function signIn(back = location.hash || '#/home', silent = false) {
   const lasting = !silent && (await lastingReady());
   // A sign-in without a prompt that Google refused is asked for with one the next time.
   const quiet = silent && !account.interactive;
-  const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
   try {
     localStorage.setItem(`${KEY}:state`, JSON.stringify({ nonce, back, quiet }));
   } catch (e) {
@@ -120,8 +123,8 @@ export function takeRedirect() {
   } catch (e) {
     /* nothing saved */
   }
-  const back = /^#\/[\w/-]*$/.test(saved.back || '') ? saved.back : '#/settings/account';
-  if (p.get('state') !== saved.nonce) return { back, error: 'تعذّر التحقق من الدخول، حاول مرة أخرى' };
+  const back = /^#\/[\w/-]*$/.test(saved?.back || '') ? saved.back : '#/settings/account';
+  if (!saved?.nonce || p.get('state') !== saved.nonce) return { back, error: 'تعذّر التحقق من الدخول، حاول مرة أخرى' };
   if (p.get('error') && saved.quiet) {
     keep({ interactive: true });
     return { back, error: 'انتهت جلسة Google؛ اضغط الزر مرة أخرى لتسجيل الدخول' };
@@ -133,7 +136,7 @@ export function takeRedirect() {
 }
 
 async function call(path, opts = {}) {
-  const res = await fetch(API + path, { ...opts, headers: { Authorization: `Bearer ${account.token}`, ...(opts.headers || {}) } });
+  const res = await fetch(API + path, { ...within(60000), ...opts, headers: { Authorization: `Bearer ${account.token}`, ...(opts.headers || {}) } });
   if (res.status === 401) {
     keep({ token: '', expires: 0 });
     throw Object.assign(new Error('انتهت جلسة Google، سجّل الدخول مرة أخرى'), { expired: true });

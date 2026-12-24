@@ -1,5 +1,5 @@
 // Writes the list of the app's files, each with the start of its SHA-256, into sw.js: what the
-// phone keeps to work without a connection. Run after changing any file; the deployment runs it too.
+// phone keeps to work without a connection. First, the hashes of index.html's own scripts into its policy. Run after changing any file; the deployment runs it too.
 //
 // Usage: node scripts/offline.mjs
 import { createHash } from 'node:crypto';
@@ -8,6 +8,13 @@ import { join, relative, sep } from 'node:path';
 import { files } from './zip.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+// The page's policy (its Content-Security-Policy) allows its two inline scripts by their hashes.
+const page = join(ROOT, 'index.html');
+const html = readFileSync(page, 'utf8');
+const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+const allowed = html.replace(/script-src [^;]*;/, () => `script-src 'self' ${inline.join(' ')};`);
+if (allowed !== html) writeFileSync(page, allowed);
+
 const TOP = ['index.html', 'privacy.html', 'manifest.webmanifest'];
 const list = [
   ...TOP,
