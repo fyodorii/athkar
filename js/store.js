@@ -67,6 +67,7 @@ export const DEFAULTS = {
   radio: { station: 'saudi', custom: '' },
   seeded: 0,
   wudu: { at: 0 }, // when the user marked their wudu (0: not in wudu)
+  khuff: { from: 0, travel: false }, // the first wipe over the khuffs (0: none counted), and whether on a journey
   worship: {},
   favs: [], // the starred pages of the ruqyah (js/views/pager.js), by item id
   pager: { day: '', at: {} }, // the page each of its sets was left at today
@@ -84,6 +85,9 @@ export const DEFAULTS = {
     clock: { style: 'plain', size: 1.5, seconds: true, date: true, bg: '#000000', ink: '' }, // «الساعة»
     conv: { unit: 'h', value: '5' }, // «تحويل الوقت»
     tip: { currency: 'SAR', pct: 15, custom: 0, people: 1, bill: '' }, // «حاسبة البقشيش»
+    // «حاسبة الزكاة»: the prices of a gram and the day they were typed, what is owned (gold in grams by
+    // karat), the debts, and the day the hawl began. Amounts are kept as they were typed.
+    zakat: { currency: 'SAR', gold: '', silver: '', priced: '', cash: '', g24: '', g22: '', g21: '', g18: '', s: '', trade: '', lent: '', debt: '', deduct: false, hawl: '' },
     timecalc: { tab: 'diff', precise: false, dir: 1, h: 1, m: 0, s: 0, log: [] }, // «حاسبة الوقت»
   },
   // Khatmas (see js/khatma.js); `khatmaLog` keeps the finished and restarted ones.

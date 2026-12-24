@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" fill="none">
+  <defs>
+    <linearGradient id="m" x1="7" y1="3" x2="21" y2="26" gradientUnits="userSpaceOnUse"><stop stop-color="#9A8BFF"/><stop offset="1" stop-color="#4B3BC4"/></linearGradient>
+    <radialGradient id="g" cx="14" cy="16.5" r="6.5" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF3B8"/><stop offset=".5" stop-color="#FFC94D"/><stop offset="1" stop-color="#F28A2E"/></radialGradient>
+  </defs>
+  <circle cx="14" cy="3.7" r="1.9" stroke="url(#m)" stroke-width="1.5"/>
+  <path d="M14 5.6c3 .6 5 2.4 5.6 4.9H8.400C9 8 11 6.200 14 5.600z" fill="url(#m)"/>
+  <path d="M8.600 11.500h10.800l1.500 6-1.900 4.700H9l-1.900-4.700z" fill="url(#g)"/>
+  <path d="M11.700 11.500 10.900 17.500l.9 4.700M16.300 11.500l.8 6-.9 4.700" stroke="#4B3BC4" stroke-opacity=".55" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="7.300" y="10.100" width="13.400" height="2.100" rx="1.050" fill="url(#m)"/>
+  <rect x="7.800" y="21.600" width="12.400" height="2.100" rx="1.050" fill="url(#m)"/>
+  <path d="M9.800 23.700h8.400l1 2.300H8.800z" fill="url(#m)"/>
+</svg>

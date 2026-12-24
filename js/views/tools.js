@@ -6,6 +6,7 @@ import { ordered } from '../order.js';
 import { clockText, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { PAGES, SURAHS } from '../quran-data.js';
+import { quote, QUOTES_NOTE, source } from '../quotes.js';
 import {
   pauseFocus,
   pauseWalk,
@@ -45,6 +46,7 @@ function duration(min, after = false) {
 
 export const TOOLS = [
   ['#/mathur', 'الأذكار المأثورة', 'الصباح والمساء والنوم والاستيقاظ، والرقية وأدعية الكرب', 'f-book_star', 'amber'],
+  ['#/zakat', 'حاسبة الزكاة', 'النقود والذهب والفضة والبضاعة، وموعد الحول بالهجري', 'f-zakat', 'emerald'],
   ['#/vat', 'حاسبة الضريبة', 'ضريبة القيمة المضافة ١٥٪: إضافتها أو استخراجها', 'f-coin_multiple', 'amber'],
   ['#/stopwatch', 'مؤقت وعداد', 'مؤقت تنازلي بالساعات والدقائق، وعدّاد وقت باللفات', 'f-clock_alarm', 'indigo'],
   ['#/pomodoro', 'مؤقّت بومودورو', 'جلسات تركيز بينها استراحات، بخطط جاهزة أو مدة تختارها', 'f-lightbulb_filament', 'rose'],
@@ -62,6 +64,9 @@ export const TOOLS = [
   ['#/datecalc', 'حاسبة التاريخ', 'الفرق بين تاريخين، وتاريخ بعد أيام، هجري وميلادي', 'f-calendar_data_bar', 'indigo'],
   ['#/sahw', 'سجود السهو', 'ماذا تفعل إن زدت أو نقصت أو شككت، قبل السلام أو بعده', 'f-warning', 'indigo'],
   ['#/nahy', 'أوقات النهي', 'أوقاتها اليوم من شمس موقعك، وأحكامها من كتب العلماء', 'm-zawal', 'rose'],
+  ['#/ramadan', 'رمضان', 'العدّ إلى الإفطار والسحور، والعشر الأواخر، وأحكام الصيام', 'f-lantern', 'amber'],
+  ['#/khuff', 'المسح على الخفين', 'متى تنتهي المدة للمقيم والمسافر، وأحكامه', 'f-khuff', 'sky'],
+  ['#/safar', 'السفر', 'القصر والجمع بأدلتهما، ودعاء السفر', 'f-plane', 'teal'],
   ['#/qailulah', 'القيلولة', 'حاسبة وقتها من شمس موقعك، بنصوص الفقهاء، ومؤقّت', 'f-beach', 'teal'],
   ['#/walk', 'المشي الياباني', '٥ جولات: ٣ دقائق سريع و٣ بطيء = ٣٠ دقيقة', 'f-sport', 'amber'],
   ['#/focus', 'قاعدة العشر دقائق', 'اكتب ما تسوّفه، والتزم به عشر دقائق فقط', 'f-lightbulb_filament', 'rose'],
@@ -71,9 +76,9 @@ export const TOOLS = [
 // The tools in five kinds; within each the user's order holds, and hidden ones are left out.
 export const TOOL_GROUPS = [
   ['الأذكار', 'f-beads', ['#/mathur']],
-  ['صلاتي', 'm-dhuhr', ['#/prayers', '#/ends', '#/nahy', '#/rawatib', '#/sahw']],
+  ['صلاتي', 'm-dhuhr', ['#/prayers', '#/ends', '#/nahy', '#/rawatib', '#/ramadan', '#/khuff', '#/safar', '#/sahw']],
   ['القرآن', 'f-book_open', ['#/khatma', '#/ahzab']],
-  ['حاسبات', 'f-calendar_data_bar', ['#/vat', '#/tip', '#/datecalc', '#/timecalc', '#/timeconv', '#/debts', '#/subs']],
+  ['حاسبات', 'f-calendar_data_bar', ['#/zakat', '#/vat', '#/tip', '#/datecalc', '#/timecalc', '#/timeconv', '#/debts', '#/subs']],
   ['الوقت والإنجاز', 'f-clock_alarm', ['#/stopwatch', '#/pomodoro', '#/clock', '#/focus']],
   ['العافية', 'f-heart', ['#/breathe', '#/qailulah', '#/walk']],
 ];
@@ -112,8 +117,6 @@ const WHEN = {
 };
 
 export function renderSahw(view) {
-  const src = (q) => `<a class="q-src" href="${q.url}" target="_blank" rel="noopener">${esc(q.src)} ${icon('chevron', 12)}</a>`;
-  const quote = (q) => `<figure class="q"><blockquote>${esc(q.text)}</blockquote><figcaption>${src(q)}</figcaption></figure>`;
   const tile = ([title, sub]) => `<div><b>${esc(title)}</b><small>${esc(sub)}</small></div>`;
   view.innerHTML = `
     ${pageHeader('سجود السهو', { back: '#/tools', sub: 'أحكامه بنصوص العلماء من المكتبة الشاملة' })}
@@ -125,20 +128,20 @@ export function renderSahw(view) {
         <div class="sahw-col after"><span class="pill">بعد السلام</span>${SAHW_PLACE.after.map(tile).join('')}</div>
       </div>
       <p class="hint">${esc(SAHW_PLACE.note)} وهذا على ما رجّحه ابن عثيمين؛ وأقوال المذاهب في آخر الصفحة.</p>
-      <details class="sahw-more"><summary>النص ${icon('chevron', 14)}</summary>${SAHW_PLACE.quotes.map(quote).join('')}</details>
+      <details class="sahw-more"><summary>النص ${icon('chevron', 14)}</summary><div class="rl-texts">${SAHW_PLACE.quotes.map(quote).join('')}</div></details>
     </section>
     <h3 class="section-title">${icon('rows', 18)} ماذا أفعل إن…</h3>
     <section class="sahw-cases">
       ${SAHW_CASES.map(
         (c) => `<details class="card sahw-case">
           <summary><b>${esc(c.title)}</b><span class="sahw-when ${WHEN[c.when][0]}">${WHEN[c.when][1]}</span>${icon('chevron', 16, 'muted')}</summary>
-          <figure class="q"><blockquote>${esc(c.text)}</blockquote><figcaption>${src(c)}</figcaption></figure>
+          <figure class="q"><blockquote>${esc(c.text)}</blockquote><figcaption>${source(c)}</figcaption></figure>
         </details>`
       ).join('')}
     </section>
     <section class="card quotes"><h4>${icon('book', 18)} الأدلة</h4>${SAHW_HADITH.map(quote).join('')}</section>
     <section class="card quotes"><h4>${icon('layers', 18)} قبل السلام أو بعده: أقوال المذاهب</h4>${SAHW_SCHOOLS.map(quote).join('')}</section>
-    <p class="hint center">النصوص منقولة بألفاظها من كتب المكتبة الشاملة، ويفتح كل مصدر صفحته فيها. وفي بعض المسائل خلاف بين العلماء، فاسأل من تثق بعلمه.</p>`;
+    ${QUOTES_NOTE}`;
 }
 
 // ---- The prohibited times ----
@@ -165,7 +168,6 @@ function nahyDay(info = today()) {
 export function renderNahy(view) {
   const h24 = state.settings.clock24;
   const T = (x) => `<span class="t">${clockText(x.hours, h24)}</span>`;
-  const quote = (q) => `<figure class="q"><blockquote>${esc(q.text)}</blockquote><figcaption><a class="q-src" href="${q.url}" target="_blank" rel="noopener">${esc(q.src)} ${icon('chevron', 12)}</a></figcaption></figure>`;
 
   const status = () => {
     const info = today();
@@ -197,7 +199,7 @@ export function renderNahy(view) {
       <section class="card quotes"><h4>${icon('book', 18)} الأدلة</h4>${NAHY_HADITH.map(quote).join('')}</section>
       <section class="card quotes"><h4>${icon('clock', 18)} مقدار كل وقت</h4>${NAHY_TIMES.map(quote).join('')}</section>
       ${NAHY_RULINGS.map((r) => `<section class="card quotes"><h4>${icon('info', 18)} ${esc(r.title)}</h4>${r.items.map(quote).join('')}</section>`).join('')}
-      <p class="hint center">النصوص منقولة بألفاظها من كتب المكتبة الشاملة، ويفتح كل مصدر صفحته فيها. وفي المسائل خلاف بين العلماء، فاسأل من تثق بعلمه.</p>`;
+      ${QUOTES_NOTE}`;
   };
   draw();
   let minute = new Date().getMinutes();

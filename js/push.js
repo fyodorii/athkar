@@ -38,7 +38,6 @@ function start() {
     (reg) => {
       if (!reg) return null;
       watch(reg);
-      if (reg.waiting) takeOver(reg.waiting); // whole since the last time, but not in use yet
       reg.addEventListener('updatefound', () => watch(reg));
       return reg;
     },
@@ -50,6 +49,7 @@ function start() {
 // A download that ended without all the files (the connection was cut, or the site was still changing) is
 // started again after a while; the files that came are kept, so it goes on from there.
 function watch(reg) {
+  if (reg.waiting) takeOver(reg.waiting); // whole already, but not in use yet
   const worker = reg.installing;
   if (!worker || worker.seen) return;
   worker.seen = true;
@@ -65,12 +65,17 @@ function watch(reg) {
 }
 // A release that is whole asks to take over once, and the browser may leave it waiting when the one in
 // use was busy at that moment (saving the colour fonts): it is asked again until it does.
-function takeOver(worker, turns = 40) {
-  setTimeout(() => {
-    if (worker.state !== 'installed') return;
+let asked = null; // the release being asked
+function takeOver(worker) {
+  if (asked === worker) return;
+  asked = worker;
+  let turns = 40;
+  const ask = () => {
+    if (worker.state !== 'installed' || !turns--) return void (asked === worker && (asked = null));
     worker.postMessage({ type: 'go' });
-    if (turns > 1) takeOver(worker, turns - 1);
-  }, 3000);
+    setTimeout(ask, 3000);
+  };
+  setTimeout(ask, 3000);
 }
 function retry() {
   if (tries >= PAUSES.length) return; // the next opening, or the connection coming back, tries again
@@ -89,7 +94,7 @@ export function checkForUpdate() {
   registerServiceWorker().then((reg) => {
     // A first download that was cut short leaves no worker behind: it is started again.
     if (!reg || (!reg.active && !reg.installing && !reg.waiting)) return 'serviceWorker' in navigator && start();
-    return reg.update().catch(() => {});
+    return reg.update().then(() => watch(reg), () => {});
   });
 }
 
