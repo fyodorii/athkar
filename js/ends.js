@@ -12,7 +12,10 @@
 // the Hanbali school.
 export function windows(t, next) {
   const yellow = t.yellow.at > t.asr.at && t.yellow.at < t.maghrib.at ? t.yellow : null;
+  // The calendar's Isha is a fixed time after Maghrib. Mostly the twilight is gone before it (and Maghrib
+  // with it); far from the equator it may outlast it, and Maghrib is then not shown past Isha.
   const shafaq = t.shafaq.at > t.maghrib.at ? t.shafaq : t.isha;
+  const late = shafaq.at > t.isha.at;
   const dawn = next && next.fajr.at > t.midnight.at ? next.fajr : null;
   const third = t.firstThird && t.firstThird.at > t.isha.at && t.firstThird.at < t.midnight.at ? t.firstThird : null;
   return [
@@ -21,9 +24,16 @@ export function windows(t, next) {
     yellow
       ? { key: 'asr', name: t.asr.name, start: t.asr, end: yellow, endText: 'مصير ظل الشيء مثليه', last: t.maghrib, lastText: 'غروب الشمس' }
       : { key: 'asr', name: t.asr.name, start: t.asr, end: t.maghrib, endText: 'غروب الشمس' },
-    { key: 'maghrib', name: t.maghrib.name, start: t.maghrib, end: shafaq, endText: 'غياب الشفق الأحمر', one: true },
+    { key: 'maghrib', name: t.maghrib.name, start: t.maghrib, end: late ? t.isha : shafaq, endText: late ? 'دخول وقت العشاء' : 'غياب الشفق الأحمر', one: true, shafaq, late },
     { key: 'isha', name: t.isha.name, start: t.isha, end: t.midnight, endText: 'منتصف الليل', third, ...(dawn ? { last: dawn, lastText: 'طلوع الفجر' } : {}) },
   ];
+}
+
+// Between the twilight's end and the calendar's Isha: Maghrib is over and «يدخل وقت صلاة العشاء مباشرة
+// بدون فاصل زمني» (فتاوى اللجنة الدائمة ٢/ ٦/ ٤٤١), only its adhan is yet to come.
+export function twilightGone(info, now = Date.now()) {
+  const { shafaq, isha } = info.times;
+  return now >= shafaq.at && now < isha.at;
 }
 
 // The prayer whose time it is now and when that part of it runs out: { w, at, need } (need = the

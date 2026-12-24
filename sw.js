@@ -1,7 +1,7 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v143'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v144'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 
 // Every file of the app with the start of its SHA-256, written by `node scripts/offline.mjs` (the
 // deployment runs it too). The print names the file's content: what a phone already has is not fetched
@@ -143,10 +143,10 @@ const FILES = {
   'js/away.js': 'd9364f3a9d10',
   'js/cities.js': 'afc6a52be69a',
   'js/clean.js': '50346e97d0b4',
-  'js/config.js': 'c0bab8704f95',
+  'js/config.js': '61660d37ba19',
   'js/daily-data.js': '32128dd6ef5b',
   'js/dates.js': '7551d9408c8b',
-  'js/ends.js': '2c72175ca404',
+  'js/ends.js': '765c0721d695',
   'js/google.js': '6eb88f569ea3',
   'js/icons-fluent.js': 'cbdd94ccdc09',
   'js/icons.js': 'af62b339cbc4',
@@ -188,7 +188,7 @@ const FILES = {
   'js/views/notebook.js': 'b58ca600ed86',
   'js/views/pager.js': '7c3b18b87329',
   'js/views/pomodoro.js': 'c9bb040aa8ad',
-  'js/views/prayers.js': '677cc2647581',
+  'js/views/prayers.js': 'db1d95d7865e',
   'js/views/radio.js': 'ec6b04241c3e',
   'js/views/rawatib.js': '52f817ac64ea',
   'js/views/search.js': 'd739390d15fb',
