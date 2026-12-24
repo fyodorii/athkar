@@ -1,7 +1,7 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v142'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v143'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 
 // Every file of the app with the start of its SHA-256, written by `node scripts/offline.mjs` (the
 // deployment runs it too). The print names the file's content: what a phone already has is not fetched
@@ -138,12 +138,12 @@ const FILES = {
   'icons/meteo/sunset.svg': '42911f300a9d',
   'icons/meteo/wind.svg': 'c947c5c87b56',
   'js/adhkar-data.js': '61e78f4a5595',
-  'js/app.js': 'da76bca8ce20',
+  'js/app.js': '7784f027f0fc',
   'js/audio-data.js': '5d1b45884d68',
   'js/away.js': 'd9364f3a9d10',
   'js/cities.js': 'afc6a52be69a',
   'js/clean.js': '50346e97d0b4',
-  'js/config.js': '9a2be98d96a3',
+  'js/config.js': 'c0bab8704f95',
   'js/daily-data.js': '32128dd6ef5b',
   'js/dates.js': '7551d9408c8b',
   'js/ends.js': '2c72175ca404',
@@ -157,7 +157,7 @@ const FILES = {
   'js/notify.js': '79fa31d88ec3',
   'js/occasions.js': '38bb03fcf1a0',
   'js/order.js': '26ca9e266132',
-  'js/prayer.js': '55ebf74e6b4a',
+  'js/prayer.js': '5b4fcfdc82d7',
   'js/push.js': '6db04518ee0d',
   'js/qailulah-data.js': '6bd569a1c08c',
   'js/qcf-data.js': '049dcc613eab',
@@ -168,21 +168,21 @@ const FILES = {
   'js/sahw-data.js': 'f4b88c84f844',
   'js/store.js': '8544bdcde8c6',
   'js/tajweed.js': 'ce088338be86',
-  'js/timers.js': '53b230c60e6d',
+  'js/timers.js': '6fe4ae1ab676',
   'js/today.js': 'c7368c91d1ab',
   'js/ui.js': '694670a8b393',
   'js/views/account.js': '1b49b12e25bf',
   'js/views/adhkar.js': '5cdbd0d0ee5d',
   'js/views/audio.js': '9e0bb535c75c',
   'js/views/baqarah.js': '484b689c26c0',
-  'js/views/breathe.js': '3cdd39769488',
-  'js/views/calc.js': '02617f42ee0d',
+  'js/views/breathe.js': 'ca9ef271f793',
+  'js/views/calc.js': '00c33366a43a',
   'js/views/calendar.js': 'c3471703d4c8',
   'js/views/clock.js': 'fe2ac2bad4c0',
-  'js/views/convert.js': '358f4f477a03',
+  'js/views/convert.js': '24c73c22d378',
   'js/views/counter.js': 'ad63cf0e1a32',
-  'js/views/datecalc.js': '08f4f29063bd',
-  'js/views/debts.js': '22862e397434',
+  'js/views/datecalc.js': '11d83673ddb9',
+  'js/views/debts.js': 'd445f751442d',
   'js/views/home.js': '5d4ca7f30010',
   'js/views/khatma.js': '376d60de01d2',
   'js/views/notebook.js': 'b58ca600ed86',
@@ -193,12 +193,12 @@ const FILES = {
   'js/views/rawatib.js': '52f817ac64ea',
   'js/views/search.js': 'd739390d15fb',
   'js/views/settings.js': '1829e72bc3db',
-  'js/views/subs.js': '15208c392c96',
+  'js/views/subs.js': 'e41009bdcddf',
   'js/views/surah.js': '0b7d07f05084',
   'js/views/timecalc.js': 'aa1e519e2ef2',
   'js/views/tip.js': '1c2cfcdfef9e',
-  'js/views/tools.js': '091e59199170',
-  'js/views/worship.js': '9af2927d5d25',
+  'js/views/tools.js': '51cf78d06f7a',
+  'js/views/worship.js': '5e7264cb62cd',
   'js/wird-data.js': 'aa3cb9dd4a9a',
 };
 // </files>

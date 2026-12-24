@@ -2,6 +2,7 @@
 // Japanese interval walk, the ten-minute rule and the pomodoro. Each is stored as moments in
 // time, so a timer is right again the moment the app returns from the background.
 
+import { num } from './dates.js';
 import { dayKey } from './prayer.js';
 import { save, state } from './store.js';
 import { today } from './today.js';
@@ -87,8 +88,17 @@ export async function keepAwake(on) {
   }
 }
 
-function markWorship(id) {
-  const key = dayKey(today().day);
+// What else needs the screen on while it runs (the countdown of «مؤقت وعداد», the breathing exercise).
+const holds = new Set();
+export function holdAwake(what, on) {
+  if (on) holds.add(what);
+  else if (!holds.delete(what)) return;
+  keepAwake(on);
+}
+
+// Recorded on the day it ended, which may be before the app was opened again.
+function markWorship(id, at) {
+  const { key } = today(new Date(at));
   (state.worship[key] ??= {})[id] = 1;
 }
 
@@ -262,18 +272,23 @@ function pomoNext(p) {
 }
 // Ends the phase now and goes on to the next, as if its time had run out.
 export function skipPomo() {
-  finishPomo(pomo(), false);
+  const p = pomo();
+  finishPomo(p, false, pomoRunning(p));
 }
-function finishPomo(p, rang = true) {
+function finishPomo(p, rang = true, run = true) {
   const wasFocus = p.mode === 'focus';
-  if (wasFocus && rang) {
-    pomoDay(p);
+  const ended = rang ? p.end : Date.now();
+  pomoDay(p);
+  // One that ended yesterday, the app being closed, is not of today's count.
+  if (wasFocus && rang && today(new Date(ended)).key === p.day) {
     p.done = (p.done || 0) + 1;
     p.minutes = (p.minutes || 0) + pomoLength(p);
   }
   Object.assign(p, pomoNext(p), { end: 0, paused: false, left: 0 });
-  if (p.auto) {
-    p.end = Date.now() + pomoLength(p) * 60000;
+  // The next phase begins where this one ended; when that too is over (the app was closed), it waits.
+  const next = ended + pomoLength(p) * 60000;
+  if (p.auto && run && next > Date.now()) {
+    p.end = next;
     keepAwake(true);
   } else keepAwake(false);
   save();
@@ -287,8 +302,8 @@ export function checkTimers() {
   const t = tools();
   const now = Date.now();
   if (t.napEnd && now >= t.napEnd) {
+    markWorship('qailulah', t.napEnd);
     t.napEnd = 0;
-    markWorship('qailulah');
     save();
     keepAwake(false);
     chime([0, 0.3, 0.6, 1.5, 1.8, 2.1, 3, 3.3, 3.6]);
@@ -301,13 +316,13 @@ export function checkTimers() {
       t.walk.phase = phase;
       if (s.done) {
         t.walk.finished = true;
-        markWorship('walk');
+        markWorship('walk', t.walk.startedAt + s.total * 1000);
         keepAwake(false);
         chime([0, 0.3, 0.6, 1.2, 1.5, 1.8]);
         toast('أحسنت! أتممت المشي الياباني ٣٠ دقيقة', 'reminder');
       } else {
         chime([0, 0.25]);
-        toast(s.fast ? `الجولة ${s.round}: مشي سريع ⚡` : 'مشي بطيء 🧘');
+        toast(s.fast ? `الجولة ${num(s.round)}: مشي سريع ⚡` : 'مشي بطيء 🧘');
       }
       save();
     }
@@ -328,5 +343,5 @@ export function checkTimers() {
 
 export const anyTimerRunning = () => {
   const t = tools();
-  return !!(t.napEnd || (t.walk && !t.walk.paused && !t.walk.finished) || (t.focus?.end && !t.focus.paused) || (t.pomo?.end && !t.pomo.paused));
+  return !!(holds.size || t.napEnd || (t.walk && !t.walk.paused && !t.walk.finished) || (t.focus?.end && !t.focus.paused) || (t.pomo?.end && !t.pomo.paused));
 };

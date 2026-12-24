@@ -89,6 +89,9 @@ export function solarTimes(year, month, day, lat, lng, tz, opts) {
     shafaq: angleTime(17, at(g, 'shafaq', 18)),
   });
   const t = pass(pass(null));
+  // Near the poles, on days when the sun does not rise or does not set, every time is taken from
+  // latitude 45 (قرار المجمع الفقهي الإسلامي، الدورة التاسعة، القرار السادس).
+  if ((isNaN(t.sunrise) || isNaN(t.maghrib) || isNaN(t.asr)) && Math.abs(lat) > 45) return solarTimes(year, month, day, Math.sign(lat) * 45, lng, tz, opts);
   for (const k in t) t[k] += tz - lng / 15;
   if (opts.ishaMinutes) t.isha = t.maghrib + opts.ishaMinutes / 60;
 

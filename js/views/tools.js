@@ -336,8 +336,15 @@ export function renderQailulah(view) {
       draw();
     }
   };
+  let minute = new Date().getMinutes();
   return {
     tick() {
+      // What is left of each window, and the sun's place, move with the minutes.
+      const m = new Date().getMinutes();
+      if (m !== minute) {
+        minute = m;
+        return draw();
+      }
       const el = $('[data-left]', view);
       if (tools().napEnd > Date.now()) {
         if (el) el.textContent = mmss(Math.ceil((tools().napEnd - Date.now()) / 1000));

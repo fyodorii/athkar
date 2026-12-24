@@ -28,7 +28,7 @@ function show(v) {
   if (v === 0) return num(0);
   const abs = Math.abs(v);
   const text =
-    abs >= 1000 ? Math.round(v).toLocaleString('en-US') : abs >= 1 ? String(Math.round(v * 1000) / 1000) : v.toPrecision(4).replace(/\.?0+$/, '');
+    abs >= 1000 ? Math.round(v).toLocaleString('en-US') : abs >= 1 ? String(Math.round(v * 1000) / 1000) : v.toLocaleString('en-US', { maximumSignificantDigits: 4 });
   return num(text);
 }
 

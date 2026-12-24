@@ -113,7 +113,7 @@ let current = null;
 let currentHash = '';
 let shownDay = ''; // the day the screen was drawn for
 // Screens whose content depends on the day: drawn again when it changes while they are open.
-const DAY_PAGES = /^#\/(mine|notebook|adhkar|mathur|ruqyah|karb|masjid|worship|prayers|ends|calendar|khatma|debts|subs$|ahzab|baqarah|rawatib|qailulah|nahy)\b/;
+const DAY_PAGES = /^#\/(mine|notebook|adhkar|mathur|ruqyah|karb|masjid|worship|prayers|ends|calendar|khatma|debts|subs$|ahzab|baqarah|rawatib|qailulah|nahy|tasbeeh)\b/;
 
 function route() {
   const hash = location.hash || '#/home';
@@ -466,9 +466,16 @@ document.addEventListener('click', (e) => {
   document.addEventListener('touchmove', (e) => {
     if (y0 === null) return;
     pulled = e.touches[0].clientY - y0;
-    if (pulled < 0 || window.scrollY > 0) return show(0);
+    if (pulled < 0 || window.scrollY > 0) {
+      pulled = 0;
+      return show(0);
+    }
     show(pulled);
   }, { passive: true });
+  document.addEventListener('touchcancel', () => {
+    y0 = null;
+    show(0);
+  });
   document.addEventListener('touchend', () => {
     if (y0 === null) return;
     y0 = null;
