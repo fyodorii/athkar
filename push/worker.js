@@ -20,7 +20,11 @@ const ORIGINS = ['https://fyodorii.github.io', 'http://localhost:8765'];
 const MAX_EVENTS = 400; // per subscription: about a week of reminders
 const EARLY = 20000; // sent this much before its time, to reach the phone at its minute
 const LATE = 10 * 60000; // a reminder sent from the app this late is still taken (and cleaned up)
-const SUBJECT = 'https://fyodorii.github.io/athkar/';
+const SUBJECT = 'https://fyodorii.github.io/athkar/'; // the app's address
+const MAX_BODY = 600000; // characters: more than the most reminders the app sends
+// The push services of the browsers. Only these are ever sent to: anyone can call /sync, and it must
+// not make this Worker send requests to an address of their choosing.
+const PUSH_HOSTS = /^(?:[a-z0-9-]+\.)*(?:push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
 
 let ready = false;
 async function schema(db) {
@@ -88,6 +92,7 @@ export async function vapidHeader(endpoint, env, now = Date.now()) {
 async function send(sub, payload, env) {
   const res = await fetch(sub.endpoint, {
     method: 'POST',
+    redirect: 'manual',
     headers: {
       Authorization: await vapidHeader(sub.endpoint, env),
       'Content-Encoding': 'aes128gcm',
@@ -112,14 +117,38 @@ function cors(req) {
     Vary: 'Origin',
   };
 }
-const reply = (req, status, data) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...cors(req) } });
+const reply = (req, status, data) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...cors(req) } });
+
+// The request's JSON, or null when it is not JSON or is too long.
+async function read(req) {
+  if (Number(req.headers.get('Content-Length') || 0) > MAX_BODY) return null;
+  const raw = await req.text();
+  if (raw.length > MAX_BODY) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return null;
+  }
+}
+
+function pushEndpoint(x) {
+  if (typeof x !== 'string' || x.length > 2000) return false;
+  try {
+    const u = new URL(x);
+    return u.protocol === 'https:' && !u.port && !u.username && !u.password && PUSH_HOSTS.test(u.hostname);
+  } catch (e) {
+    return false;
+  }
+}
+// The subscription's keys: a point of P-256 (65 bytes) and a secret of 16 bytes, in base64url.
+const keysOk = (k) => /^[\w-]{86,88}={0,2}$/.test(k?.p256dh || '') && /^[\w-]{22,24}={0,2}$/.test(k?.auth || '');
 
 const text = (x, max) => String(x ?? '').slice(0, max);
 
 async function sync(req, env) {
-  const body = await req.json().catch(() => null);
+  const body = await read(req);
   const s = body?.subscription;
-  if (!s?.endpoint || !s.keys?.p256dh || !s.keys?.auth || !/^https:\/\//.test(s.endpoint)) return reply(req, 400, { error: 'subscription' });
+  if (!pushEndpoint(s?.endpoint) || !keysOk(s.keys)) return reply(req, 400, { error: 'subscription' });
   const id = await sha256hex(s.endpoint);
   const now = Date.now();
   const events = (Array.isArray(body.events) ? body.events : [])
@@ -149,8 +178,8 @@ async function sync(req, env) {
 
 // A test reminder about a minute from now, for a phone the server already knows.
 async function test(req, env) {
-  const body = await req.json().catch(() => null);
-  if (!body?.endpoint) return reply(req, 400, { error: 'endpoint' });
+  const body = await read(req);
+  if (!pushEndpoint(body?.endpoint)) return reply(req, 400, { error: 'endpoint' });
   const id = await sha256hex(body.endpoint);
   await schema(env.DB);
   const known = await env.DB.prepare('SELECT 1 FROM subs WHERE id = ?1').bind(id).first();
@@ -162,8 +191,8 @@ async function test(req, env) {
 }
 
 async function unsubscribe(req, env) {
-  const body = await req.json().catch(() => null);
-  if (!body?.endpoint) return reply(req, 400, { error: 'endpoint' });
+  const body = await read(req);
+  if (!pushEndpoint(body?.endpoint)) return reply(req, 400, { error: 'endpoint' });
   const id = await sha256hex(body.endpoint);
   await schema(env.DB);
   await env.DB.batch([env.DB.prepare('DELETE FROM events WHERE sub = ?1').bind(id), env.DB.prepare('DELETE FROM subs WHERE id = ?1').bind(id)]);
@@ -184,11 +213,14 @@ async function googleToken(env, params) {
   return { status: res.status, data: await res.json().catch(() => ({})) };
 }
 
+// The random key a device holds, as googleExchange makes it.
+const keyOk = (k) => typeof k === 'string' && /^[0-9a-f]{64}$/.test(k);
+
 // The sign-in's one-time code → an hour's token now, and a key for the hours after.
 async function googleExchange(req, env) {
   if (!googleReady(env)) return reply(req, 503, { error: 'not set up' });
-  const body = await req.json().catch(() => null);
-  if (!body?.code || !/^https:\/\//.test(body.redirect_uri || '')) return reply(req, 400, { error: 'code' });
+  const body = await read(req);
+  if (typeof body?.code !== 'string' || typeof body.redirect_uri !== 'string' || !body.redirect_uri.startsWith(SUBJECT)) return reply(req, 400, { error: 'code' });
   const { status, data } = await googleToken(env, { grant_type: 'authorization_code', code: body.code, redirect_uri: body.redirect_uri });
   if (status !== 200 || !data.access_token) return reply(req, 400, { error: data.error || 'exchange' });
   let key = null;
@@ -203,8 +235,8 @@ async function googleExchange(req, env) {
 // A fresh hour for a device that holds its key.
 async function googleRefresh(req, env) {
   if (!googleReady(env)) return reply(req, 503, { error: 'not set up' });
-  const body = await req.json().catch(() => null);
-  if (!body?.key) return reply(req, 400, { error: 'key' });
+  const body = await read(req);
+  if (!keyOk(body?.key)) return reply(req, 400, { error: 'key' });
   await schema(env.DB);
   const id = await sha256hex(body.key);
   const row = await env.DB.prepare('SELECT refresh FROM google WHERE id = ?1').bind(id).first();
@@ -220,8 +252,8 @@ async function googleRefresh(req, env) {
 
 // Signing out: the refresh token is withdrawn at Google and forgotten here.
 async function googleForget(req, env) {
-  const body = await req.json().catch(() => null);
-  if (!body?.key) return reply(req, 400, { error: 'key' });
+  const body = await read(req);
+  if (!keyOk(body?.key)) return reply(req, 400, { error: 'key' });
   await schema(env.DB);
   const id = await sha256hex(body.key);
   const row = await env.DB.prepare('SELECT refresh FROM google WHERE id = ?1').bind(id).first();
@@ -265,12 +297,17 @@ async function sendDue(env, scheduled = Date.now()) {
     // What the push services answered when they refused, kept for two days to see why a reminder did not arrive.
     ...log.filter(([, , status]) => status < 200 || status >= 300).map(([sub, eid, status, reason]) => db.prepare('INSERT INTO sent (sub, eid, at, status, reason) VALUES (?1, ?2, ?3, ?4, ?5)').bind(sub, eid, now, status, reason)),
     db.prepare('DELETE FROM sent WHERE at < ?1').bind(now - 2 * 86400000),
+    // Once an hour: the sign-ins not used for six months, which Google has ended by then.
+    ...(to % 3600000 < 60000 ? [db.prepare('DELETE FROM google WHERE updated < ?1').bind(now - 190 * 86400000)] : []),
   ]);
 }
 
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
+    // Another site's page has no business here (a browser always says which site is asking).
+    const origin = req.headers.get('Origin');
+    if (origin && !ORIGINS.includes(origin)) return reply(req, 403, { error: 'origin' });
     const path = new URL(req.url).pathname;
     try {
       if (req.method === 'POST' && path === '/sync') return await sync(req, env);

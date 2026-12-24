@@ -4,7 +4,7 @@
 import { GREG_MONTHS, num, toLatin, weekday } from '../dates.js';
 import { icon } from '../icons.js';
 import { save, state } from '../store.js';
-import { haptic, pageHeader, toggle } from '../ui.js';
+import { esc, haptic, pageHeader, toggle } from '../ui.js';
 
 function calc() {
   const c = (state.tools.timecalc ??= { tab: 'diff', precise: false, dir: 1, h: 1, m: 0, s: 0, log: [] });
@@ -130,7 +130,7 @@ export function render(view) {
              <section class="group list">
                ${c.log
                  .slice(0, 6)
-                 .map((l) => `<div class="row"><span class="row-label">${l.title}<small>${l.sub}</small></span><b class="tc-log">${l.out}</b></div>`)
+                 .map((l) => `<div class="row"><span class="row-label">${esc(l.title)}<small>${esc(l.sub)}</small></span><b class="tc-log">${esc(l.out)}</b></div>`)
                  .join('')}
              </section>`
           : ''

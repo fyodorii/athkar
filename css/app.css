@@ -3475,3 +3475,12 @@ body[data-tab='pager'] #tabs { display: none; }
 .pg-item.done em { background: var(--primary-soft); color: var(--primary); }
 /* Nothing under the virtue: it leaves the corner to the tick. */
 .dhikr.once > .virtue:last-child { margin-inline-end: 34px; }
+
+/* Release 142. A page's entry moves it by a transform, which would hold a fixed child (the + button,
+   the counter's full screen) to the page instead of the screen until it ends: these only fade in. */
+.view-counter.enter, .view:has(> .fab).enter { animation-name: enter-fade; }
+@keyframes enter-fade { from { opacity: 0; } to { opacity: 1; } }
+/* Raised controls (the − and + of the steppers) follow the app's colour in the dark, not blue. */
+:root[data-accent][data-theme='dark'] { --raised: color-mix(in srgb, var(--primary) 14%, #262c2e); }
+/* A page's line under its title breaks evenly, without one word alone on the second line. */
+.page-title p { text-wrap: balance; }

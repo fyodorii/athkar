@@ -35,7 +35,7 @@ const keyDay = (k) => {
 const money = (n, cur) => {
   const v = Math.round(n * 100) / 100;
   const s = num(v.toLocaleString('en-US', { maximumFractionDigits: v >= 1000 ? 0 : 2 }));
-  return `${s} <i>${CURRENCIES[cur] || cur}</i>`;
+  return `${s} <i>${CURRENCIES[cur] || esc(cur)}</i>`;
 };
 const plural = (n, [one, few, many]) => (n === 1 ? one : n === 2 ? `${one}ين`.replace('ةين', 'تين') : n <= 10 ? `${num(n)} ${few}` : `${num(n)} ${many}`);
 

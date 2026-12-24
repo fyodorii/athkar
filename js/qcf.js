@@ -59,8 +59,11 @@ export async function keepTajweed(onStep, quiet = false) {
         const timer = setTimeout(() => stop.abort(), 15000); // a weak network would hold it for minutes
         const res = await fetch(url, { cache: 'no-cache', signal: stop.signal }).finally(() => clearTimeout(timer));
         if (!res.ok) throw new Error(res.status);
+        // Read to its end always: an answer left unread keeps the service worker that gave it busy,
+        // and a new release then waits, downloaded but not in use, until the app is closed.
+        const font = await res.blob();
         // Without a service worker (a page opened before it is ready) the font is kept here.
-        if (cache && !(await cache.match(url, { ignoreVary: true }))) await cache.put(url, res.clone());
+        if (cache && !(await cache.match(url, { ignoreVary: true }))) await cache.put(url, new Response(font, { headers: { 'content-type': 'font/woff2' } }));
         done++;
       }
     } catch (e) {
