@@ -4,7 +4,7 @@
 import { CATEGORY_BY_ID, DAILY } from '../adhkar-data.js';
 import { wirdDone } from './adhkar.js';
 import { dailyFor } from '../daily-data.js';
-import { clock, clockText, countdown, GREG_MONTHS, HIJRI_MONTHS, hijri, hijriText, minutesText, num, weekday } from '../dates.js';
+import { clock, clockText, countdown, GREG_MONTHS, HIJRI_MONTHS, hijri, hijriText, lengthText, minutesText, num, weekday } from '../dates.js';
 import { icon, PRAYER_ICONS } from '../icons.js';
 import { addDays, dayKey, dayTimes, DUHA_END, DUHA_START } from '../prayer.js';
 import { weekStrip } from './calendar.js';
@@ -14,6 +14,8 @@ import { juzOf, khatmaInfo } from '../khatma.js';
 import { $, copyText, esc, haptic, shareText } from '../ui.js';
 import { dayScore } from './worship.js';
 import { endLabel, endNow } from '../ends.js';
+import { DAY, khuffNow, momentText } from '../khuff.js';
+import { ramadanLeft, ramadanNow, ramadanPart, ramadanTitle } from '../ramadan.js';
 import { ordered } from '../order.js';
 
 // Shortcuts: two columns of pills, each with its round icon.
@@ -120,6 +122,7 @@ export function render(view) {
   </section>
 
   ${info.isFriday ? `<div class="banner gold">${icon('stars', 22)}<div><b>جمعة مباركة</b><span>الإكثار من الصلاة على النبي ﷺ، وتحرّي ساعة الإجابة</span></div></div>` : ''}
+  ${ramadanCard(info)}
 
   <div class="hx-body">
     ${ordered('sections', SECTIONS).map(([id]) => sectionHtml(id)).join('')}
@@ -144,6 +147,13 @@ export function render(view) {
       if (ck) ck.textContent = nowClock();
       $('[data-countdown]', view).textContent = countdown(info2.nextPrayer.at - Date.now());
       $('[data-leave]', view).innerHTML = leaveText(info2);
+      const rm = $('[data-ramadan]', view);
+      if (rm) {
+        const r = ramadanNow(info2);
+        if (`${r.phase} ${r.n}` !== rm.dataset.ramadan) return 'rerender';
+        $('[data-rm-left]', rm).textContent = countdown(r.to.at - Date.now());
+        $('[data-rm-part]', rm).style.setProperty('--p', `${ramadanPart(r)}%`);
+      }
       const w = $('[data-wudu-wrap]', view);
       if (w) {
         const w2 = wuduCard();
@@ -220,7 +230,7 @@ function wuduCard() {
     return `<section class="wudu">
       <span class="wd-ic">${icon('drop', 22)}</span>
       <span class="wd-text"><b>لست على وضوء</b><small>إذا توضّأت فاضغط «توضّأت»</small></span>
-      <button class="wd-btn primary" data-wudu="on">توضّأت</button></section>`;
+      <button class="wd-btn primary" data-wudu="on">توضّأت</button>${khuffRow()}</section>`;
   }
   const mins = (Date.now() - at) / 60000;
   return `<section class="wudu on ${mins > WUDU_LONG ? 'long' : ''}">
@@ -233,8 +243,33 @@ function wuduCard() {
         : mins > WUDU_LONG
           ? `<p class="wd-note">مضى وقت طويل؛ إن نمت أو انتقض وضوؤك فاضغط «انتقض».</p>`
           : ''
-    }
+    }${khuffRow()}
   </section>`;
+}
+
+// Under it, the wiping over the khuffs (views/khuff.js): when its time ends, or that it is over (said
+// for a day, then the row is quiet again).
+function khuffRow() {
+  const k = khuffNow();
+  const row = (text, cls = '') => `<a class="wd-khuff ${cls}" href="#/khuff">${icon('f-khuff', 22)}<span>${text}</span>${icon('back', 15)}</a>`;
+  if (!k || k.left < -DAY) return row('<b>المسح على الخفين</b>');
+  if (k.over) return row('<b>انتهت مدة المسح</b><small>انزع الخفين، واغسل رجليك في وضوئك القادم</small>', 'over');
+  return row(`<b>المسح إلى ${momentText(k.end)}</b><small>باقي ${lengthText(k.left)}</small><i class="rm-bar"><u style="--p:${k.part.toFixed(1)}%"></u></i>`, 'on');
+}
+
+// «رمضان»: only in the month, from the Maghrib its first night begins with to that of its last day.
+function ramadanCard(info) {
+  const r = ramadanNow(info);
+  if (r.phase !== 'day' && r.phase !== 'night') return '';
+  const h24 = state.settings.clock24;
+  const chip = !r.lastTen ? '' : r.phase === 'night' && r.odd ? 'ليلة وتر من العشر الأواخر' : 'العشر الأواخر';
+  return `<a class="rm-card ${r.phase}" href="#/ramadan" data-ramadan="${r.phase} ${r.n}">
+    <span class="rm-card-ic">${icon('f-lantern', 38)}</span>
+    <span class="rm-card-text"><b>${ramadanTitle(r, num)}</b><small>${ramadanLeft(r)}</small></span>
+    <strong data-rm-left>${countdown(r.to.at - Date.now())}</strong>
+    <i class="rm-bar"><u data-rm-part style="--p:${ramadanPart(r)}%"></u></i>
+    <span class="rm-card-foot"><span>الفجر <b>${clockText(r.fast.fajr.hours, h24)}</b></span>${chip ? `<em>${chip}</em>` : ''}<span>المغرب <b>${clockText(r.fast.maghrib.hours, h24)}</b></span></span>
+  </a>`;
 }
 
 // The time now (wide: its name, or around a prayer its adhan and iqama), then two squares: the

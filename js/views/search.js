@@ -4,6 +4,7 @@ import { CATEGORIES } from '../adhkar-data.js';
 import { icon } from '../icons.js';
 import { state } from '../store.js';
 import { esc, pageHeader } from '../ui.js';
+import { TOOLS } from './tools.js';
 
 const SECTIONS = [
   ['#/home', 'الرئيسية', 'home'],
@@ -66,6 +67,7 @@ export function render(view) {
     }
     const out = [];
     for (const [href, name, ic] of SECTIONS) if (norm(name).includes(q)) out.push([href, ic, name, 'قسم']);
+    for (const [href, name, sub, ic] of TOOLS) if (!SECTIONS.some((s) => s[0] === href) && norm(`${name} ${sub}`).includes(q)) out.push([href, ic, name, 'أداة']);
     for (const c of CATEGORIES) {
       if (norm(c.title).includes(q)) out.push([`#/adhkar/${c.id}`, c.icon || 'book', c.title, 'أذكار']);
       for (const x of c.items) {

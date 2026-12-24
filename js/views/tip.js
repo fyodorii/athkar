@@ -1,11 +1,11 @@
 // «حاسبة البقشيش»: the tip on a bill, and the share of each person when it is split.
 
-import { num, toLatin } from '../dates.js';
+import { amount, money, num, toLatin } from '../dates.js';
 import { icon } from '../icons.js';
 import { save, state } from '../store.js';
 import { esc, haptic, openSheet, pageHeader } from '../ui.js';
 
-const CURRENCIES = [
+export const CURRENCIES = [
   ['SAR', 'ر.س', 'ريال سعودي'],
   ['AED', 'د.إ', 'درهم إماراتي'],
   ['KWD', 'د.ك', 'دينار كويتي'],
@@ -20,9 +20,7 @@ const CURRENCIES = [
 ];
 const PERCENTS = [10, 15, 18, 20];
 const tip = () => (state.tools.tip ??= { currency: 'SAR', pct: 15, custom: 0, people: 1, bill: '' });
-const money = (v) => num((Math.round(v * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-const amount = (s) => Math.max(0, Number(toLatin(String(s)).replace(/[٬,\s]/g, '')) || 0);
-const symbol = (id) => (CURRENCIES.find(([c]) => c === id) || CURRENCIES[0])[1];
+export const symbol = (id) => (CURRENCIES.find(([c]) => c === id) || CURRENCIES[0])[1];
 
 export function render(view) {
   const t = tip();

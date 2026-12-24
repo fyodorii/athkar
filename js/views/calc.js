@@ -1,14 +1,11 @@
 // Two everyday tools: the Saudi VAT calculator (15%) and a stopwatch with a countdown timer.
 
-import { num } from '../dates.js';
+import { amount, money, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { chime, holdAwake, unlockAudio } from '../timers.js';
 import { esc, haptic, pageHeader } from '../ui.js';
 
 const RATE = 0.15;
-const money = (v) => num(v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-// What the user typed, with Arabic digits, the Arabic decimal mark (٫) and thousands marks (٬ ,).
-const amount = (s) => Number(String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٬,\s]/g, '').replace(/٫/g, '.')) || 0;
 
 // «حاسبة ضريبة القيمة المضافة»: add 15% to a price, or take it out of a price that includes it.
 export function renderVat(view) {

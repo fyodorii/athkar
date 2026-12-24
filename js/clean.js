@@ -110,6 +110,7 @@ export function clean(data, base) {
   data.favs = data.favs.filter((x) => typeof x === 'string');
   data.subsCur = like(/^[A-Z]{3}$/, 'SAR')(data.subsCur);
   data.surahRem.list = entries(data.surahRem.list, SURAH_REM);
+  data.khuff.from = Math.min(count(data.khuff.from), Date.now()); // not a wipe yet to come
 
   const t = data.tasbeeh;
   t.ink = color(t.ink);
@@ -124,6 +125,8 @@ export function clean(data, base) {
   o.timecalc.log = entries(o.timecalc.log, LOG);
   o.ahzab.done = flat(o.ahzab.done);
   o.ahzab.start = date(o.ahzab.start);
+  o.zakat.currency = like(/^[A-Z]{3}$/, 'SAR')(o.zakat.currency);
+  for (const k of ['priced', 'hawl']) o.zakat[k] = date(o.zakat[k]);
   if (o.walk) o.walk = isMap(o.walk) ? merge({ startedAt: 0, paused: false, pausedAt: 0, phase: '' }, o.walk) : null;
   return data;
 }

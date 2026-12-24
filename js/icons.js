@@ -95,7 +95,7 @@ const P = {
 const METEO = { 'm-fajr': 'moonset', 'm-sunrise': 'sunrise', 'm-duha': 'horizon', 'm-dhuhr': 'clear-day', 'm-asr': 'partly-cloudy-day', 'm-maghrib': 'sunset', 'm-isha': 'starry-night', 'm-midnight': 'clear-night', 'm-lastThird': 'falling-stars', 'm-wind': 'wind', 'm-zawal': 'sun-hot' };
 
 // Colour pictures for the app's sections: Fluent UI System Icons (MIT, Microsoft): icons/fluent/<name>.svg.
-const FLUENT = new Set(['heart', 'notebook', 'shield_checkmark', 'person_heart', 'book_open', 'book_star', 'calendar', 'ribbon_star', 'alert', 'headphones', 'toolbox', 'number_symbol_square', 'clock', 'clock_alarm', 'home', 'checkmark_circle', 'settings', 'calendar_data_bar', 'warning', 'beach', 'sport', 'mic', 'coin_multiple', 'lightbulb_filament', 'beads', 'breath']);
+const FLUENT = new Set(['heart', 'notebook', 'shield_checkmark', 'person_heart', 'book_open', 'book_star', 'calendar', 'ribbon_star', 'alert', 'headphones', 'toolbox', 'number_symbol_square', 'clock', 'clock_alarm', 'home', 'checkmark_circle', 'settings', 'calendar_data_bar', 'warning', 'beach', 'sport', 'mic', 'coin_multiple', 'lightbulb_filament', 'beads', 'breath', 'lantern', 'khuff', 'zakat', 'plane']);
 
 export function icon(name, size = 22, extra = '') {
   if (typeof name !== 'string') return '';

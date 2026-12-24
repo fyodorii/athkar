@@ -36,6 +36,10 @@ import * as convert from './views/convert.js';
 import * as tip from './views/tip.js';
 import * as timecalc from './views/timecalc.js';
 import * as surahView from './views/surah.js';
+import * as ramadanView from './views/ramadan.js';
+import * as khuffView from './views/khuff.js';
+import * as zakatView from './views/zakat.js';
+import * as safarView from './views/safar.js';
 import { takeRedirect } from './google.js';
 import { CATEGORY_BY_ID } from './adhkar-data.js';
 import { APP_NAME, APP_VERSION, DESIGNER } from './config.js';
@@ -70,6 +74,10 @@ const ROUTES = [
   [/^#\/timeconv$/, 'tools', (v) => convert.render(v)],
   [/^#\/tip$/, 'tools', (v) => tip.render(v)],
   [/^#\/timecalc$/, 'tools', (v) => timecalc.render(v)],
+  [/^#\/ramadan$/, 'tools', (v) => ramadanView.render(v)],
+  [/^#\/khuff$/, 'tools', (v) => khuffView.render(v)],
+  [/^#\/zakat$/, 'tools', (v) => zakatView.render(v)],
+  [/^#\/safar$/, 'tools', (v) => safarView.render(v)],
   [/^#\/masjid$/, 'tools', (v) => adhkar.renderWird(v, 'masjid')],
   [/^#\/prayers$/, 'prayers', (v) => prayersView.render(v)],
   [/^#\/ends$/, 'prayers', (v) => prayersView.renderEnds(v)],
@@ -113,7 +121,7 @@ let current = null;
 let currentHash = '';
 let shownDay = ''; // the day the screen was drawn for
 // Screens whose content depends on the day: drawn again when it changes while they are open.
-const DAY_PAGES = /^#\/(mine|notebook|adhkar|mathur|ruqyah|karb|masjid|worship|prayers|ends|calendar|khatma|debts|subs$|ahzab|baqarah|rawatib|qailulah|nahy|tasbeeh)\b/;
+const DAY_PAGES = /^#\/(mine|notebook|adhkar|mathur|ruqyah|karb|masjid|worship|prayers|ends|calendar|khatma|debts|subs$|ahzab|baqarah|rawatib|qailulah|nahy|tasbeeh|ramadan|khuff|zakat|safar)\b/;
 
 function route() {
   const hash = location.hash || '#/home';

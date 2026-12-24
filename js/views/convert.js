@@ -1,7 +1,7 @@
 // «تحويل الوقت»: one amount of time shown in every other unit at once, from microseconds to
 // years, each line copied with a tap.
 
-import { num, toLatin } from '../dates.js';
+import { amount, num, toLatin } from '../dates.js';
 import { icon } from '../icons.js';
 import { save, state } from '../store.js';
 import { copyText, esc, haptic, openSheet, pageHeader } from '../ui.js';
@@ -20,8 +20,6 @@ export const UNITS = [
 const unit = (id) => UNITS.find(([u]) => u === id) || UNITS[3];
 const conv = () => (state.tools.conv ??= { unit: 'h', value: '5' });
 
-// What the user typed, in Arabic or Latin digits, with either decimal mark.
-const amount = (s) => Number(toLatin(String(s)).replace(/[٬,\s]/g, '')) || 0;
 // Enough digits to be useful without a wall of zeros: large numbers grouped, small ones kept.
 function show(v) {
   if (!isFinite(v)) return '—';

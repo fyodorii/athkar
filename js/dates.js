@@ -12,6 +12,19 @@ export const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'ا
 
 let digitStyle = 'arab';
 export const toLatin = (s) => String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/٬/g, ',');
+// The number typed in a field, in either kind of digits; 0 for what is not a number, or is below zero.
+// A comma parts the thousands («20,000»), or is the decimal mark: the keypads of many countries have no
+// other («5,5»، «1.250,75»).
+export function amount(s) {
+  let t = toLatin(s ?? '').replace(/\s/g, '');
+  const comma = t.lastIndexOf(',');
+  const decimal = comma > t.lastIndexOf('.') && comma === t.indexOf(',') && !/^[1-9]\d{0,2},\d{3}$/.test(t);
+  t = decimal ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  const v = Number(t);
+  return Number.isFinite(v) && v > 0 ? v : 0;
+}
+// An amount of money to its hundredth, a half rounded up (14.925 is held as 14.92499…).
+export const money = (v) => num((Math.round(v * 100 + 1e-6) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 export const latinDigits = () => digitStyle === 'latn';
 export function setDigits(style) {
   digitStyle = style;
@@ -105,6 +118,28 @@ export function minutesText(n) {
   if (n === 2) return 'دقيقتين';
   if (n >= 3 && n <= 10) return `${num(n)} دقائق`;
   return `${num(n)} دقيقة`;
+}
+
+// A count with its noun: «يوم»، «يومان»، «٣ أيام»، «١١ يوماً»، «١٠٠ يوم» (by its last two digits).
+export function counted(n, one, two, few, many) {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  const r = n % 100;
+  return `${num(n)} ${r >= 3 && r <= 10 ? few : r >= 11 ? many : one}`;
+}
+// `after`: the words follow «بعد» or «منذ» (يومين, not يومان).
+export const daysText = (n, after = false) => counted(n, 'يوم', after ? 'يومين' : 'يومان', 'أيام', 'يوماً');
+
+// A length of time in its two largest units: «يومان و٣ ساعات»، «١٩ ساعة و٢٠ دقيقة».
+export function lengthText(ms, after = false) {
+  const min = Math.max(0, Math.floor(ms / 60000));
+  const [d, h, m] = [Math.floor(min / 1440), Math.floor((min % 1440) / 60), min % 60];
+  const parts = [
+    d && daysText(d, after),
+    h && counted(h, 'ساعة', after ? 'ساعتين' : 'ساعتان', 'ساعات', 'ساعة'),
+    m && counted(m, 'دقيقة', after ? 'دقيقتين' : 'دقيقتان', 'دقائق', 'دقيقة'),
+  ].filter(Boolean);
+  return parts.slice(0, 2).join(' و') || 'أقل من دقيقة';
 }
 
 // The Gregorian day ({ y, m, d }) of a Hijri date under the same correction, or null when
