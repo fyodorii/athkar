@@ -17,21 +17,17 @@ const monthsWord = (n) => plural(n, 'شهر واحد', 'شهران', 'أشهر',
 const yearsWord = (n) => plural(n, 'سنة واحدة', 'سنتان', 'سنوات', 'سنة');
 const span = ({ y, m, d }) => [y && yearsWord(y), m && monthsWord(m), (d || (!y && !m)) && daysWord(d)].filter(Boolean).join(' و');
 
-// Whole years, months and days from a to b (a ≤ b) on a calendar given by its month lengths.
+// Whole years, months and days from a to b (a ≤ b) on a calendar given by its month lengths. A day
+// the month does not have (the 31st, a 30th) counts as that month's last day.
 function breakdown(a, b, monthLen) {
-  let y = b.y - a.y;
-  let m = b.m - a.m;
-  let d = b.d - a.d;
+  let months = (b.y - a.y) * 12 + b.m - a.m;
+  let d = b.d - Math.min(a.d, monthLen(b.y, b.m));
   if (d < 0) {
-    m--;
-    const pm = b.m === 1 ? 12 : b.m - 1;
-    d += monthLen(b.m === 1 ? b.y - 1 : b.y, pm);
+    months--;
+    const len = b.m === 1 ? monthLen(b.y - 1, 12) : monthLen(b.y, b.m - 1);
+    d = b.d + len - Math.min(a.d, len);
   }
-  if (m < 0) {
-    y--;
-    m += 12;
-  }
-  return { y, m, d };
+  return { y: Math.floor(months / 12), m: months % 12, d };
 }
 const gregLen = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 

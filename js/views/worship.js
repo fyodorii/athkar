@@ -89,6 +89,8 @@ function fastNote(key) {
   if (h.month === 1 && h.day === 10) return { sub: 'يوم عاشوراء', sunnah: true };
   if (h.month === 10 && h.day === 1) return { sub: 'يوم عيد الفطر', eid: true };
   if (h.month === 12 && h.day === 10) return { sub: 'يوم عيد الأضحى', eid: true };
+  // «لم يُرخَّص في أيام التشريق أن يُصَمن إلا لمن لم يجد الهدي» (صحيح البخاري): also the 13th, though a white day.
+  if (h.month === 12 && h.day >= 11 && h.day <= 13) return { sub: 'أيام التشريق: لا تُصام إلا لحاج لم يجد الهدي' };
   const parts = [];
   if (h.day >= 13 && h.day <= 15) parts.push('من الأيام البيض');
   if (wd === 1 || wd === 4) parts.push(`يوم ${wd === 1 ? 'الاثنين' : 'الخميس'}`);

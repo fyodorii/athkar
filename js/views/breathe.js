@@ -3,7 +3,7 @@
 
 import { num } from '../dates.js';
 import { icon } from '../icons.js';
-import { chime, unlockAudio } from '../timers.js';
+import { chime, holdAwake, unlockAudio } from '../timers.js';
 import { haptic, pageHeader, toggle } from '../ui.js';
 
 const MODES = {
@@ -102,6 +102,7 @@ export function render(view) {
   const stop = () => {
     cancelAnimationFrame(raf);
     start = 0;
+    holdAwake('breathe', false);
     const b = view.querySelector('[data-go]');
     if (b) {
       b.className = 'btn primary wide';
@@ -134,11 +135,13 @@ export function render(view) {
     }
     unlockAudio();
     start = Date.now();
+    holdAwake('breathe', true); // a minute and a half without a touch
     draw();
     frame();
   };
   return { destroy: () => {
     cancelAnimationFrame(raf);
+    holdAwake('breathe', false);
     view.onclick = null;
     view.onchange = null;
   } };

@@ -2,7 +2,7 @@
 
 import { num } from '../dates.js';
 import { icon } from '../icons.js';
-import { chime, unlockAudio } from '../timers.js';
+import { chime, holdAwake, unlockAudio } from '../timers.js';
 import { esc, haptic, pageHeader } from '../ui.js';
 
 const RATE = 0.15;
@@ -88,6 +88,7 @@ let beeps = [];
 let onRing = null; // the page's redraw, while it is open
 const ring = () => {
   cd.end = 0;
+  holdAwake('timer', false);
   cd.left = cd.total;
   chime([0, 0.35, 0.7, 1.05, 1.6, 1.95, 2.3, 2.65]);
   haptic(150, true, true);
@@ -99,6 +100,7 @@ const arm = () => {
   clearTimeout(alarm);
   beeps.forEach(clearTimeout);
   beeps = [];
+  holdAwake('timer', !!cd.end); // a phone asleep would not ring
   if (!cd.end) return;
   const l = cd.end - Date.now();
   for (const s of [3, 2, 1]) if (l - s * 1000 > 0) beeps.push(setTimeout(() => cue(1, 20), l - s * 1000));

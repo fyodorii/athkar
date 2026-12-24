@@ -437,11 +437,14 @@ export function renderEdit(view, id) {
     }
   };
 
+  let keeping = false; // the invoice's photo takes a moment: a second tap must not add it twice
   const keep = async () => {
+    if (keeping) return;
     const x = read();
     if (!x.name) return toast('اكتب اسم الاشتراك');
     if (F.amount.value === '' || !(x.amount >= 0)) return toast('اكتب المبلغ');
     if (x.trial && x.trialEnd < x.start) x.trialEnd = x.start;
+    keeping = true;
     const sub = old || { id: uid(), cancelled: false, cancelledAt: 0 };
     try {
       if (invoice instanceof Blob) {

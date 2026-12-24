@@ -9,6 +9,7 @@ import { today } from '../today.js';
 import { confirmSheet, esc, openSheet, pageHeader } from '../ui.js';
 
 const money = (n) => num(Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }));
+const daysWord = (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومين' : `${num(n)} ${n <= 10 ? 'أيام' : 'يوماً'}`);
 const keyDay = (k) => {
   const [y, m, d] = k.split('-').map(Number);
   return { y, m, d };
@@ -24,7 +25,7 @@ export function render(view) {
       let due = '';
       if (d.due && !d.paid) {
         const left = daysBetween(now, keyDay(d.due));
-        due = `<span class="pill ${left < 0 ? 'warn' : left <= 3 ? 'sun' : 'soft'}">${left < 0 ? `متأخر ${num(-left)} يوماً` : left === 0 ? 'يحلّ اليوم' : `بعد ${num(left)} يوماً`}</span>`;
+        due = `<span class="pill ${left < 0 ? 'warn' : left <= 3 ? 'sun' : 'soft'}">${left < 0 ? `متأخر ${daysWord(-left)}` : left === 0 ? 'يحلّ اليوم' : left === 1 ? 'غداً' : `بعد ${daysWord(left)}`}</span>`;
       }
       return `<button class="db-row ${d.dir} ${d.paid ? 'paid' : ''}" data-id="${d.id}">
         <span class="db-ic">${icon(d.paid ? 'check' : d.dir === 'owe' ? 'arrowDown' : 'arrowUp', 20)}</span>
