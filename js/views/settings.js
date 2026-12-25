@@ -71,8 +71,8 @@ export function render(view) {
     </div>
     <div class="group set">
       <h4>بياناتك</h4>
-      <div class="row" data-offline>${tile('download', 'teal')}<span class="row-label">العمل دون إنترنت<small data-offline-state>جارٍ الفحص…</small></span><button class="btn ghost sm" data-offline-get hidden>حفظ</button></div>
-      ${row('#/settings/account', 'upload', 'blue', 'حساب Google', googleAccount().email ? esc(googleAccount().email) : 'الحفظ في Drive')}
+      <div class="row" data-offline>${tile('wifiOff', 'teal')}<span class="row-label">العمل دون إنترنت<small data-offline-state>جارٍ الفحص…</small></span><button class="btn ghost sm" data-offline-get hidden>حفظ</button></div>
+      ${row('#/settings/account', 'cloud', 'blue', 'حساب Google', googleAccount().email ? esc(googleAccount().email) : 'الحفظ في Drive')}
       <button class="row" data-export>${tile('download', 'green')}<span class="row-label">نسخة احتياطية</span><span class="row-value">تصدير</span></button>
       <label class="row">${tile('upload', 'gray')}<span class="row-label">استعادة نسخة</span><span class="row-value">استيراد</span><input type="file" accept="application/json,.json" hidden data-import></label>
       <p class="hint">بياناتك محفوظة على جهازك. ادخل بحساب Google لتُحفظ في حسابك، أو صدّر نسخة إلى ملفاتك أو iCloud بين حين وآخر.</p>
@@ -173,7 +173,7 @@ export function shareApp() {
 
 // Replaces the app's data with a backup file, once the user has said so.
 async function importBackup(file, view) {
-  if (!(await confirmSheet('تستبدل بيانات هذا الجهاز بما في الملف؟', { ok: 'استعد', danger: false }))) return;
+  if (!(await confirmSheet('يحلّ ما في الملف محلّ بيانات هذا الجهاز؟', { ok: 'استعد', danger: false }))) return;
   try {
     importData(await file.text());
     toast(`${icon('check', 18)} استُعيدت بياناتك`);
@@ -223,7 +223,7 @@ async function offlineShow(view, get = false) {
   const tj = colours ? await (get ? keepTajweed((d, t) => say(`ألوان التجويد… ${num(d)} من ${num(t)}`)) : tajweedKept()) : null;
   if (!at()) return;
   if (!files) return say('لم يُحفظ التطبيق على جهازك بعد؛ أبقه مفتوحاً قليلاً وأنت متصل', true);
-  if (files.kept < files.total) return say(`حُفظ ${num(files.kept)} من ${num(files.total)} ملفاً`, true);
+  if (files.kept < files.total) return say(`حُفظ ${num(files.kept)} من ${counted(files.total, 'ملف', 'ملفين', 'ملفات', 'ملفاً')}`, true);
   if (tj && tj.kept < tj.total) return say('التطبيق محفوظ كله؛ بقيت ألوان التجويد', true);
   say('محفوظ كله على جهازك. الإذاعة والصوتيات وحساب Google وحدها تحتاج اتصالاً');
 }
@@ -308,7 +308,7 @@ function locate(pick) {
       if (location.hash === '#/settings/location') location.replace('#/home');
     },
     (err) => {
-      toast(err.code === 1 ? 'لم يُسمح بالوصول إلى الموقع. فعّله من الإعدادات ← الخصوصية ← خدمات الموقع ← Safari' : 'تعذر تحديد الموقع، اختر مدينتك من القائمة');
+      toast(err.code === 1 ? 'لم يُسمح بالوصول إلى الموقع. فعّله من الإعدادات ← الخصوصية ← خدمات الموقع ← Safari' : 'تعذّر تحديد الموقع، اختر مدينتك من القائمة');
     },
     { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 }
   );
@@ -505,7 +505,7 @@ export function renderFonts(view, tab) {
             ? `<div class="tj-in-set">${tajweedLegend()}</div>
                <div class="row tj-keep" data-tj-keep>
                  ${tile('download', 'indigo')}
-                 <span class="row-label">حفظها للعمل دون إنترنت<small data-tj-state>جارٍ المعرفة…</small></span>
+                 <span class="row-label">حفظها للعمل دون إنترنت<small data-tj-state>جارٍ الفحص…</small></span>
                  <button class="btn ghost sm" data-tj-get hidden>حفظ</button>
                </div>`
             : ''

@@ -477,15 +477,16 @@ function pickAdhkar({ hint, button, added, add, done, skip = () => false }) {
 
 // Into «أذكاري», each with its own counter, its number and its source.
 function pickForMine(redraw) {
-  const have = new Set(state.custom.map((c) => joined(c.text)));
+  // Compared by the letters alone, so one added before its vowels were corrected still counts as added.
+  const have = new Set(state.custom.map((c) => bare(c.text)));
   const textOf = (x) => (x.before ? x.before + '\n' : '') + x.text; // as «أذكاري» keeps it
   pickAdhkar({
     hint: 'اختر ما تريد إضافته إلى أذكارك، بعدده ومصدره. يمكنك تعديله أو حذفه بعد ذلك.',
     button: 'إضافة المحدد إلى أذكاري',
-    added: (x) => have.has(joined(textOf(x))) || have.has(joined(x.text)),
+    added: (x) => have.has(bare(textOf(x))) || have.has(bare(x.text)),
     add(x) {
       state.custom.push({ id: uid(), text: textOf(x), target: x.count, ref: x.ref || '', quran: !!x.quran, today: 0, total: 0, created: Date.now() });
-      have.add(joined(textOf(x)));
+      have.add(bare(textOf(x)));
       return x.id;
     },
     done(ids) {
@@ -867,7 +868,7 @@ export function renderTasbeeh(view, mineId) {
           close();
           const text = src.phrase();
           if (k === 'text') shareText(src.phrase());
-          else shareImage(!isUthmani(text) && NO_MARKS.includes(state.settings.fontTsb) ? text.replace(/[\u064B-\u0652\u0670]/g, '') : joined(text)).catch(() => toast('تعذر إنشاء الصورة'));
+          else shareImage(!isUthmani(text) && NO_MARKS.includes(state.settings.fontTsb) ? text.replace(/[\u064B-\u0652\u0670]/g, '') : joined(text)).catch(() => toast('تعذّر إنشاء الصورة'));
         });
       },
       { title: 'مشاركة' }

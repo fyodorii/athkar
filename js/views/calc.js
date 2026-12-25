@@ -60,7 +60,7 @@ export function renderVat(view) {
   return { destroy: () => ((view.oninput = null), (view.onclick = null)) };
 }
 
-// «ساعة إيقاف ومؤقت»: a stopwatch with laps, and a countdown with a sound at its end.
+// «ساعة إيقاف ومؤقّت»: a stopwatch with laps, and a countdown with a sound at its end.
 const pad = (n) => String(n).padStart(2, '0');
 const fmt = (ms, cs = true) => {
   const t = Math.max(0, ms);
@@ -123,11 +123,11 @@ export function renderStopwatch(view) {
     const w = W();
     const part = (label, name, value) => `<label class="field"><span>${label}</span><input inputmode="numeric" maxlength="4" autocomplete="off" data-set="${name}" value="${fieldNum(value)}"></label>`;
     view.innerHTML = `
-      ${pageHeader('مؤقت وعداد', { back: '#/tools' })}
+      ${pageHeader('مؤقّت وعدّاد', { back: '#/tools' })}
       <section class="card stw">
         <div class="seg-tabs">
           <button class="${tab === 'watch' ? 'on' : ''}" data-stab="watch">العداد${w.start && tab !== 'watch' ? ' •' : ''}</button>
-          <button class="${tab === 'timer' ? 'on' : ''}" data-stab="timer">المؤقت${w.end && tab !== 'timer' ? ' •' : ''}</button>
+          <button class="${tab === 'timer' ? 'on' : ''}" data-stab="timer">المؤقّت${w.end && tab !== 'timer' ? ' •' : ''}</button>
         </div>
         <div class="stw-face" data-face>${tab === 'watch' ? fmt(elapsed()) : fmt(left(), false)}</div>
         ${tab === 'timer' && !r ? `<div class="stw-set">
@@ -174,7 +174,7 @@ export function renderStopwatch(view) {
     }
     const w = W();
     if (e.target.closest('[data-go]')) {
-      if (tab === 'timer' && !w.end && !w.left) return toast('اكتب مدة المؤقت');
+      if (tab === 'timer' && !w.end && !w.left) return toast('اكتب مدة المؤقّت');
       unlockAudio();
       cue(running() ? 2 : 1);
       if (tab === 'watch') {

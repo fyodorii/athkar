@@ -56,16 +56,16 @@ export function render(view) {
     <section class="card sf-card">
       <h4 class="rl-head">${icon('clock', 18)} الجمع بين الصلاتين اليوم</h4>
       <div data-joins></div>
-      <a class="link sf-more" href="#/ends">أوقات الصلوات كلها ${icon('back', 14)}</a>
+      <a class="link sf-more" href="#/ends">أوقات الصلوات كلها ${icon('chevron', 14)}</a>
     </section>
 
-    <h3 class="section-title">${icon('hand', 18)} أدعية السفر</h3>
+    <h3 class="section-title">${icon('dua', 18)} أدعية السفر</h3>
     ${SAFAR_DUAS.map(dua).join('')}
     <section class="card quotes"><h4>${icon('mountain', 18)} في الطريق</h4>${quote(SAFAR_ROAD)}</section>
 
     ${questions('أسئلة المسافر', SAFAR_QUESTIONS)}
     <section class="card quotes"><h4>${icon('book', 18)} أدلة القصر والجمع</h4>${SAFAR_PROOFS.map(quote).join('')}</section>
-    <a class="card pt-link" href="#/khuff">${icon('f-khuff', 24)}<span><b>المسح على الخفين</b><small>ثلاثة أيام بلياليها للمسافر، مع مؤقّت</small></span>${icon('back', 18)}</a>
+    <a class="card pt-link" href="#/khuff">${icon('f-khuff', 24)}<span><b>المسح على الخفين</b><small>ثلاثة أيام بلياليها للمسافر، مع مؤقّت</small></span>${icon('chevron', 18)}</a>
     ${QUOTES_NOTE}`;
   draw();
   view.onclick = (e) => void duaTap(e, SAFAR_DUAS); // its «false» would stop the page's links

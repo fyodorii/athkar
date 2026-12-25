@@ -88,7 +88,7 @@ export async function keepAwake(on) {
   }
 }
 
-// What else needs the screen on while it runs (the countdown of «مؤقت وعداد», the breathing exercise).
+// What else needs the screen on while it runs (the countdown of «مؤقّت وعدّاد», the breathing exercise).
 const holds = new Set();
 export function holdAwake(what, on) {
   if (on) holds.add(what);

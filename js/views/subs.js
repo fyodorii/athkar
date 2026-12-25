@@ -15,7 +15,7 @@ import { today } from '../today.js';
 import { confirmSheet, esc, openSheet, pageHeader, toast, toggle } from '../ui.js';
 
 export const CURRENCIES = { SAR: 'ر.س', USD: '$', EUR: '€', GBP: '£', AED: 'د.إ', KWD: 'د.ك', QAR: 'ر.ق', BHD: 'د.ب', OMR: 'ر.ع', EGP: 'ج.م', JOD: 'د.أ', TRY: '₺' };
-const CUR_NAMES = { SAR: 'ريال سعودي', USD: 'دولار أمريكي', EUR: 'يورو', GBP: 'جنيه إسترليني', AED: 'درهم إماراتي', KWD: 'دينار كويتي', QAR: 'ريال قطري', BHD: 'دينار بحريني', OMR: 'ريال عماني', EGP: 'جنيه مصري', JOD: 'دينار أردني', TRY: 'ليرة تركية' };
+const CUR_NAMES = { SAR: 'ريال سعودي', USD: 'دولار أمريكي', EUR: 'يورو', GBP: 'جنيه إسترليني', AED: 'درهم إماراتي', KWD: 'دينار كويتي', QAR: 'ريال قطري', BHD: 'دينار بحريني', OMR: 'ريال عُماني', EGP: 'جنيه مصري', JOD: 'دينار أردني', TRY: 'ليرة تركية' };
 const COLORS = ['#c2416f', '#d0453b', '#e06a2c', '#c38f22', '#6f9a2c', '#2f9466', '#2c8a80', '#2f7fa6', '#3b6fe0', '#5a4fd6', '#8a4fc0', '#59606e'];
 // How often: the choices of the list, then «مخصص» (every n days, weeks, months or years).
 const PRESETS = [

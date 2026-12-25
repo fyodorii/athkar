@@ -1,11 +1,26 @@
-Three of the fonts in this folder were changed for this app. In them the marks above and below the
-letters are drawn where they are usually seen, instead of being moved there from far away by the
-font's positioning rules, which some browsers skip (a kasra then looked like a fatha):
+Some of the fonts in this folder were changed for this app:
 
-- tajawal-arabic-300, -500, -700: Tajawal. Copyright 2018 Boutros International. (http://www.boutrosfonts.com)
+- tajawal-arabic-200, -300, -400, -500, -700, -800, -900: Tajawal. Copyright 2018 Boutros International. (http://www.boutrosfonts.com)
 - plex-arabic-400, -600, -700: named "Mawaqeet Sans Arabic" here, derived from a font with this
   notice: Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
 - ruqaa-arabic-400, -700: Aref Ruqaa. Copyright 2015-2020 The Aref Ruqaa Project Authors (https://github.com/alif-type/aref-ruqaa), with Reserved Font Name EURM10.
+
+In tajawal-arabic-300, -500, -700, plex-arabic and ruqaa-arabic the marks above and below the letters
+are drawn where they are usually seen, instead of being moved there from far away by the font's
+positioning rules, which some browsers skip (a kasra then looked like a fatha).
+
+In all the tajawal-arabic files the zero (٠) is round, where the font draws a small diamond, and the
+two separators of numbers (٫ and ٬), which the font does not have, are those of "Mawaqeet Sans Arabic".
+
+The fonts whose Latin letters were put in files of their own, unchanged:
+
+- noto-kufi: Noto Kufi Arabic. Copyright 2019-2022 Google LLC. All Rights Reserved.
+- noto-naskh: Noto Naskh Arabic. Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+- kufam: Copyright 2019 The Kufam Project Authors (https://github.com/originaltype/kufam)
+- el-messiri: Copyright 2015 The El Messiri Project Authors (https://github.com/Gue3bara/El-Messiri)
+- readex-pro: Copyright 2019 The Readex Pro Project Authors (https://github.com/ThomasJockin/readexpro)
+- markazi-text: Copyright 2017 The Markazi Text Project Authors (https://github.com/BornaIz/markazitext)
+- scheherazade-new: Copyright (c) 1994-2026 SIL Global (https://www.sil.org/), with Reserved Font Names "Scheherazade" and "SIL".
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

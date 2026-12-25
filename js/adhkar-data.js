@@ -73,7 +73,7 @@ export const CATEGORIES = [
     id: 'masjid',
     title: 'أذكار المسجد',
     subtitle: 'الذهاب إليه، ودخوله، والخروج منه',
-    icon: 'f-home',
+    icon: 'mosque',
     tone: 'teal',
     items: list('masjid', [
       {
@@ -98,7 +98,7 @@ export const CATEGORIES = [
     id: 'suq',
     title: 'ذكر دخول السوق',
     subtitle: 'ما يقال عند دخول السوق',
-    icon: 'bag',
+    icon: 'shop',
     tone: 'amber',
     items: list('suq', [
       {

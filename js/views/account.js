@@ -96,7 +96,7 @@ export function render(view) {
       return run('save', saveToDrive, 'حُفظت بياناتك في حسابك');
     }
     if (e.target.closest('[data-restore]')) {
-      if (!(await confirmSheet('تستبدل بيانات هذا الجهاز بالنسخة المحفوظة في حسابك؟', { ok: 'استعد', danger: false }))) return;
+      if (!(await confirmSheet('تحلّ النسخة المحفوظة في حسابك محلّ بيانات هذا الجهاز؟', { ok: 'استعد', danger: false }))) return;
       return run('restore', restoreFromDrive, 'استُعيدت بياناتك من حسابك');
     }
     if (e.target.closest('[data-out]')) {

@@ -52,7 +52,7 @@ export const FONT_NAMES = {
   messiri: 'المسيري',
   readex: 'ريدكس',
   naskh: 'نوتو نسخ',
-  apple: 'خط أبل',
+  apple: 'خط آبل',
 };
 // Fonts for the verses of the Quran; the Hafs font stays behind each for the verse-end signs.
 export const QURAN_FONTS = {

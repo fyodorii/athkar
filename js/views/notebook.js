@@ -8,7 +8,7 @@ import { editCustom } from './adhkar.js';
 
 // The list and its words.
 const KINDS = {
-  dua: { key: 'notebook', href: '#/notebook', sub: 'دفتر أدعيتك الخاصة', one: 'الدعاء', add: 'دعاء جديد', search: 'أدعيتك', empty: ['hand', 'دفتر أدعيتك', 'اكتب أدعيتك التي تحب أن تدعو بها، لنفسك ولوالديك ولمن تحب.'], hint: 'اكتب دعاءك هنا…' },
+  dua: { key: 'notebook', href: '#/notebook', sub: 'دفتر أدعيتك الخاصة', one: 'الدعاء', add: 'دعاء جديد', search: 'أدعيتك', empty: ['dua', 'دفتر أدعيتك', 'اكتب أدعيتك التي تحب أن تدعو بها، لنفسك ولوالديك ولمن تحب.'], hint: 'اكتب دعاءك هنا…' },
 };
 
 let query = '';
@@ -181,7 +181,7 @@ function editNote(kind, n, redraw) {
           image = await shrink(file);
           drawPic();
         } catch (err) {
-          toast('تعذر قراءة الصورة');
+          toast('تعذّرت قراءة الصورة');
         }
       });
       form.addEventListener('submit', (e) => {

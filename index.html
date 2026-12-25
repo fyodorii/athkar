@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <!-- What the page may run and reach. The two hashes are the inline scripts below, written by scripts/offline.mjs. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oAoaYejqpcvhzSz3kGVdrqSNl6avWckXoqQIFLfQ9eA=' 'sha256-0SGjv39FME2Bp72Uk7BKrh/XPI9Wr4EUAUgZEoGp5kU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data: blob: https://verses.quran.foundation; media-src 'self' data: blob: https:; connect-src 'self' https://mawaqit-reminders.mawaqit-athkar.workers.dev https://www.googleapis.com https://oauth2.googleapis.com https://api.bigdatacloud.net https://verses.quran.foundation; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FVKmblhCAJlQ04P7icEOy1dLk8xpiyR61ADlgeTrNW0=' 'sha256-Au3Qw47fkUIhggj6H/FR2gyPmaqFkMAE4vxFeu+F4xo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data: blob: https://verses.quran.foundation; media-src 'self' data: blob: https:; connect-src 'self' https://mawaqit-reminders.mawaqit-athkar.workers.dev https://www.googleapis.com https://oauth2.googleapis.com https://api.bigdatacloud.net https://verses.quran.foundation; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'" />
     <title>مواقيت</title>
     <meta name="description" content="مواقيت الصلاة والأذكار، متابعة العبادات، الختمة، السنن الرواتب، والزكاة وحاسبة التاريخ الهجري." />
     <meta name="theme-color" content="#2f6b5c" />
@@ -30,7 +30,7 @@
         }
         // The chosen fonts, before the first paint (same stacks as FONTS in js/ui.js).
         var sys = "-apple-system, 'SF Arabic', 'Geeza Pro', system-ui, sans-serif";
-        var f = { tajawal: "'Tajawal', " + sys, cairo: "'Cairo', " + sys, plex: "'Plex', " + sys, vazirmatn: "'Vazirmatn', " + sys, amiri: "'Amiri', serif", lateef: "'Lateef', 'Amiri', serif", ruqaa: "'Aref Ruqaa', 'Amiri', serif" };
+        var f = { tajawal: "'Tajawal', " + sys, cairo: "'Cairo', " + sys, plex: "'Plex', " + sys, vazirmatn: "'Vazirmatn', " + sys, amiri: "'Amiri', serif", lateef: "'Lateef', 'Amiri', serif", ruqaa: "'Aref Ruqaa', 'Amiri', serif", scheherazade: "'Scheherazade', 'Amiri', serif", markazi: "'Markazi', 'Amiri', serif", kufi: "'Noto Kufi', " + sys, kufam: "'Kufam', " + sys, messiri: "'El Messiri', " + sys, readex: "'Readex', " + sys, naskh: "'Noto Naskh', 'Amiri', serif", apple: sys };
         var r = document.documentElement.style;
         if (f[st.fontText]) r.setProperty('--font-text', f[st.fontText]);
         if (f[st.fontUi]) r.setProperty('--font-ui', f[st.fontUi]);
@@ -98,7 +98,7 @@
           if (!tried) return repair();
           var box = document.createElement('div');
           box.setAttribute('style', 'position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#f4f3ee;color:#1d3631;font:16px -apple-system,system-ui,sans-serif;direction:rtl');
-          box.innerHTML = '<b style="font-size:20px">تعذر تشغيل التطبيق</b><span>تأكد من الاتصال بالإنترنت ثم اضغط «إعادة المحاولة».</span><button style="padding:12px 22px;border:0;border-radius:14px;background:#2f6b5c;color:#fff;font:inherit;font-weight:700">إعادة المحاولة</button><small style="direction:ltr;opacity:.6;max-width:90vw;word-break:break-word"></small>';
+          box.innerHTML = '<b style="font-size:20px">تعذّر تشغيل التطبيق</b><span>تأكد من الاتصال بالإنترنت ثم اضغط «إعادة المحاولة».</span><button style="padding:12px 22px;border:0;border-radius:14px;background:#2f6b5c;color:#fff;font:inherit;font-weight:700">إعادة المحاولة</button><small style="direction:ltr;opacity:.6;max-width:90vw;word-break:break-word"></small>';
           box.querySelector('small').textContent = errors.slice(0, 3).join(' | ');
           box.querySelector('button').onclick = repair;
           document.body.appendChild(box);

@@ -173,7 +173,7 @@ export function render(view) {
           .join('')}
       </div>
 
-      <button class="btn primary wide" data-full>${icon('widget', 18)} ملء الشاشة</button>
+      <button class="btn primary wide" data-full>${icon('fullscreen', 18)} ملء الشاشة</button>
       <p class="hint center">ملء الشاشة يُبقي الشاشة مضاءة، فتستعمل الجهاز ساعةَ مكتب في الوضع الطولي أو العرضي. اضغط على الشاشة لتظهر أزرار الإغلاق.</p>`;
   };
 
