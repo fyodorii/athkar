@@ -177,7 +177,7 @@ export function renderDuration(view) {
         <div class="row">
           <span class="row-icon">${icon('play', 20)}</span>
           <span class="row-label">بدء المرحلة التالية تلقائياً<small>تبدأ الاستراحة بعد التركيز بلا ضغط زر</small></span>
-          ${toggle('auto', p.auto !== false)}
+          ${toggle('auto', p.auto !== false, 'بدء المرحلة التالية تلقائياً')}
         </div>
       </div>
 

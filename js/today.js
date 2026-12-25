@@ -42,7 +42,6 @@ export function today(now = new Date()) {
     tomorrow.duha,
   ].sort((a, b) => a.at - b.at);
   const next = timeline.find((x) => x.at > t) || tomorrow.duha;
-  const prev = [...timeline].reverse().find((x) => x.at <= t) || { ...yesterday.lastThird };
 
   // The prayer whose time it is now (Isha runs until Fajr), and the next one.
   const prayers = [yesterday.isha, ...PRAYERS.map((k) => times[k]), tomorrow.fajr];
@@ -52,14 +51,13 @@ export function today(now = new Date()) {
   return {
     ...cache.value,
     next,
-    prev,
     nextPrayer,
     lastPrayer,
     yesterday,
     tomorrow,
     adhan: adhanNow(lastPrayer, t),
     weekday,
-    isFriday: weekday === 5,
+    isFriday: weekday === 5 && t < times.maghrib.at, // its day ends as the sun sets, and the hour of answer with it
     period: periodNow(times, night, t),
   };
 }

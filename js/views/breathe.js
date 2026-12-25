@@ -4,7 +4,7 @@
 import { num } from '../dates.js';
 import { icon } from '../icons.js';
 import { chime, holdAwake, unlockAudio } from '../timers.js';
-import { haptic, pageHeader, toggle } from '../ui.js';
+import { haptic, pageHeader } from '../ui.js';
 
 const MODES = {
   537: { name: '٥-٣-٧', sub: 'شهيق ٥ ثوانٍ، حبس ٣، زفير ٧', phases: [
@@ -57,7 +57,7 @@ export function render(view) {
           <div class="br-text"><b data-word>${start ? '' : 'جاهز؟'}</b><strong data-sec></strong><small data-how>${start ? '' : `${num(ROUNDS)} دورات`}</small></div></div>
         <p class="br-round" data-round>${start ? '' : '&nbsp;'}</p>
         <button class="btn ${start ? 'ghost' : 'primary'} wide" data-go>${start ? 'إيقاف' : `${icon('play', 18)} ابدأ`}</button>
-        <label class="card br-opt"><span class="br-label">${icon('sound', 20)} صوت عند كل مرحلة<small>مع الاهتزاز: نقرة للشهيق، نقرتان للحبس، ثلاث للزفير</small></span>${toggle('br-sound', sound)}</label>
+        <label class="card br-opt"><span class="br-label">${icon('sound', 20)} صوت عند كل مرحلة<small>مع الاهتزاز: نقرة للشهيق، نقرتان للحبس، ثلاث للزفير</small></span><span class="switch"><input type="checkbox" name="br-sound" ${sound ? 'checked' : ''}><span></span></span></label>
         <ol class="card br-steps">${PHASES.map(([, w, how, s]) => `<li><b>${w} ${num(s)} ثوانٍ</b><small>${how}</small></li>`).join('')}</ol>
         <p class="hint">جرّبه ${num(ROUNDS)} دورات قبل النوم أو في أثناء القلق. تمرين للاسترخاء، ولا يغني عن استشارة الطبيب ولا عن علاج الضغط.</p>
       </section>`;

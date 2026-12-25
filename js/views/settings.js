@@ -49,24 +49,24 @@ export function render(view) {
         </div></div>
       ${row('#/settings/fonts', 'type', 'green', 'الخطوط والألوان', `<i class="set-dot" style="--c:${ACCENTS.find((a) => a[0] === s.accent)?.[2] || ACCENTS[0][2]}"></i>${esc(FONT_NAMES[s.fontText] || '')}`)}
       ${row('#/settings/icon', 'stars', 'gold', 'أيقونة التطبيق', APP_ICONS.find((x) => x[0] === iconName(s.appIcon))[1])}
-      <div class="row">${tile('layers', 'gray')}<span class="row-label">تصميم مسطّح<small>بلا زجاج سائل</small></span>${toggle('flat', s.flat)}</div>
+      <div class="row">${tile('layers', 'gray')}<span class="row-label">تصميم مسطّح<small>بلا زجاج سائل</small></span>${toggle('flat', s.flat, 'تصميم مسطّح')}</div>
       <div class="row">${tile('digits', 'blue')}<span class="row-label">الأرقام</span>
         <div class="seg-mini" data-digits>
           ${[['arab', '١٢٣'], ['latn', '123']].map(([v, l]) => `<button data-raw class="${s.digits === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}
         </div></div>
-      <div class="row">${tile('clock', 'indigo')}<span class="row-label">نظام ٢٤ ساعة</span>${toggle('clock24', s.clock24)}</div>
+      <div class="row">${tile('clock', 'indigo')}<span class="row-label">نظام ٢٤ ساعة</span>${toggle('clock24', s.clock24, 'نظام ٢٤ ساعة')}</div>
     </div>
     <div class="group set">
       <h4>الرئيسية والأدوات</h4>
       ${row('#/settings/order', 'grid', 'teal', 'الترتيب والتخصيص<small>الرئيسية والأدوات والقائمة الجانبية</small>')}
-      <div class="row">${tile('clock', 'gray')}<span class="row-label">ساعة أعلى الرئيسية</span>${toggle('topClock', s.topClock)}</div>
+      <div class="row">${tile('clock', 'gray')}<span class="row-label">ساعة أعلى الرئيسية</span>${toggle('topClock', s.topClock, 'ساعة أعلى الرئيسية')}</div>
     </div>
     <div class="group set">
       <h4>السبحة والعداد</h4>
       <button class="row" data-tasbeeh>${tile('beads', 'green')}<span class="row-label">إعدادات السبحة<small>الذكر والهدف والألوان وتنبيه الأعداد</small></span>${icon('chevron', 18, 'muted')}</button>
       <button class="row" data-counter>${tile('hash', 'blue')}<span class="row-label">إعدادات العداد<small>الاهتزاز والتنبيه والخط وشكل الصفحات</small></span>${icon('chevron', 18, 'muted')}</button>
-      <div class="row">${tile('vibrate', 'red')}<span class="row-label">الاهتزاز<small>${s.haptics ? 'عند العدّ والتسجيل وتنبيه الأعداد' : 'متوقف في كل التطبيق'}</small></span>${toggle('haptics', s.haptics)}</div>
-      <div class="row">${tile('sun', 'amber')}<span class="row-label">إبقاء الشاشة مضاءة<small>والتطبيق مفتوح</small></span>${toggle('awake', s.awake)}</div>
+      <div class="row">${tile('vibrate', 'red')}<span class="row-label">الاهتزاز<small>${s.haptics ? 'عند العدّ والتسجيل وتنبيه الأعداد' : 'متوقف في كل التطبيق'}</small></span>${toggle('haptics', s.haptics, 'الاهتزاز')}</div>
+      <div class="row">${tile('sun', 'amber')}<span class="row-label">إبقاء الشاشة مضاءة<small>والتطبيق مفتوح</small></span>${toggle('awake', s.awake, 'إبقاء الشاشة مضاءة')}</div>
       <p class="hint">على الآيفون يُحَسّ الاهتزاز بعد تفعيل «اللمس الاهتزازي للنظام» في إعدادات الجهاز ← الأصوات واللمس.</p>
     </div>
     <div class="group set">
@@ -466,7 +466,7 @@ export function renderFonts(view, tab) {
     ({
       app: `<div class="fx-prev app"><b>مواقيت الصلاة</b><p>نص الواجهة بخط ${FONT_NAMES[s.fontUi]}، وهذا لون التطبيق.</p><span class="fx-btn">${icon('check', 16)} زر</span></div>`,
       adhkar: `<div class="fx-prev"><p class="dhikr-text" style="--scale:${s.textScale || 1}">سبحان الله وبحمده، سبحان الله العظيم</p></div>`,
-      quran: `<div class="fx-prev quran"><p class="dhikr-text hafs ${qcfOn() ? 'qcf' : ''}">﴿${qcfOn() ? qcfHtml(QCF_SAMPLE) : 'ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ'}﴾</p></div>`,
+      quran: `<div class="fx-prev quran"><p class="dhikr-text hafs ${qcfOn() ? 'qcf' : ''}">﴿${qcfOn() ? qcfHtml(QCF_SAMPLE) : 'ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ'}﴾</p></div>`,
       tsb: `<div class="fx-prev fx-tsb"><p class="tsb-sample" style="font-size:${Math.min(56, T.fontSize || 40)}px">سبحان الله وبحمده</p></div>`,
     })[k];
   const panes = {
@@ -489,7 +489,7 @@ export function renderFonts(view, tab) {
         ${head('لون الآيات', (QURAN_COLORS[s.quranColor] || QURAN_COLORS.blue)[0])}${swatches('quranColor', QURAN_COLORS, s.quranColor || 'blue')}</div>
       <div class="group fonts">${head('نوع الخط', (QURAN_FONTS[s.fontQuran || 'qcf'] || QURAN_FONTS.qcf)[0])}
         <div class="f-grid q-grid" data-qfont>
-          ${Object.entries(QURAN_FONTS).map(([v, [name, fam]]) => `<button class="${(s.fontQuran || 'qcf') === v ? 'on' : ''}" data-v="${v}"><small>${name}</small>${(s.fontQuran || 'qcf') === v ? `<i>${icon('check', 14)}</i>` : ''}${v === 'qcf' ? `<b class="qcf">${qcfHtml(QCF_SAMPLE_SHORT, false)}</b>` : `<b style="font-family:${fam}">ٱلۡحَمۡدُ لِلَّهِ</b>`}</button>`).join('')}
+          ${Object.entries(QURAN_FONTS).map(([v, [name, fam]]) => `<button class="${(s.fontQuran || 'qcf') === v ? 'on' : ''}" data-v="${v}"><small>${name}</small>${(s.fontQuran || 'qcf') === v ? `<i>${icon('check', 14)}</i>` : ''}${v === 'qcf' ? `<b class="qcf">${qcfHtml(QCF_SAMPLE_SHORT, false)}</b>` : `<b style="font-family:${fam}">ٱلۡحَمۡدُ لِلَّهِ</b>`}</button>`).join('')}
         </div>
         ${
           qcfOn()
@@ -499,7 +499,7 @@ export function renderFonts(view, tab) {
         }
       </div>
       <div class="group">
-        <div class="row">${tile('palette', 'green')}<span class="row-label">ألوان التجويد<small>${qcfOn() ? 'في آيات الأذكار وسورتي السجدة والملك' : 'في سورتي السجدة والملك، ومع «مصحف المجمع» في كل الآيات'}</small></span>${toggle('msTajweed', s.msTajweed !== false)}</div>
+        <div class="row">${tile('palette', 'green')}<span class="row-label">ألوان التجويد<small>${qcfOn() ? 'في آيات الأذكار وسورتي السجدة والملك' : 'في سورتي السجدة والملك، ومع «مصحف المجمع» في كل الآيات'}</small></span>${toggle('msTajweed', s.msTajweed !== false, 'ألوان التجويد')}</div>
         ${
           s.msTajweed !== false
             ? `<div class="tj-in-set">${tajweedLegend()}</div>

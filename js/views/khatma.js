@@ -45,7 +45,7 @@ export function render(view) {
     const sessions = (n) => counted(n, 'جلسة واحدة', 'جلستان', 'جلسات', 'جلسة');
     const status = i.done ? ['ok', 'أتممت الختمة'] : c > 0 ? ['ok', `متقدم (${sessions(c)})`] : c < 0 ? ['late', `متأخر (${sessions(-c)})`] : ['ok', 'منتظم'];
     const inWird = Math.max(0, Math.min(1, (i.pos - i.wirdFrom) / (i.wirdTo - i.wirdFrom + 1)));
-    return `<section class="card kh" data-k="${k.id}" style="--kc:${i.color}">
+    return `<section class="card kh" data-k="${k.id}" style="--kc:${i.color};--kd:${i.deep}">
       <div class="kh-head"><b>${esc(k.name)}</b><button class="icon-btn" data-more aria-label="تعديل الختمة">${icon('edit', 20)}</button></div>
       <div class="kh-row"><span>نطاق الختمة</span><b>(${verse(pageStart(i.from))}) إلى (${verse(pageEnd(i.to))})</b></div>
       <div class="kh-commit">
@@ -113,11 +113,11 @@ export function render(view) {
          <b data-page></b>
          <button class="icon-btn" data-d="1" aria-label="أكثر">${icon('plus', 22)}</button>
        </div>
-       <input class="kh-range" type="range" min="${i.from}" max="${i.to}" step="1" value="${page}" data-range>
+       <input class="kh-range" type="range" min="${i.from}" max="${i.to}" step="1" value="${page}" data-range aria-label="الصفحة">
        <div class="sheet-actions"><button class="btn primary" data-ok>سجّل</button></div>`,
       (el, close) => {
         const show = () => {
-          el.querySelector('[data-page]').textContent = `صفحة ${num(page)} • ${verse(pageEnd(page))}`;
+          el.querySelector('[data-page]').innerHTML = `صفحة ${num(page)}<small>${verse(pageEnd(page))}</small>`;
           el.querySelector('[data-range]').value = page;
         };
         show();

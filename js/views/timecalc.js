@@ -109,7 +109,7 @@ export function render(view) {
           ? `<section class="group tc-in">
               ${dateRow('from', 'من')}
               ${dateRow('to', 'إلى')}
-              <div class="row"><span class="row-icon">${icon('clock', 20)}</span><span class="row-label">دقيق إلى الثانية</span>${toggle('precise', c.precise)}</div>
+              <div class="row"><span class="row-icon">${icon('clock', 20)}</span><span class="row-label">دقيق إلى الثانية</span>${toggle('precise', c.precise, 'دقيق إلى الثانية')}</div>
             </section>`
           : `<section class="group tc-in">
               ${dateRow('base', 'ابدأ من')}
@@ -126,7 +126,7 @@ export function render(view) {
                   ${part('h', 'ساعة')}${part('m', 'دقيقة')}${c.precise ? part('s', 'ثانية') : ''}
                 </span>
               </div>
-              <div class="row"><span class="row-icon">${icon('clock', 20)}</span><span class="row-label">دقيق إلى الثانية</span>${toggle('precise', c.precise)}</div>
+              <div class="row"><span class="row-icon">${icon('clock', 20)}</span><span class="row-label">دقيق إلى الثانية</span>${toggle('precise', c.precise, 'دقيق إلى الثانية')}</div>
             </section>`
       }
       <button class="btn primary wide" data-go>${icon('check', 18)} احسب</button>

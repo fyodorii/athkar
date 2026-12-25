@@ -11,12 +11,12 @@ const SYS = "-apple-system, 'SF Arabic', 'Geeza Pro', system-ui, sans-serif";
 // Their full palettes (light and dark) are in css/app.css under [data-accent].
 export const ACCENTS = [
   ['sage', 'زمردي', '#2f6b5c'],
-  ['green', 'أخضر', '#1a7a60'],
-  ['teal', 'فيروزي', '#0e7187'],
-  ['blue', 'أزرق', '#2563b8'],
+  ['green', 'أخضر', '#176c55'],
+  ['teal', 'فيروزي', '#0c687c'],
+  ['blue', 'أزرق', '#225db0'],
   ['violet', 'بنفسجي', '#6347c0'],
-  ['rose', 'عنابي', '#a83c55'],
-  ['gold', 'ذهبي', '#8c6118'],
+  ['rose', 'عنابي', '#a03951'],
+  ['gold', 'ذهبي', '#7e5714'],
   ['graphite', 'رمادي', '#3d4a5c'],
 ];
 
@@ -100,8 +100,11 @@ export const WEIGHTS = [
   [900, 'ثقيل'],
 ];
 
-export const esc = (s) =>
-  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// A shadda goes before its vowel: written after it (the order Unicode gives them), some fonts do not
+// join the two, and an iPhone may draw one over the other.
+export const joined = (s) => String(s ?? '').replace(/([\u064B-\u0650])\u0651/g, '\u0651$1');
+
+export const esc = (s) => joined(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // Text as it is searched: without its marks, and with one shape for the letters written in several.
 export const norm = (s) => String(s).replace(/[ً-ٰٟـۖ-ۭ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
@@ -201,6 +204,7 @@ export function openSheet(content, onMount, { title = '' } = {}) {
       <div class="sheet-body">${content}</div>
     </div>`;
   wrap.dataset.at = Date.now();
+  wrap.dataset.page = location.hash;
   root.appendChild(wrap);
   document.body.classList.add('sheet-open');
   // The keyboard moves to the sheet (its opener would open it again), and back when it closes.
@@ -236,11 +240,11 @@ export function openSheet(content, onMount, { title = '' } = {}) {
 // Drawing the page again or reloading the app now would throw it away.
 export const busy = () => !!document.querySelector('#sheet-root .sheet-wrap, .sb-form') || !!document.activeElement?.matches('input, textarea, select');
 
-// Closes the sheets opened before a move to another page (one opened with the move itself, in
-// the same moment, stays).
+// Closes the sheets of the page being left (one opened for the new page, just after its address was
+// set, stays): the old page would draw itself over the new one from a sheet left open.
 export function closeSheets() {
   const before = Date.now() - 150;
-  for (const w of document.querySelectorAll('#sheet-root .sheet-wrap')) if (Number(w.dataset.at) < before) w.close?.();
+  for (const w of document.querySelectorAll('#sheet-root .sheet-wrap')) if (w.dataset.page !== location.hash || Number(w.dataset.at) < before) w.close?.();
 }
 
 export function confirmSheet(message, { ok = 'حذف', danger = true } = {}) {
@@ -289,9 +293,9 @@ export function pageHeader(title, { back, actions = '', sub = '' } = {}) {
   </header>`;
 }
 
-// Toggle switch markup; the caller listens for "change" on the input.
-export function toggle(name, on, attrs = '') {
-  return `<label class="switch"><input type="checkbox" name="${name}" ${on ? 'checked' : ''} ${attrs}><span></span></label>`;
+// Toggle switch markup, `label` being what it is read as; the caller listens for "change" on the input.
+export function toggle(name, on, label, attrs = '') {
+  return `<label class="switch"><input type="checkbox" name="${name}" aria-label="${label}" ${on ? 'checked' : ''} ${attrs}><span></span></label>`;
 }
 
 // Circular progress ring (SVG) for counters.

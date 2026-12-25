@@ -12,7 +12,7 @@ import { daysBetween } from '../occasions.js';
 import { addDays, dayKey } from '../prayer.js';
 import { save, state, uid } from '../store.js';
 import { today } from '../today.js';
-import { confirmSheet, esc, openSheet, pageHeader, toast } from '../ui.js';
+import { confirmSheet, esc, openSheet, pageHeader, toast, toggle } from '../ui.js';
 
 export const CURRENCIES = { SAR: 'ر.س', USD: '$', EUR: '€', GBP: '£', AED: 'د.إ', KWD: 'د.ك', QAR: 'ر.ق', BHD: 'د.ب', OMR: 'ر.ع', EGP: 'ج.م', JOD: 'د.أ', TRY: '₺' };
 const CUR_NAMES = { SAR: 'ريال سعودي', USD: 'دولار أمريكي', EUR: 'يورو', GBP: 'جنيه إسترليني', AED: 'درهم إماراتي', KWD: 'دينار كويتي', QAR: 'ريال قطري', BHD: 'دينار بحريني', OMR: 'ريال عماني', EGP: 'جنيه مصري', JOD: 'دينار أردني', TRY: 'ليرة تركية' };
@@ -286,9 +286,9 @@ export function renderEdit(view, id) {
       </section>
 
       <section class="group list">
-        <div class="row">${tile('gift')}<span class="row-label">فترة تجربة مجانية<small>أول دفعة عند نهايتها</small></span>${sw('trial', s.trial)}</div>
+        <div class="row">${tile('gift')}<span class="row-label">فترة تجربة مجانية<small>أول دفعة عند نهايتها</small></span>${toggle('trial', s.trial, 'فترة تجربة مجانية')}</div>
         <div class="row sub" data-show="trial" ${s.trial ? '' : 'hidden'}><span class="row-label">تنتهي التجربة في</span><input name="trialEnd" type="date" aria-label="تنتهي التجربة في" value="${s.trialEnd}"></div>
-        <div class="row">${tile('clock')}<span class="row-label">له تاريخ انتهاء<small>لا يتجدد بعده</small></span>${sw('ends', s.ends)}</div>
+        <div class="row">${tile('clock')}<span class="row-label">له تاريخ انتهاء<small>لا يتجدد بعده</small></span>${toggle('ends', s.ends, 'له تاريخ انتهاء')}</div>
         <div class="row sub" data-show="ends" ${s.ends ? '' : 'hidden'}><span class="row-label">ينتهي في</span><input name="end" type="date" aria-label="ينتهي في" value="${s.end}"></div>
       </section>
 
@@ -478,7 +478,6 @@ export function renderEdit(view, id) {
 }
 
 const tile = (name) => `<span class="row-icon">${icon(name, 19)}</span>`;
-const sw = (name, on) => `<label class="switch"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span></span></label>`;
 function autosize(t) {
   t.style.height = 'auto';
   t.style.height = `${t.scrollHeight}px`;

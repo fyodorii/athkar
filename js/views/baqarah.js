@@ -9,7 +9,7 @@ import { renderPager } from './pager.js';
 
 const PAGES = 48; // al-Baqarah fills pages 2–49 of the Madinah Mushaf
 // al-Isra 45, from the Hafs Mushaf data.
-const ISRA_45 = 'وَإِذَا قَرَأۡتَ ٱلۡقُرۡءَانَ جَعَلۡنَا بَيۡنَكَ وَبَيۡنَ ٱلَّذِينَ لَا يُؤۡمِنُونَ بِٱلۡأٓخِرَةِ حِجَابٗا مَّسۡتُورٗا ﰬ';
+const ISRA_45 = 'وَإِذَا قَرَأۡتَ ٱلۡقُرۡءَانَ جَعَلۡنَا بَيۡنَكَ وَبَيۡنَ ٱلَّذِينَ لَا يُؤۡمِنُونَ بِٱلۡأٓخِرَةِ حِجَابٗا مَّسۡتُورٗا ﰬ';
 
 const day = () => {
   const k = today().key;

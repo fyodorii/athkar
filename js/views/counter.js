@@ -56,8 +56,8 @@ export function counterSettings() {
         body.innerHTML = `
           <div class="ct-preview"><p class="${isUthmani(cur()) ? 'hafs' : ''}" style="font-size:${Math.min(28, sizeOf(cur()))}px">${esc(cur())}</p><b style="opacity:${c.opacity / 100}">${num(countOf(cur()))}</b><small>معاينة</small></div>
           <div class="group ct-group">
-            <div class="row"><span class="row-label">الاهتزاز مع كل عدّة</span>${toggle('vib', c.vib)}</div>
-            <div class="row"><span class="row-label">صوت العدّ<small>لا يُسمع والجوال على الصامت</small></span>${toggle('sound', !c.mute)}</div>
+            <div class="row"><span class="row-label">الاهتزاز مع كل عدّة</span>${toggle('vib', c.vib, 'الاهتزاز مع كل عدّة')}</div>
+            <div class="row"><span class="row-label">صوت العدّ<small>لا يُسمع والجوال على الصامت</small></span>${toggle('sound', !c.mute, 'صوت العدّ')}</div>
           </div>
           <h4 class="sheet-sub">تنبيه كل</h4>
           ${chips('alert', ALERTS.map(([v, l]) => [v, v === -1 && custom ? `كل ${num(c.alertEvery)}` : l]), custom || other ? -1 : c.alertEvery)}

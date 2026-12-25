@@ -171,7 +171,7 @@ export function render(view) {
       <section class="card zk-card">
         <h4 class="rl-head">${icon('receipt', 18)} ما عليك</h4>
         ${input('debt', 'دين عليك', cur(), 'ما حلّ منه')}
-        <div class="row"><span class="row-label">اطرح الدين من المال<small>فيه خلاف، والأصل هنا أنه لا يُطرح</small></span>${toggle('deduct', z.deduct, 'data-deduct aria-label="اطرح الدين من المال"')}</div>
+        <div class="row"><span class="row-label">اطرح الدين من المال<small>فيه خلاف، والأصل هنا أنه لا يُطرح</small></span>${toggle('deduct', z.deduct, 'اطرح الدين من المال', 'data-deduct')}</div>
       </section>
 
       <div data-out="details"></div>
