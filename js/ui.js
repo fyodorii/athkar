@@ -55,13 +55,13 @@ export const FONT_NAMES = {
   apple: 'خط آبل',
 };
 // Fonts for the verses of the Quran; the Hafs font stays behind each for the verse-end signs.
+// Only fonts that hold every sign of the mushaf (Markazi has no Uthmani sukun, nor the waqf signs).
 export const QURAN_FONTS = {
   qcf: ['مصحف المجمع ٢', "'KFGQPC Hafs', 'Amiri', serif"], // the page fonts of js/qcf.js; Hafs for what has no glyphs
   hafs: ['مصحف المدينة (حفص)', "'KFGQPC Hafs', 'Amiri', serif"],
   amiri: ['أميري', "'Amiri', 'KFGQPC Hafs', serif"],
   scheherazade: ['شهرزاد', "'Scheherazade', 'KFGQPC Hafs', serif"],
   naskh: ['نوتو نسخ', "'Noto Naskh', 'KFGQPC Hafs', serif"],
-  markazi: ['مركزي', "'Markazi', 'KFGQPC Hafs', serif"],
   lateef: ['لطيف', "'Lateef', 'KFGQPC Hafs', serif"],
 };
 // Colours for the verses: [name, light, dark].
@@ -105,6 +105,14 @@ export const WEIGHTS = [
 export const joined = (s) => String(s ?? '').replace(/([\u064B-\u0650])\u0651/g, '\u0651$1');
 
 export const esc = (s) => joined(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// Verses in the mushaf's script. Its signs are only in the verse fonts, and Safari takes a word apart when one of
+// its letters has to come from another font: so such a text gets the class `uthmani` wherever it is shown.
+export const isUthmani = (text) => /[\u0671\u06E1\u06E2\u06E5\u06E6\uFC00-\uFD1D]/.test(text || '');
+export const script = (text) => (isUthmani(text) ? 'uthmani' : '');
+
+// A long text cut to about `n` letters, after a whole word.
+export const shorten = (s, n) => (s.length > n ? `${s.slice(0, s.lastIndexOf(' ', n) > 0 ? s.lastIndexOf(' ', n) : n).replace(/[\s،؛:.,]+$/, '')}…` : s);
 
 // Text as it is searched: without its marks, and with one shape for the letters written in several.
 export const norm = (s) => String(s).replace(/[ً-ٰٟـۖ-ۭ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
@@ -200,7 +208,7 @@ export function openSheet(content, onMount, { title = '' } = {}) {
     <div class="sheet-backdrop"></div>
     <div class="sheet" role="dialog" aria-modal="true" tabindex="-1">
       <div class="sheet-grip"></div>
-      ${title ? `<div class="sheet-head"><h3>${esc(title)}</h3><button class="icon-btn ghost" data-close aria-label="إغلاق">${icon('close', 20)}</button></div>` : ''}
+      ${title ? `<div class="sheet-head"><h3 class="${script(title)}">${esc(title)}</h3><button class="icon-btn ghost" data-close aria-label="إغلاق">${icon('close', 20)}</button></div>` : ''}
       <div class="sheet-body">${content}</div>
     </div>`;
   wrap.dataset.at = Date.now();
@@ -251,7 +259,7 @@ export function confirmSheet(message, { ok = 'حذف', danger = true } = {}) {
   return new Promise((resolve) => {
     let answered = false;
     openSheet(
-      `<p class="confirm-text">${esc(message)}</p>
+      `<p class="confirm-text ${script(message)}">${esc(message)}</p>
        <div class="sheet-actions">
          <button class="btn ${danger ? 'danger' : 'primary'}" data-ok>${esc(ok)}</button>
          <button class="btn ghost" data-close>إلغاء</button>

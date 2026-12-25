@@ -3,7 +3,7 @@
 import { CATEGORIES } from '../adhkar-data.js';
 import { icon } from '../icons.js';
 import { state } from '../store.js';
-import { esc, norm, pageHeader } from '../ui.js';
+import { esc, norm, pageHeader, script, shorten } from '../ui.js';
 import { TOOLS } from './tools.js';
 
 // The pictures are those of the menu, the home and the tools (a tool's own is read from TOOLS).
@@ -15,7 +15,7 @@ const SECTIONS = [
   ['#/breathe', 'تمارين التنفّس ٥-٣-٧ و٤-٧-٨'],
   ['#/baqarah', 'سورة البقرة للرقية', 'f-book_star'],
   ['#/tasbeeh', 'السبحة', 'f-beads'],
-  ['#/counter', 'العداد', 'f-number_symbol_square'],
+  ['#/counter', 'العدّاد', 'f-number_symbol_square'],
   ['#/worship', 'متابعة العبادات', 'f-checkmark_circle'],
   ['#/radio', 'الإذاعة', 'f-mic'],
   ['#/audio', 'الصوتيات', 'f-headphones'],
@@ -45,7 +45,7 @@ const snip = (text, q) => {
   const i = at[norm(t).indexOf(q)] ?? 0;
   let from = Math.max(0, i - 30);
   if (from) from = t.lastIndexOf(' ', from) + 1; // not from the middle of a word
-  return (from ? '…' : '') + t.slice(from, from + 90) + (t.length > from + 90 ? '…' : '');
+  return (from ? '…' : '') + shorten(t.slice(from), 90);
 };
 
 let query = '';
@@ -78,7 +78,7 @@ export function render(view) {
     for (const x of state.custom) if (norm(x.text).includes(q)) out.push([`#/mine/${x.id}`, 'heart', snip(x.text, q), 'أذكاري']);
     for (const x of state.notebook) if (norm(`${x.title} ${x.text}`).includes(q)) out.push(['#/notebook', 'dua', x.title || snip(x.text, q), 'أدعيتي']);
     res.innerHTML = out.length
-      ? `<div class="menu">${out.slice(0, 60).map(([href, ic, title, sub]) => `<a class="search-hit" href="${href}">${icon(ic, 20)}<span><b>${esc(title)}</b><small>${esc(sub)}</small></span></a>`).join('')}</div>`
+      ? `<div class="menu">${out.slice(0, 60).map(([href, ic, title, sub]) => `<a class="search-hit" href="${href}">${icon(ic, 20)}<span><b class="${script(title)}">${esc(title)}</b><small>${esc(sub)}</small></span></a>`).join('')}</div>`
       : '<p class="hint center">لا نتائج.</p>';
   };
   input.addEventListener('input', run);

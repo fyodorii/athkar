@@ -32,6 +32,8 @@ const light = (hex) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const apart = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+// The tick on a swatch: white, or dark where white would be lost.
+const tick = (hex) => (apart(hex, '#ffffff') < 2.6 ? '#14211d' : '#ffffff');
 // The time in the app's colour: moved towards white (or black, on a light ground) until it reads
 // well on the background chosen. The light theme's colours are too dark for a black screen.
 function inkOn(bg) {
@@ -143,7 +145,7 @@ export function render(view) {
           ${toggle('clock24', state.settings.clock24, 'نظام ٢٤ ساعة')}
         </div>
         <div class="row">
-          <span class="row-icon">${icon('reset', 20)}</span>
+          <span class="row-icon">${icon('timer', 20)}</span>
           <span class="row-label">إظهار الثواني</span>
           ${toggle('seconds', c.seconds, 'إظهار الثواني')}
         </div>
@@ -163,9 +165,9 @@ export function render(view) {
               <span class="swatches">
                 ${SWATCHES.map(
                   ([v, name]) => `<button class="swatch ${c[k] === v ? 'on' : ''}" data-col="${k}" data-v="${v}"
-                    style="background:${v || accent()}" aria-label="${name}">${c[k] === v ? icon('check', 14) : ''}</button>`
+                    style="background:${v || accent()};color:${tick(v || accent())}" aria-label="${name}">${c[k] === v ? icon('check', 14) : ''}</button>`
                 ).join('')}
-                <label class="swatch custom ${SWATCHES.every(([v]) => v !== c[k]) ? 'on' : ''}" style="background-color:${colour(c[k])}" aria-label="لون مخصص">
+                <label class="swatch custom ${SWATCHES.every(([v]) => v !== c[k]) ? 'on' : ''}" style="background-color:${colour(c[k])};color:${tick(colour(c[k]))}" aria-label="لون مخصص">
                   <input type="color" data-colin="${k}" value="${colour(c[k])}">${SWATCHES.every(([v]) => v !== c[k]) ? icon('check', 14) : ''}</label>
               </span>
             </div>`

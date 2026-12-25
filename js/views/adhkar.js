@@ -7,7 +7,7 @@ import { icon } from '../icons.js';
 import { newDay, onChange, save, state, uid } from '../store.js';
 import { today } from '../today.js';
 import { chime, tick, unlockAudio } from '../timers.js';
-import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwitch, joined, openSheet, pageHeader, pinchZoom, ring, segmented, shareText, toast, toggle } from '../ui.js';
+import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwitch, isUthmani, joined, openSheet, pageHeader, pinchZoom, ring, script, segmented, shareText, shorten, toast, toggle } from '../ui.js';
 import * as notebook from './notebook.js';
 import { qcfRuns, qcfVerse } from '../qcf.js';
 
@@ -338,7 +338,7 @@ function mineCard(c) {
   const done = c.target && n >= c.target;
   const share = c.target ? Math.min(1, n / c.target) : 0;
   return `<article class="mine ${done ? 'done' : ''}" data-id="${c.id}">
-    <p class="mine-text ${c.quran ? 'hafs' : ''}">${c.quran && qcfRuns(c.text) ? qcfVerse(c.text, qcfRuns(c.text)) : esc(c.text)}</p>
+    <p class="mine-text ${c.quran || isUthmani(c.text) ? 'hafs' : ''}">${c.quran && qcfRuns(c.text) ? qcfVerse(c.text, qcfRuns(c.text)) : esc(c.text)}</p>
     ${c.ref ? `<p class="mine-ref">${esc(c.ref)}</p>` : ''}
     <div class="mine-foot">
       <span class="mine-num"><b>${num(n)}</b><small>${c.target ? `من ${num(c.target)}` : 'عدد مفتوح'}</small></span>
@@ -352,7 +352,7 @@ function mineCard(c) {
 
 function customMenu(item, redraw) {
   openSheet(
-    `<p class="sheet-preview">${esc(item.text)}</p>
+    `<p class="sheet-preview ${script(item.text)}">${esc(item.text)}</p>
      <div class="menu">
        <button data-a="edit">${icon('edit', 20)} تعديل</button>
        <button data-a="reset">${icon('reset', 20)} تصفير عدّاد اليوم</button>
@@ -395,7 +395,7 @@ export function editCustom(item, onDone, preset = {}) {
   openSheet(
     `<form class="form" data-form>
        <label class="field"><span>نص الذكر</span>
-         <textarea name="text" rows="4" required placeholder="مثال: سبحان الله وبحمده، سبحان الله العظيم">${esc(c.text)}</textarea></label>
+         <textarea class="${script(c.text)}" name="text" rows="4" required placeholder="مثال: سبحان الله وبحمده، سبحان الله العظيم">${esc(c.text)}</textarea></label>
        <div class="field"><span>العدد اليومي</span>
          <div class="chips" data-targets>
            ${TARGETS.map((t) => `<button type="button" class="chip-opt ${c.target === t ? 'on' : ''}" data-t="${t}">${t ? num(t) : 'مفتوح'}</button>`).join('')}
@@ -447,7 +447,7 @@ function pickAdhkar({ hint, button, added, add, done, skip = () => false }) {
          ${items
            .map(
              (x) => `<label class="pick-item"><input type="checkbox" value="${x.id}" ${added(x) ? 'checked disabled' : ''}>
-               <span>${x.title ? `<b>${esc(x.title)}</b> ` : ''}<span class="${x.quran ? 'pick-q' : ''}">${esc(x.text.length > 140 ? x.text.slice(0, 137) + '…' : x.text)}</span><small>${[x.count > 1 ? timesText(x.count) : '', esc(x.ref || '')].filter(Boolean).join(' • ')}</small></span></label>`
+               <span>${x.title ? `<b>${esc(x.title)}</b> ` : ''}<span class="${x.quran ? 'pick-q' : ''}">${esc(shorten(x.text, 138))}</span><small>${[x.count > 1 ? timesText(x.count) : '', esc(x.ref || '')].filter(Boolean).join(' • ')}</small></span></label>`
            )
            .join('')}
        </details>`;
@@ -505,7 +505,7 @@ export function pickForTasbeeh(done) {
   const textOf = (x) => ((x.before ? x.before + '\n' : '') + x.text).replace(/\s*\.$/, '');
   const have = new Set(list.map(key));
   pickAdhkar({
-    hint: 'تُضاف إلى أذكار السبحة والعداد (قائمة واحدة)، وما يُقال أكثر من مرة يأتي بعدده.',
+    hint: 'تُضاف إلى أذكار السبحة والعدّاد (قائمة واحدة)، وما يُقال أكثر من مرة يأتي بعدده.',
     button: 'إضافة المحدد',
     skip: (x) => x.id === 'sl-22' || x.id === 'sl-3',
     added: (x) => have.has(key(textOf(x))) || have.has(key(x.text)),
@@ -517,7 +517,7 @@ export function pickForTasbeeh(done) {
       return text;
     },
     done(texts) {
-      toast(texts.length ? `${icon('check', 18)} أُضيف ${num(texts.length)} إلى السبحة والعداد` : 'لم تختر شيئاً جديداً');
+      toast(texts.length ? `${icon('check', 18)} أُضيف ${num(texts.length)} إلى السبحة والعدّاد` : 'لم تختر شيئاً جديداً');
       done?.(texts);
     },
   });
@@ -556,9 +556,6 @@ const tsbBg = (t) => T_BGS.find((b) => b.id === (t.bgs?.classic || 'black')) || 
 
 // Istighfar has no fixed number: it is counted openly, and each one also goes to «متابعتي».
 export const isIstighfar = (text) => /[أا]ستغفر/.test(text || '');
-
-// Verses in the mushaf's script, to be shown in its font.
-export const isUthmani = (text) => /[\u0671\u06E1\u06E2\u06E5\u06E6\uFC00-\uFD1D]/.test(text || '');
 
 // The tasbeeh's dhikr. One with a goal of its own (from the picker) brings it, and istighfar is
 // counted openly; the number the user had comes back with the next ordinary dhikr.
@@ -730,7 +727,7 @@ export function renderTasbeeh(view, mineId) {
           <button data-d="vibrate" class="${state.settings.haptics ? '' : 'off'}"><i>${icon('vibrate', 24)}</i>الاهتزاز</button>
           <button data-d="reset"><i>${icon('reset', 24)}</i>تصفير</button>
           <button data-d="share"><i>${icon('share', 24)}</i>مشاركة</button>
-          <button data-d="settings"><i>${icon('more', 24)}</i>الإعدادات</button>
+          <button data-d="settings"><i>${icon('gear', 24)}</i>الإعدادات</button>
         </div>`;
   const setDrawer = (on) => {
     drawer = on;
@@ -860,7 +857,7 @@ export function renderTasbeeh(view, mineId) {
   const shareSheet = () => {
     setDrawer(false);
     openSheet(
-      `<div class="menu"><button data-s="text">${icon('share', 20)} مشاركة كنص</button><button data-s="image">${icon('download', 20)} مشاركة كصورة</button></div>`,
+      `<div class="menu"><button data-s="text">${icon('share', 20)} مشاركة كنص</button><button data-s="image">${icon('image', 20)} مشاركة كصورة</button></div>`,
       (el, close) => {
         el.addEventListener('click', (e) => {
           const k = e.target.closest('[data-s]')?.dataset.s;
@@ -1067,7 +1064,7 @@ export function tasbeehList() {
 function choosePhrase(redraw) {
   const t = state.tasbeeh;
   const list = tasbeehList();
-  const short = (s) => (s.length > 90 ? s.slice(0, 87) + '…' : s);
+  const short = (s) => shorten(s, 88);
   openSheet(
     `<div data-body></div>`,
     (el, close) => {
@@ -1078,7 +1075,7 @@ function choosePhrase(redraw) {
           <div class="menu phrases">${list
             .map((p, i) =>
               i === editing
-                ? `<form class="phrase-edit" data-save="${i}"><textarea name="text" rows="3" maxlength="2000">${esc(p)}</textarea>
+                ? `<form class="phrase-edit" data-save="${i}"><textarea class="${script(p)}" name="text" rows="3" maxlength="2000">${esc(p)}</textarea>
                     <div><button class="btn primary" type="submit">حفظ</button><button class="btn ghost" type="button" data-cancel>إلغاء</button></div></form>`
                 : `<div class="phrase-row ${p === t.phrase ? 'on' : ''}">
                     <button class="phrase-pick" data-i="${i}">${p === t.phrase ? icon('check', 18) : icon('beads', 18)} <span class="${isUthmani(p) ? 'pick-q' : ''}">${esc(short(p))}</span></button>
@@ -1383,7 +1380,7 @@ function tasbeehAlerts(redraw) {
 
 // Groups: adhkar counted in order, each to its own number; when one is done the next comes.
 function tasbeehGroups() {
-  const short = (x) => (x.length > 60 ? x.slice(0, 57) + '…' : x);
+  const short = (x) => shorten(x, 58);
   openSheet(
     `<div data-body></div>`,
     (el, close) => {
@@ -1411,15 +1408,15 @@ function tasbeehGroups() {
             <div class="grp-items">
               ${edit.items
                 .map(
-                  (x, i) => `<div class="grp-item"><span>${esc(short(x.text))}</span>
+                  (x, i) => `<div class="grp-item"><span class="${script(x.text)}">${esc(short(x.text))}</span>
                     <input inputmode="numeric" maxlength="7" autocomplete="off" value="${fieldNum(x.target)}" data-target="${i}" aria-label="العدد">
-                    <button type="button" class="icon-btn ghost sm" data-up="${i}" aria-label="تقديم" ${i ? '' : 'disabled'}>${icon('arrowUp', 16)}</button>
+                    <button type="button" class="icon-btn ghost sm" data-up="${i}" aria-label="تقديم" ${i ? '' : 'disabled'}>${icon('up', 16)}</button>
                     <button type="button" class="icon-btn ghost sm danger-ic" data-rm="${i}" aria-label="حذف">${icon('close', 16)}</button></div>`
                 )
                 .join('') || '<p class="hint center">أضف الأذكار بالترتيب الذي تريده.</p>'}
             </div>
             <div class="alert-add">
-              <select name="pick" aria-label="ذكر من السبحة">${tasbeehList().map((p, i) => `<option value="${i}">${esc(short(p))}</option>`).join('')}</select>
+              <select name="pick" class="${tasbeehList().some(isUthmani) ? 'uthmani' : ''}" aria-label="ذكر من السبحة">${tasbeehList().map((p, i) => `<option value="${i}">${esc(short(p))}</option>`).join('')}</select>
               <button class="btn ghost" type="button" data-add>${icon('plus', 18)} أضف</button>
             </div>
             <div class="sheet-actions"><button class="btn primary" type="submit">حفظ المجموعة</button><button class="btn ghost" type="button" data-back>رجوع</button></div>

@@ -50,7 +50,7 @@ export const QUICK = [
   ['#/rawatib', 'النوافل', 'f-ribbon_star'],
   ['#/audio', 'الصوتيات', 'f-headphones'],
   ['#/tools', 'الأدوات', 'f-toolbox'],
-  ['#/counter', 'العداد', 'f-number_symbol_square'],
+  ['#/counter', 'العدّاد', 'f-number_symbol_square'],
   ['#/prayers', 'المواقيت', 'f-mosque'],
   ['#/ends', 'خروج الوقت', 'f-clock_alarm'],
 ];
@@ -424,7 +424,7 @@ function worshipCard(info) {
     <div class="hx-score-row">
       <span><small>إنجاز اليوم</small><b>${pct(sc.fraction)}</b></span>
       <span><small>معدل آخر سبعة أيام</small><b>${pct(sum / 7)}</b></span>
-      <i class="hx-score-go">${icon('arrowUp', 20)}</i>
+      <i class="hx-score-go">${icon('chevron', 20)}</i>
     </div>
     <small class="hx-score-sub">متابعة · ${num(sc.done)} من ${num(sc.total)} اليوم</small>
     <div class="hx-dark-bar"><i style="--p:${Math.round(sc.fraction * 100)}%"></i></div></a>`;

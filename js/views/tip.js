@@ -54,7 +54,7 @@ export function render(view) {
           <span class="tip-custom"><input data-custom inputmode="decimal" dir="ltr" value="${fieldNum(t.custom || '')}" placeholder="${num(0)}"><small>٪</small></span>
         </div>
         <div class="row">
-          <span class="row-icon">${icon('f-person_heart', 20)}</span>
+          <span class="row-icon">${icon('f-people', 20)}</span>
           <span class="row-label">عدد الأشخاص<small>لقسمة الفاتورة</small></span>
           <span class="stepper">
             <button data-people="-1" aria-label="إنقاص" ${s.people <= 1 ? 'disabled' : ''}>${icon('minus', 17)}</button>

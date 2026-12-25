@@ -62,9 +62,9 @@ export function render(view) {
       <div class="row">${tile('clock', 'gray')}<span class="row-label">ساعة أعلى الرئيسية</span>${toggle('topClock', s.topClock, 'ساعة أعلى الرئيسية')}</div>
     </div>
     <div class="group set">
-      <h4>السبحة والعداد</h4>
+      <h4>السبحة والعدّاد</h4>
       <button class="row" data-tasbeeh>${tile('beads', 'green')}<span class="row-label">إعدادات السبحة<small>الذكر والهدف والألوان وتنبيه الأعداد</small></span>${icon('chevron', 18, 'muted')}</button>
-      <button class="row" data-counter>${tile('hash', 'blue')}<span class="row-label">إعدادات العداد<small>الاهتزاز والتنبيه والخط وشكل الصفحات</small></span>${icon('chevron', 18, 'muted')}</button>
+      <button class="row" data-counter>${tile('hash', 'blue')}<span class="row-label">إعدادات العدّاد<small>الاهتزاز والتنبيه والخط وشكل الصفحات</small></span>${icon('chevron', 18, 'muted')}</button>
       <div class="row">${tile('vibrate', 'red')}<span class="row-label">الاهتزاز<small>${s.haptics ? 'عند العدّ والتسجيل وتنبيه الأعداد' : 'متوقف في كل التطبيق'}</small></span>${toggle('haptics', s.haptics, 'الاهتزاز')}</div>
       <div class="row">${tile('sun', 'amber')}<span class="row-label">إبقاء الشاشة مضاءة<small>والتطبيق مفتوح</small></span>${toggle('awake', s.awake, 'إبقاء الشاشة مضاءة')}</div>
       <p class="hint">على الآيفون يُحَسّ الاهتزاز بعد تفعيل «اللمس الاهتزازي للنظام» في إعدادات الجهاز ← الأصوات واللمس.</p>
@@ -396,7 +396,7 @@ export function renderIcon(view) {
       <div class="group">
         <h4>كيف تظهر الأيقونة الجديدة؟</h4>
         <p class="hint">آبل تأخذ أيقونة تطبيقات الويب عند إضافتها إلى الشاشة الرئيسية فقط، فلا تتغير وحدها بعد ذلك.</p>
-        <ol class="steps">
+        <ol class="steps" style="list-style-type:${s.digits === 'latn' ? 'decimal' : 'arabic-indic'}">
           <li>اختر الأيقونة أعلاه، ثم اضغط «نسخ رابط التطبيق بهذه الأيقونة».</li>
           <li>افتح الرابط في <b>Safari</b> ← زر المشاركة ← <b>إضافة إلى الشاشة الرئيسية</b>.</li>
           <li>انقل بياناتك إلى النسخة الجديدة: من <b>الإعدادات ← بياناتك</b> صدّر «نسخة احتياطية» في القديمة، ثم افتحها من «استعادة نسخة» في الجديدة، ثم احذف القديمة.</li>

@@ -41,10 +41,10 @@ export function render(view) {
                </section>
                <div class="group">
                  <div class="row"><span class="row-icon">${icon('upload', 20)}</span><span class="row-label">آخر حفظ في Drive<small>${a.savedAt ? when(a.savedAt) : 'لم يُحفظ بعد'}</small></span></div>
-                 <div class="row"><span class="row-icon">${icon('reset', 20)}</span><span class="row-label">حفظ تلقائي<small>${a.gkey ? 'بعد كل تغيير، دائماً' : 'بعد كل تغيير، ما دام الدخول سارياً (ساعة تقريباً)'}</small></span>${toggle('auto', a.auto !== false, 'حفظ تلقائي')}</div>
+                 <div class="row"><span class="row-icon">${icon('sync', 20)}</span><span class="row-label">حفظ تلقائي<small>${a.gkey ? 'بعد كل تغيير، دائماً' : 'بعد كل تغيير، ما دام الدخول سارياً (ساعة تقريباً)'}</small></span>${toggle('auto', a.auto !== false, 'حفظ تلقائي')}</div>
                  ${live ? '' : `<p class="hint">انتهت جلسة الدخول؛ الحفظ يطلب الدخول مرة أخرى.</p>`}
                  ${a.hold ? `<p class="hint">في حسابك نسخة ليست من هذا الجهاز، والحفظ التلقائي متوقف حتى تختار: «احفظ الآن» أو «استعد من حسابك».</p>` : ''}
-                 ${!a.gkey && lasting ? `<button class="btn ghost wide" data-lasting>${icon('reset', 20)} اجعل الحفظ التلقائي دائماً</button><p class="hint">تدخل مرة واحدة بعدها، ويبقى الحفظ في Drive يعمل وحده دون أن يطلب الدخول كل ساعة.</p>` : ''}
+                 ${!a.gkey && lasting ? `<button class="btn ghost wide" data-lasting>${icon('sync', 20)} اجعل الحفظ التلقائي دائماً</button><p class="hint">تدخل مرة واحدة بعدها، ويبقى الحفظ في Drive يعمل وحده دون أن يطلب الدخول كل ساعة.</p>` : ''}
                  <button class="btn primary wide" data-save ${busy ? 'disabled' : ''}>${icon('upload', 20)} ${busy === 'save' ? 'جارٍ الحفظ…' : 'احفظ الآن'}</button>
                  <button class="btn ghost wide" data-restore ${busy ? 'disabled' : ''}>${icon('download', 20)} ${busy === 'restore' ? 'جارٍ الاستعادة…' : 'استعد من حسابك'}</button>
                </div>

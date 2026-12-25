@@ -133,7 +133,7 @@ export function render(view) {
       ${resultCard()}
       ${
         c.log?.length
-          ? `<h3 class="section-title">${icon('reset', 18)} آخر العمليات<button class="link" data-clear>مسح</button></h3>
+          ? `<h3 class="section-title">${icon('history', 18)} آخر العمليات<button class="link" data-clear>مسح</button></h3>
              <section class="group list">
                ${c.log
                  .slice(0, 6)

@@ -126,7 +126,7 @@ export function renderStopwatch(view) {
       ${pageHeader('مؤقّت وعدّاد', { back: '#/tools' })}
       <section class="card stw">
         <div class="seg-tabs">
-          <button class="${tab === 'watch' ? 'on' : ''}" data-stab="watch">العداد${w.start && tab !== 'watch' ? ' •' : ''}</button>
+          <button class="${tab === 'watch' ? 'on' : ''}" data-stab="watch">العدّاد${w.start && tab !== 'watch' ? ' •' : ''}</button>
           <button class="${tab === 'timer' ? 'on' : ''}" data-stab="timer">المؤقّت${w.end && tab !== 'timer' ? ' •' : ''}</button>
         </div>
         <div class="stw-face" data-face>${tab === 'watch' ? fmt(elapsed()) : fmt(left(), false)}</div>
