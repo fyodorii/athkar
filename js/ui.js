@@ -120,6 +120,23 @@ export const norm = (s) => String(s).replace(/[ً-ٰٟـۖ-ۭ]/g, '').replace(/[
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+// Brings an element of the page into sight, marked for a moment, and holds it there until the first touch: the
+// verses' fonts come after their page, and the lines above it grow with them.
+export function showAt(el) {
+  const show = () => {
+    if (!el.isConnected) return free();
+    el.classList.remove('flash');
+    const tall = el.offsetHeight > window.innerHeight * 0.6; // read between the two, so that the mark starts anew
+    el.classList.add('flash');
+    el.scrollIntoView({ block: tall ? 'start' : 'center' });
+  };
+  const hold = new ResizeObserver(show);
+  const free = () => hold.disconnect();
+  hold.observe($('#view'));
+  for (const e of ['touchstart', 'mousedown', 'wheel', 'keydown']) window.addEventListener(e, free, { once: true, passive: true });
+  setTimeout(free, 10000);
+}
+
 let toastTimer;
 export function toast(message, kind = '') {
   const el = $('#toast');

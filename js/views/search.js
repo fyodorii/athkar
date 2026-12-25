@@ -4,7 +4,7 @@ import { CATEGORIES, DAILY } from '../adhkar-data.js';
 import { FATIHA_QIRAAT, NASHEEDS, POEMS } from '../audio-data.js';
 import { ADVICE, AYAT, HADITH } from '../daily-data.js';
 import { num } from '../dates.js';
-import { finder } from '../find.js';
+import { finder, nearest } from '../find.js';
 import { icon } from '../icons.js';
 import { KHUFF_QUESTIONS } from '../khuff-data.js';
 import { NAHY_RULINGS } from '../nahy-data.js';
@@ -14,7 +14,7 @@ import { ramadanNow } from '../ramadan.js';
 import { SAFAR_DUAS, SAFAR_QUESTIONS } from '../safar-data.js';
 import { SAHW_CASES } from '../sahw-data.js';
 import { state } from '../store.js';
-import { copyText, esc, joined, norm, openSheet, pageHeader, script, shareText, shorten } from '../ui.js';
+import { copyText, esc, joined, norm, openSheet, pageHeader, script, shareText, shorten, showAt } from '../ui.js';
 import { ZAKAT_QUESTIONS } from '../zakat-data.js';
 import { cardEntry, CARDS } from './home.js';
 import { openNote } from './notebook.js';
@@ -80,13 +80,15 @@ const NAMES = [
   ['دعاء يونس ذو النون', 'سبحانك إني كنت من الظالمين'],
   ['الحوقلة', 'لا حول ولا قوة إلا بالله'],
   ['الباقيات الصالحات', 'سبحان الله والحمد لله ولا إله إلا الله والله أكبر'],
+  ['آخر آيتين من سورة البقرة أواخر البقرة', 'آمن الرسول بما أنزل إليه من ربه'],
+  ['تكبيرات العيد', 'تكبير العيد'],
 ];
 
 // The words for the kind of thing alone: when little is found for «دعاء السوق», so is «السوق».
-const KIND = /^(ال)?(دعاء?|ادعيه|اذكار|ذكر|سوره|ايه)$/;
+const KIND = /^(ال)?(دعاء?|ادعيه|اذكار|ذكر|سوره|ايه|صلاه|حديث)$/;
 
 const MOST = 60; // the results shown
-const FEW = 5; // with fewer than these, the looser ones too
+const FEW = 5; // with fewer than these, the looser ones too; and of the nearest, when nothing is found, no more
 
 // What does not change, made once: { href, ic, sub } with its `title`, and the `texts` to look in (the first is its
 // own words). `name`: what shows for it, else the part of the text that was found; `names`: a page, by what it is
@@ -135,7 +137,8 @@ const snip = (text, i) => {
   return (from ? '…' : '') + shorten(text.slice(from).replace(/\s+/g, ' '), 90);
 };
 
-// The results for what is typed, the nearest first; null when it is too short to look for.
+// The results for what is typed, the nearest first; null when it is too short to look for. When nothing has it, those
+// that have most of its words, with `d` above 4.
 function search(typed) {
   const find = finder(typed, 2);
   if (!find) return null;
@@ -143,7 +146,7 @@ function search(typed) {
   const less = words.filter((w) => !KIND.test(norm(w)));
   const loose = less.length < words.length ? finder(less.join(' '), 2) : null;
   const named = typed.trim().length < 4 ? [] : NAMES.filter(([name]) => find(name)?.[0] < 2).flatMap(([, ...list]) => list.map((w) => finder(w)));
-  // [how near, the place], how near as in find.js, and 3 without the kind too.
+  // [how near, the place], how near as in find.js, and between 3 and 4 without the kind.
   const near = (text) => {
     const a = find(text);
     if (a && a[0] < 3) return a;
@@ -152,28 +155,44 @@ function search(typed) {
       if (n?.[0] < 2) return n;
     }
     const b = loose?.(text);
-    return b && b[0] < 4 ? [3, b[1]] : a;
+    return b && b[0] < 4 ? [3 + b[0] / 9, b[1]] : a;
   };
-  const out = [];
-  for (const x of [...own(), ...index.list]) {
-    let top = null; // [how near, the place, in which of its texts]
-    (x.names || [x.title, ...x.texts]).forEach((text, k) => {
-      const n = text ? near(text) : null;
-      if (n && (!top || n[0] < top[0])) top = [...n, k];
+  const look = (how) => {
+    const out = [];
+    for (const x of [...own(), ...index.list]) {
+      let top = null; // [how near, the place, in which of its texts]
+      (x.names || [x.title, ...x.texts]).forEach((text, k) => {
+        const n = text ? how(text) : null;
+        if (n && (!top || n[0] < top[0])) top = [...n, k];
+      });
+      // Some of the words in the title and the others in the name of its page («زكاة الراتب», «آية الكرسي أذكار النوم»).
+      if (x.title && !(top?.[0] < 3)) {
+        const n = how(`${x.title} ${x.sub}`);
+        if (n && n[1] < x.title.length && (!top || n[0] < top[0])) top = [...n, 0];
+      }
+      if (!top) continue;
+      const [d, i, k] = top;
+      // The pages first, by their name and then by what else they are called; then the texts, by their title and then
+      // by their words, which show from where they were found.
+      if (x.names) out.push({ ...x, d, rank: (k ? [1, 2.5, 1, 3] : [0, 0, 0, 2])[Math.floor(d)] ?? Math.max(d, 9) });
+      else out.push({ ...x, d, name: x.name || (k === 0 ? x.title : snip(x.texts[0], k === 1 ? i : 0)), rank: d + (k ? 2 : 1.5) });
+    }
+    const seen = new Set(); // a verse that is in two lists of «زاد اليوم» shows once
+    return out.sort((a, b) => a.rank - b.rank).filter((x) => !x.verse || (!seen.has(x.verse) && seen.add(x.verse)));
+  };
+  const out = look(near);
+  if (!out.length && less.length) {
+    const most = nearest(less.join(' '));
+    const some = look((text) => {
+      const n = most(text);
+      return n && [5 + n[0], n[1]];
     });
-    if (!top) continue;
-    const [d, i, k] = top;
-    // The pages first, by their name and then by what else they are called; then the texts, by their title and then by
-    // their words, which show from where they were found.
-    if (x.names) out.push({ ...x, d, rank: (k ? [1, 2.5, 1, 3] : [0, 0, 0, 2])[d] ?? 9 });
-    else out.push({ ...x, d, name: x.name || (k === 0 ? x.title : snip(x.texts[0], k === 1 ? i : 0)), rank: d + (k ? 2 : 1.5) });
+    const best = Math.min(...some.map((x) => x.d));
+    return some.filter((x) => x.d < best + 3).slice(0, FEW);
   }
   const sure = out.filter((x) => x.d < 3);
   const likely = sure.length < FEW ? out.filter((x) => x.d < 4) : sure;
-  const seen = new Set(); // a verse that is in two lists of «زاد اليوم» shows once
-  return (likely.length ? likely : out)
-    .sort((a, b) => a.rank - b.rank)
-    .filter((x) => !x.verse || (!seen.has(x.verse) && seen.add(x.verse)));
+  return likely.length ? likely : out;
 }
 
 // An entry of «زاد اليوم» in full, as its card on the home screen has it.
@@ -208,12 +227,7 @@ export function arrive(view) {
   goal = null;
   if (!el) return;
   if (el.matches('details')) el.open = true;
-  el.classList.add('flash');
-  const show = () => el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * 0.6 ? 'start' : 'center' });
-  show();
-  // Once more when the fonts of the verses above it have come, and their lines have taken their height.
-  const y = window.scrollY;
-  document.fonts?.ready.then(() => el.isConnected && Math.abs(window.scrollY - y) < 4 && show());
+  showAt(el);
 }
 
 // The search as a page of its own: a field at the top, the results under it as you type.
@@ -235,7 +249,7 @@ export function render(view) {
       return x.href ? `<a class="search-hit" href="${x.href}" data-i="${i}">${inner}</a>` : `<button class="search-hit" data-i="${i}">${inner}</button>`;
     };
     res.innerHTML = shown.length
-      ? `<div class="menu">${shown.map(row).join('')}</div>${all.length > MOST ? `<p class="hint center">أول ${num(MOST)} من ${num(all.length)} نتيجة. زد كلمة لتقريبها.</p>` : ''}`
+      ? `${shown[0].d > 4 ? '<p class="hint center">لا نتيجة بهذا اللفظ، وهذه أقرب النتائج.</p>' : ''}<div class="menu">${shown.map(row).join('')}</div>${all.length > MOST ? `<p class="hint center">أول ${num(MOST)} من ${num(all.length)} نتيجة. زد كلمة لتقريبها.</p>` : ''}`
       : `<p class="hint center">${all ? 'لا نتائج.' : query.trim() ? 'اكتب حرفين أو أكثر.' : 'ابحث في الأقسام والأذكار والأدعية والأحكام ودفترك.'}</p>`;
   };
   input.addEventListener('input', run);

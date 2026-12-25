@@ -6,9 +6,9 @@ const SAME = { أ: 'ا', إ: 'ا', آ: 'ا', ٱ: 'ا', ى: 'ي', ء: '\u0674', '
 
 // The letters a typed one stands for (المومنين for المؤمنين), and those that may be left out between any two:
 // the hamza, and the small alef, waw and ya of the mushaf. ٱ is the alef of «ال», gone after ل (للوالدين); «~» a
-// space that may be left out (لاحول).
+// space that may be left out (لاحول); «^» a last ya that may be (ربي for ربِّ).
 const HAMZA = '[\\u0674ؤئ]';
-const TYPED = { ا: '[ا\\u0670\\u0674]', ه: '[هة]', ة: '[ةهت]', و: '[و\\u06E5ؤ]', ي: '[ي\\u06E6ئ]', ؤ: HAMZA, ئ: HAMZA, '\u0674': HAMZA, '\u0670': '[ا\\u0670]?', '\u06E5': '[و\\u06E5]?', '\u06E6': '[ي\\u06E6]?', ٱ: '[ا\\u0670\\u0674ل]', '~': ' ?' };
+const TYPED = { ا: '[ا\\u0670\\u0674]', ه: '[هة]', ة: '[ةهت]', و: '[و\\u06E5ؤ]', ي: '[ي\\u06E6ئ]', ؤ: HAMZA, ئ: HAMZA, '\u0674': HAMZA, '\u0670': '[ا\\u0670]?', '\u06E5': '[و\\u06E5]?', '\u06E6': '[ي\\u06E6]?', ٱ: '[ا\\u0670\\u0674ل]', '~': ' ?', '^': '(?:ي|(?= |$))' };
 const UNTYPED = '[\\u0670\\u0674\\u06E5\\u06E6]*';
 const LONGEST = 200; // letters typed; more than that (a page pasted) adds nothing
 
@@ -63,47 +63,94 @@ function read(text) {
 const START = `(?:^| )(?:[وف]?ي[ا\\u0670])?(?:[وف]?[بكلس]?(?:ال)?|[وف]?لل)${UNTYPED}`;
 const AL = /^ٱل(?!(?:لهم|ذين)$)(?=...)/; // not that of اللهم، الذين
 
-// The search for what is typed: null when it has fewer than `least` letters, else a function from a text to
-// [how near, the place in it], null when it is not there. How near: 0 the words as typed, 1 the last of them
-// is the beginning of a longer one (as while typing), 2 all of them but apart, 3 without the «ال» typed
-// («الصدقة» for «صدقة»), 4 inside other words.
-export function finder(typed, least = 1) {
-  const q = letters(typed)
+// What is typed, as letters.
+const asked = (typed) =>
+  letters(typed)
     .s.slice(0, LONGEST)
     .replace(/\u0674(?=ا)/g, '')
     .replace(/[^ ]{3,}?(?=الله(?: |$))|[^ ]{2,}?[^ ا](?=لله(?: |$))/g, '$& ') // استغفرالله، الحمدلله؛ لا وبالله
     .replace(/(^| )ا(?=لله(?: |$))/g, '$1\u0670') // «الحمد الله» for «الحمد لله»
     .replace(/(^| )ا(?=ل)/g, '$1ٱ') // «الوالدين» for «للوالدين»
     .replace(/(^| )[وف]?[لم]ا(?=[^ ]{2})/g, '$&~') // لاحول ولاقوة، ماشاء الله
+    .replace(/(^| )((?:[وف]?يا|[وف])?(?:رب|صل))ي(?= |$)/g, '$1$2^') // ربي اغفر لي، اللهم صلي وسلم
     .trim();
+const spelt = (w) => [...w].map((c) => TYPED[c] || c).join(UNTYPED);
+
+// A word more loosely: ض for ظ (الضمأ، العضيم), ئ for أ (اسئلك), and without the last ya, which the mushaf leaves out
+// (يَشۡفِينِ، ٱلدَّاعِ).
+const LOOSE = /^ٱل|...ي$|[ضظؤئ\u0674]/;
+const loose = (w) =>
+  spelt(w.length > 3 ? w.replace(/ي$/, '^') : w)
+    .replace(/[ضظ]/g, '[ضظ]')
+    .split(HAMZA)
+    .join('[\\u0674ؤئا]');
+// And without the «ال» typed: «الصدقة» for «صدقة», «العلم» for «علمًا» and «علمك». But «العيد» is not «بعيد», nor «الوتر»
+// «وترحمنا»; and a noun that had it ends in ة, not in ه: «القبلة» is not «قبله».
+const looser = (w) => {
+  if (!AL.test(w)) return new RegExp(`${START}(${loose(w)})`);
+  const noun = loose(w.replace(AL, ''));
+  const bare = `${noun.replace(/\[(?:ةهت|هة)\]$/, 'ة')}${UNTYPED}(?:ا|ي|ها|نا|[كه][من]?)?(?= |$)`;
+  return new RegExp(`(?:^| )(?:[وف]?[بكلس]?ال|[وف]?لل|[وف]?(?=${UNTYPED}${bare}))${UNTYPED}(${noun})`);
+};
+
+// The place of a word in a text that was read, -1 when it is not there.
+const place = (re, { s, at }) => {
+  const m = re.exec(s);
+  return m ? at[m.index + m[0].length - m[1].length] : -1;
+};
+
+// The search for what is typed: null when it has fewer than `least` letters, else a function from a text to
+// [how near, the place in it], null when it is not there. How near: 0 the words as typed, 1 the last of them
+// is the beginning of a longer one (as while typing), 2 all of them but apart, 3 more loosely, 3.5 the same but apart,
+// 4 inside other words.
+export function finder(typed, least = 1) {
+  const q = asked(typed);
   if (q.length < least) return null;
-  const spelt = (w) => [...w].map((c) => TYPED[c] || c).join(UNTYPED);
-  const from = (w) => new RegExp(`${START}(${spelt(w)})`);
-  // «العيد» is not «بعيد»; and a noun that had «ال» ends in ة, not in ه: «القبلة» is not «قبله».
-  const bare = (w) => new RegExp(`(?:^| )[وف]?${UNTYPED}(${spelt(w.replace(AL, '')).replace(/\[(?:ةهت|هة)\]$/, 'ة')})`);
-  const ended = new RegExp(`${START}(${spelt(q)}${UNTYPED})(?= |$)`);
-  const begun = from(q);
-  const inside = new RegExp(`(${spelt(q)})`);
   const words = q.split(' ');
-  const each = words.length > 1 ? words.map(from) : [];
-  const loose = words.some((w) => AL.test(w)) ? words.map((w) => (AL.test(w) ? bare(w) : from(w))) : [];
+  const from = (as) => new RegExp(`${START}(${as})`);
+  const may = words.some((w) => LOOSE.test(w));
+  const levels = [
+    [0, [new RegExp(`${START}(${spelt(q)}${UNTYPED})(?= |$)`)]],
+    [1, [from(spelt(q))]],
+    [2, words.length > 1 ? words.map((w) => from(spelt(w))) : []],
+    [3, may ? [from(words.map(loose).join(' '))] : []],
+    [3.5, may ? words.map(looser) : []],
+    [4, [new RegExp(`(${spelt(q)})`)]],
+  ];
   return (text) => {
-    const { s, at } = read(text);
-    // The place of the first of them, -1 when one is not there.
-    const place = (list) => {
+    const t = read(text);
+    for (const [near, list] of levels) {
       let first = -1;
       for (const re of list) {
-        const m = re.exec(s);
-        if (!m) return -1;
-        const i = at[m.index + m[0].length - m[1].length];
+        const i = place(re, t);
+        if (i < 0) {
+          first = -1;
+          break; // one of them is not there
+        }
         if (first < 0 || i < first) first = i;
       }
-      return first;
-    };
-    for (const [near, list] of [[ended], [begun], each, loose, [inside]].entries()) {
-      const i = place(list);
-      if (i >= 0) return [near, i];
+      if (first >= 0) return [near, first];
     }
     return null;
+  };
+}
+
+// For what is nowhere as typed (remembered with another word, or one too many): a function from a text to [how many of
+// the letters typed are in the words it does not have, the place of the first it has], null when more than a third are.
+export function nearest(typed) {
+  const words = asked(typed).split(' ').filter(Boolean);
+  const list = words.map((w) => [w.length, looser(w)]);
+  const most = words.join('').length / 3;
+  return (text) => {
+    const t = read(text);
+    let lost = 0;
+    let first = -1;
+    for (const [n, re] of list) {
+      const i = place(re, t);
+      if (i < 0) lost += n;
+      else if (first < 0 || i < first) first = i;
+      if (lost > most) return null;
+    }
+    return first < 0 ? null : [lost, first];
   };
 }
