@@ -99,7 +99,7 @@ function build() {
   const tool = new Map(TOOLS.map((t) => [t[0], t]));
   const page = (href, ic, name, sub, ...more) => ({ href, ic, name, sub, names: [name, [name, ...more].filter(Boolean).join(' ')] });
   const out = PAGES.map(([href, name, ic, more]) => page(href, ic || tool.get(href)[3], name, 'قسم', tool.get(href)?.[2], more));
-  for (const [href, name, line, ic] of TOOLS) if (!PAGES.some((p) => p[0] === href)) out.push(page(href, ic, name, 'أداة', line, ALSO[href]));
+  for (const [href, name, line, ic] of TOOLS) if (href !== '#/search' && !PAGES.some((p) => p[0] === href)) out.push(page(href, ic, name, 'أداة', line, ALSO[href]));
   const sets = CATEGORIES.map((c) => ({ ...c, href: `#/adhkar/${c.id}`, ic: c.icon || 'book' }));
   // The ruqyah is a page of its own above.
   for (const c of sets) if (c.id !== 'ruqyah') out.push(page(c.href, c.ic, c.title, 'أذكار', c.subtitle, ALSO[c.id]));
@@ -218,7 +218,22 @@ function openCard([kind, i]) {
   );
 }
 
+// The words typed: they stay while a result is looked at, for the way back.
 let query = '';
+
+// Opened from its card (js/app.js): a new search, with its field ready to type in. An iPhone opens the keyboard only for
+// a field focused in the tap itself, and the page is drawn after it: one that is not seen has the focus until then.
+export function begin() {
+  query = '';
+  const early = document.createElement('input');
+  early.type = 'search';
+  early.enterKeyHint = 'search';
+  early.className = 'sr-early';
+  early.setAttribute('aria-label', 'البحث');
+  document.body.append(early);
+  early.focus({ preventScroll: true });
+  setTimeout(() => early.remove(), 1000);
+}
 
 // Where the page of a result opens: [its address, the place in it]. The router (app.js) calls `arrive` when it is drawn.
 let goal = null;
@@ -234,7 +249,7 @@ export function arrive(view) {
 export function render(view) {
   if (!index || index.eid !== (ramadanNow().phase === 'eid')) index = build();
   view.innerHTML = `
-    ${pageHeader('البحث', { back: '#/home' })}
+    ${pageHeader('البحث', { back: '#/tools' })}
     <label class="sr-field">${icon('search', 20)}<input type="search" enterkeyhint="search" placeholder="بحث…" value="${esc(query)}" data-q></label>
     <div class="sr-res" data-res></div>`;
   const input = view.querySelector('[data-q]');
@@ -268,10 +283,4 @@ export function render(view) {
   });
   run();
   if (!query) setTimeout(() => input.focus(), 50);
-  return {
-    // The words stay while a result is looked at, and go with the page.
-    destroy() {
-      if (location.hash === '#/home') query = '';
-    },
-  };
 }

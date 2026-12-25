@@ -37,6 +37,7 @@ const duration = (min, after = false) => lengthText(Math.round(min) * 60000, aft
 
 export const TOOLS = [
   ['#/mathur', 'الأذكار المأثورة', 'الصباح والمساء والنوم، والرقية وأدعية الكرب', 'f-book_star', 'amber'],
+  ['#/search', 'البحث', 'في الأذكار والأدعية والأحكام ودفترك', 'f-search', 'sky'],
   ['#/zakat', 'حاسبة الزكاة', 'المال والذهب والفضة، وموعد الحول', 'f-zakat', 'emerald'],
   ['#/vat', 'حاسبة الضريبة', 'إضافة ضريبة ١٥٪ أو استخراجها', 'f-receipt', 'amber'],
   ['#/stopwatch', 'مؤقّت وعدّاد', 'عدّ تنازلي، وساعة إيقاف باللفات', 'f-stopwatch', 'indigo'],
@@ -66,7 +67,7 @@ export const TOOLS = [
 
 // The tools in five kinds; within each the user's order holds, and hidden ones are left out.
 export const TOOL_GROUPS = [
-  ['الأذكار', 'f-beads', ['#/mathur']],
+  ['الأذكار والبحث', 'f-beads', ['#/mathur', '#/search']],
   ['صلاتي', 'f-rug', ['#/prayers', '#/ends', '#/nahy', '#/rawatib', '#/ramadan', '#/khuff', '#/safar', '#/sahw']],
   ['القرآن', 'f-book_open', ['#/khatma', '#/ahzab']],
   ['حاسبات', 'f-calculator', ['#/zakat', '#/vat', '#/tip', '#/datecalc', '#/timecalc', '#/timeconv', '#/debts', '#/subs']],
