@@ -83,13 +83,13 @@ export function renderRadio(view) {
 }
 
 export function statusText(status, clip = false) {
-  if (clip) return { loading: 'جارٍ التحميل…', playing: 'يُتلى الآن', paused: 'متوقف مؤقتاً', error: 'تعذر التشغيل، تأكد من الإنترنت' }[status] || '';
+  if (clip) return { loading: 'جارٍ التحميل…', playing: 'يُتلى الآن', paused: 'متوقف مؤقتاً', error: 'تعذّر التشغيل، تأكد من الإنترنت' }[status] || '';
   return (
     {
       loading: 'جارٍ الاتصال بالبث…',
       playing: 'يُبث الآن',
       paused: 'متوقف مؤقتاً',
-      error: 'تعذر تشغيل البث، تأكد من الإنترنت أو جرّب محطة أخرى',
+      error: 'تعذّر تشغيل البث، تأكد من الإنترنت أو جرّب محطة أخرى',
     }[status] || 'اضغط للاستماع'
   );
 }

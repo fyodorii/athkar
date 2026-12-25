@@ -50,8 +50,8 @@ export const QUICK = [
   ['#/rawatib', 'النوافل', 'f-ribbon_star'],
   ['#/audio', 'الصوتيات', 'f-headphones'],
   ['#/tools', 'الأدوات', 'f-toolbox'],
-  ['#/counter', 'العداد', 'f-number_symbol_square'],
-  ['#/prayers', 'المواقيت', 'f-clock'],
+  ['#/counter', 'العدّاد', 'f-number_symbol_square'],
+  ['#/prayers', 'المواقيت', 'f-mosque'],
   ['#/ends', 'خروج الوقت', 'f-clock_alarm'],
 ];
 
@@ -263,7 +263,7 @@ function wuduCard() {
 // for a day, then the row is quiet again).
 function khuffRow() {
   const k = khuffNow();
-  const row = (text, cls = '') => `<a class="wd-khuff ${cls}" href="#/khuff">${icon('f-khuff', 22)}<span>${text}</span>${icon('back', 15)}</a>`;
+  const row = (text, cls = '') => `<a class="wd-khuff ${cls}" href="#/khuff">${icon('f-khuff', 22)}<span>${text}</span>${icon('chevron', 15)}</a>`;
   if (!k || k.left < -DAY) return row('<b>المسح على الخفين</b>');
   if (k.over) return row('<b>انتهت مدة المسح</b><small>انزع الخفين، واغسل رجليك في وضوئك القادم</small>', 'over');
   return row(`<b>المسح إلى ${momentText(k.end)}</b><small>باقي ${lengthText(k.left)}</small><i class="rm-bar"><u style="--p:${k.part.toFixed(1)}%"></u></i>`, 'on');
@@ -362,7 +362,7 @@ function prayersCard(info) {
       ${icon(PRAYER_ICONS[key], 20)}<b>${t.name}</b><strong>${c.time}<small>${c.period}</small></strong>${sub ? `<span>${sub}</span>` : ''}</li>`;
   }).join('');
   return `<section class="card hx-times" data-prayers>
-    <div class="hx-head"><h2><a href="#/prayers">مواقيت الصلاة ${icon('back', 16)}</a></h2><a class="link" href="#/settings/method">أم القرى</a></div>
+    <div class="hx-head"><h2><a href="#/prayers">مواقيت الصلاة ${icon('chevron', 16)}</a></h2><a class="link" href="#/settings/method">أم القرى</a></div>
     <div class="pday">
       <button class="icon-btn ghost sm flip" data-pday="-1" aria-label="اليوم السابق">${icon('chevron', 20)}</button>
       <button class="pday-label ${dayOffset ? 'other' : ''}" data-pday="0"><b>${label}</b><small>${weekday(d)}، ${num(d.d)} ${GREG_MONTHS[d.m - 1]} • ${hijriText(d, s.hijriAdjust)}</small></button>
@@ -424,7 +424,7 @@ function worshipCard(info) {
     <div class="hx-score-row">
       <span><small>إنجاز اليوم</small><b>${pct(sc.fraction)}</b></span>
       <span><small>معدل آخر سبعة أيام</small><b>${pct(sum / 7)}</b></span>
-      <i class="hx-score-go">${icon('arrowUp', 20)}</i>
+      <i class="hx-score-go">${icon('chevron', 20)}</i>
     </div>
     <small class="hx-score-sub">متابعة · ${num(sc.done)} من ${num(sc.total)} اليوم</small>
     <div class="hx-dark-bar"><i style="--p:${Math.round(sc.fraction * 100)}%"></i></div></a>`;

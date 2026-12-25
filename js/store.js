@@ -89,7 +89,7 @@ export const DEFAULTS = {
     // karat), the debts, and the day the hawl began. Amounts are kept as they were typed.
     zakat: { currency: 'SAR', gold: '', silver: '', priced: '', cash: '', g24: '', g22: '', g21: '', g18: '', s: '', trade: '', lent: '', debt: '', deduct: false, hawl: '' },
     timecalc: { tab: 'diff', precise: false, dir: 1, h: 1, m: 0, s: 0, log: [] }, // «حاسبة الوقت»
-    watch: { start: 0, acc: 0, laps: [], end: 0, left: 300000, total: 300000 }, // «مؤقت وعداد» (js/views/calc.js)
+    watch: { start: 0, acc: 0, laps: [], end: 0, left: 300000, total: 300000 }, // «مؤقّت وعدّاد» (js/views/calc.js)
   },
   // Khatmas (see js/khatma.js); `khatmaLog` keeps the finished and restarted ones.
   khatmas: [],
@@ -104,7 +104,7 @@ export const DEFAULTS = {
   groups: [{ id: 'daily', name: 'برنامج يومي', i: 0, count: 0, items: [0, 6, 3, 7].map((n) => ({ text: MY_ADHKAR[n], target: 1000 })) }],
   surahRem: { on: true, list: [] }, // reminders to recite a surah: { id, surah: 1…114, time: "HH:MM" }, every day
   baqarah: { day: '', pages: 0 }, // «سورة البقرة للرقية»: today's pages read
-  counter: { i: 0, counts: {}, vib: true, alertEvery: 33, opacity: 100, size: 'auto', mode: 'pages', mute: true }, // «العداد»
+  counter: { i: 0, counts: {}, vib: true, alertEvery: 33, opacity: 100, size: 'auto', mode: 'pages', mute: true }, // «العدّاد»
   appts: {}, // the old calendar's «مواعيدي»: { 'YYYY-MM-DD': [{ id, text }] } (no longer used)
   reminders: [], // «تذكيراتي»: { id, text, time: "HH:MM", on }, every day
   notifyLog: {}, // reminders already shown: { "<day>:<event>": time }
@@ -150,6 +150,8 @@ if (!state.migrated.wudu125) {
 if (state.tasbeeh.style !== 'classic') {
   state.tasbeeh.style = 'classic';
 }
+// Release 148: Markazi lacks the mushaf's signs, and an iPhone broke the verses' words with it: the mushaf's own font.
+if (state.settings.fontQuran === 'markazi') state.settings.fontQuran = 'qcf';
 if (!state.migrated.qcf128) {
   if (!state.settings.fontQuran || state.settings.fontQuran === 'hafs') state.settings.fontQuran = 'qcf';
   state.migrated.qcf128 = true;

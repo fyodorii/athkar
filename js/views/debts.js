@@ -62,7 +62,7 @@ export function render(view) {
          <label class="field"><span>المبلغ (ريال)</span><input name="amount" inputmode="decimal" maxlength="14" autocomplete="off" required value="${fieldNum(d.amount)}"></label>
          <label class="field"><span>${icon('calendar', 16)} تاريخ الدين</span><input name="date" type="date" required value="${d.date}"></label>
          <label class="field"><span>${icon('calendar', 16)} تاريخ الاستحقاق (اختياري)</span><input name="due" type="date" value="${d.due || ''}"></label>
-         <label class="field"><span>ملاحظة (اختياري)</span><input name="note" maxlength="120" value="${esc(d.note || '')}"></label>
+         <label class="field"><span>ملاحظة (اختيارية)</span><input name="note" maxlength="120" value="${esc(d.note || '')}"></label>
          <div class="sheet-actions"><button class="btn primary" type="submit">${icon('save', 20)} حفظ الدين</button></div>
        </form>`,
       (el, close) => {

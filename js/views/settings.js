@@ -62,17 +62,17 @@ export function render(view) {
       <div class="row">${tile('clock', 'gray')}<span class="row-label">ساعة أعلى الرئيسية</span>${toggle('topClock', s.topClock, 'ساعة أعلى الرئيسية')}</div>
     </div>
     <div class="group set">
-      <h4>السبحة والعداد</h4>
+      <h4>السبحة والعدّاد</h4>
       <button class="row" data-tasbeeh>${tile('beads', 'green')}<span class="row-label">إعدادات السبحة<small>الذكر والهدف والألوان وتنبيه الأعداد</small></span>${icon('chevron', 18, 'muted')}</button>
-      <button class="row" data-counter>${tile('hash', 'blue')}<span class="row-label">إعدادات العداد<small>الاهتزاز والتنبيه والخط وشكل الصفحات</small></span>${icon('chevron', 18, 'muted')}</button>
+      <button class="row" data-counter>${tile('hash', 'blue')}<span class="row-label">إعدادات العدّاد<small>الاهتزاز والتنبيه والخط وشكل الصفحات</small></span>${icon('chevron', 18, 'muted')}</button>
       <div class="row">${tile('vibrate', 'red')}<span class="row-label">الاهتزاز<small>${s.haptics ? 'عند العدّ والتسجيل وتنبيه الأعداد' : 'متوقف في كل التطبيق'}</small></span>${toggle('haptics', s.haptics, 'الاهتزاز')}</div>
       <div class="row">${tile('sun', 'amber')}<span class="row-label">إبقاء الشاشة مضاءة<small>والتطبيق مفتوح</small></span>${toggle('awake', s.awake, 'إبقاء الشاشة مضاءة')}</div>
       <p class="hint">على الآيفون يُحَسّ الاهتزاز بعد تفعيل «اللمس الاهتزازي للنظام» في إعدادات الجهاز ← الأصوات واللمس.</p>
     </div>
     <div class="group set">
       <h4>بياناتك</h4>
-      <div class="row" data-offline>${tile('download', 'teal')}<span class="row-label">العمل دون إنترنت<small data-offline-state>جارٍ الفحص…</small></span><button class="btn ghost sm" data-offline-get hidden>حفظ</button></div>
-      ${row('#/settings/account', 'upload', 'blue', 'حساب Google', googleAccount().email ? esc(googleAccount().email) : 'الحفظ في Drive')}
+      <div class="row" data-offline>${tile('wifiOff', 'teal')}<span class="row-label">العمل دون إنترنت<small data-offline-state>جارٍ الفحص…</small></span><button class="btn ghost sm" data-offline-get hidden>حفظ</button></div>
+      ${row('#/settings/account', 'cloud', 'blue', 'حساب Google', googleAccount().email ? esc(googleAccount().email) : 'الحفظ في Drive')}
       <button class="row" data-export>${tile('download', 'green')}<span class="row-label">نسخة احتياطية</span><span class="row-value">تصدير</span></button>
       <label class="row">${tile('upload', 'gray')}<span class="row-label">استعادة نسخة</span><span class="row-value">استيراد</span><input type="file" accept="application/json,.json" hidden data-import></label>
       <p class="hint">بياناتك محفوظة على جهازك. ادخل بحساب Google لتُحفظ في حسابك، أو صدّر نسخة إلى ملفاتك أو iCloud بين حين وآخر.</p>
@@ -173,7 +173,7 @@ export function shareApp() {
 
 // Replaces the app's data with a backup file, once the user has said so.
 async function importBackup(file, view) {
-  if (!(await confirmSheet('تستبدل بيانات هذا الجهاز بما في الملف؟', { ok: 'استعد', danger: false }))) return;
+  if (!(await confirmSheet('يحلّ ما في الملف محلّ بيانات هذا الجهاز؟', { ok: 'استعد', danger: false }))) return;
   try {
     importData(await file.text());
     toast(`${icon('check', 18)} استُعيدت بياناتك`);
@@ -223,7 +223,7 @@ async function offlineShow(view, get = false) {
   const tj = colours ? await (get ? keepTajweed((d, t) => say(`ألوان التجويد… ${num(d)} من ${num(t)}`)) : tajweedKept()) : null;
   if (!at()) return;
   if (!files) return say('لم يُحفظ التطبيق على جهازك بعد؛ أبقه مفتوحاً قليلاً وأنت متصل', true);
-  if (files.kept < files.total) return say(`حُفظ ${num(files.kept)} من ${num(files.total)} ملفاً`, true);
+  if (files.kept < files.total) return say(`حُفظ ${num(files.kept)} من ${counted(files.total, 'ملف', 'ملفين', 'ملفات', 'ملفاً')}`, true);
   if (tj && tj.kept < tj.total) return say('التطبيق محفوظ كله؛ بقيت ألوان التجويد', true);
   say('محفوظ كله على جهازك. الإذاعة والصوتيات وحساب Google وحدها تحتاج اتصالاً');
 }
@@ -308,7 +308,7 @@ function locate(pick) {
       if (location.hash === '#/settings/location') location.replace('#/home');
     },
     (err) => {
-      toast(err.code === 1 ? 'لم يُسمح بالوصول إلى الموقع. فعّله من الإعدادات ← الخصوصية ← خدمات الموقع ← Safari' : 'تعذر تحديد الموقع، اختر مدينتك من القائمة');
+      toast(err.code === 1 ? 'لم يُسمح بالوصول إلى الموقع. فعّله من الإعدادات ← الخصوصية ← خدمات الموقع ← Safari' : 'تعذّر تحديد الموقع، اختر مدينتك من القائمة');
     },
     { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 }
   );
@@ -396,7 +396,7 @@ export function renderIcon(view) {
       <div class="group">
         <h4>كيف تظهر الأيقونة الجديدة؟</h4>
         <p class="hint">آبل تأخذ أيقونة تطبيقات الويب عند إضافتها إلى الشاشة الرئيسية فقط، فلا تتغير وحدها بعد ذلك.</p>
-        <ol class="steps">
+        <ol class="steps" style="list-style-type:${s.digits === 'latn' ? 'decimal' : 'arabic-indic'}">
           <li>اختر الأيقونة أعلاه، ثم اضغط «نسخ رابط التطبيق بهذه الأيقونة».</li>
           <li>افتح الرابط في <b>Safari</b> ← زر المشاركة ← <b>إضافة إلى الشاشة الرئيسية</b>.</li>
           <li>انقل بياناتك إلى النسخة الجديدة: من <b>الإعدادات ← بياناتك</b> صدّر «نسخة احتياطية» في القديمة، ثم افتحها من «استعادة نسخة» في الجديدة، ثم احذف القديمة.</li>
@@ -505,7 +505,7 @@ export function renderFonts(view, tab) {
             ? `<div class="tj-in-set">${tajweedLegend()}</div>
                <div class="row tj-keep" data-tj-keep>
                  ${tile('download', 'indigo')}
-                 <span class="row-label">حفظها للعمل دون إنترنت<small data-tj-state>جارٍ المعرفة…</small></span>
+                 <span class="row-label">حفظها للعمل دون إنترنت<small data-tj-state>جارٍ الفحص…</small></span>
                  <button class="btn ghost sm" data-tj-get hidden>حفظ</button>
                </div>`
             : ''

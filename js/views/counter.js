@@ -1,4 +1,4 @@
-// «العداد»: a quiet counter, one dhikr to a page. A tap anywhere counts; a swipe moves to the
+// «العدّاد»: a quiet counter, one dhikr to a page. A tap anywhere counts; a swipe moves to the
 // next dhikr (or stay on one page, from the settings). Its adhkar are the tasbeeh's list, and one
 // added from the adhkar of the Book and Sunnah with a number buzzes on reaching it.
 
@@ -6,8 +6,8 @@ import { amount, fieldNum, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { save, state } from '../store.js';
 import { tick, unlockAudio } from '../timers.js';
-import { $, confirmSheet, esc, haptic, hapticSwitch, openSheet, toast, toggle } from '../ui.js';
-import { isUthmani, movePhrase, pickForTasbeeh, tasbeehList } from './adhkar.js';
+import { $, confirmSheet, esc, haptic, hapticSwitch, isUthmani, openSheet, script, shorten, toast, toggle } from '../ui.js';
+import { movePhrase, pickForTasbeeh, tasbeehList } from './adhkar.js';
 
 const SIZES = [['auto', 'تلقائي'], ['xs', 'صغير جداً', 24], ['s', 'صغير', 30], ['m', 'متوسط', 36], ['l', 'كبير', 44], ['xl', 'كبير جداً', 54]];
 const OPACITY = [100, 80, 60, 40, 20, 10];
@@ -40,7 +40,7 @@ const sizeOf = (text) => {
 
 let redraw = null; // the open counter page, to show a change of its settings
 
-// «إعدادات العداد», from the counter's menu or from the app's settings.
+// «إعدادات العدّاد», from the counter's menu or from the app's settings.
 export function counterSettings() {
   const c = cfg();
   const cur = () => list()[c.i] || list()[0] || '';
@@ -71,7 +71,7 @@ export function counterSettings() {
             <button class="${c.mode === 'pages' ? 'on' : ''}" data-v="pages">صفحات</button>
             <button class="${c.mode !== 'pages' ? 'on' : ''}" data-v="page">صفحة واحدة</button>
           </div>
-          <p class="hint">«صفحات»: اسحب يميناً أو يساراً، أو استعمل الأسهم أسفل العداد. «صفحة واحدة»: ذكر واحد، وتختار غيره من القائمة.</p>`;
+          <p class="hint">«صفحات»: اسحب يميناً أو يساراً، أو استعمل الأسهم أسفل العدّاد. «صفحة واحدة»: ذكر واحد، وتختار غيره من القائمة.</p>`;
       };
       drawS();
       const changed = () => {
@@ -119,7 +119,7 @@ export function counterSettings() {
         if (m || ch) changed();
       });
     },
-    { title: 'إعدادات العداد' }
+    { title: 'إعدادات العدّاد' }
   );
 }
 
@@ -137,7 +137,7 @@ export function render(view) {
       <section class="ct" data-area>
         <div class="ct-top" data-ui>
           <a class="ct-btn" data-back href="#/home" aria-label="رجوع">${icon('back', 22)}</a>
-          <span class="ct-title">العداد<small>${items.length > 1 ? `${num(c.i + 1)} من ${num(items.length)}` : items.length ? 'ذكر واحد' : 'القائمة فارغة'}</small></span>
+          <span class="ct-title">العدّاد<small>${items.length > 1 ? `${num(c.i + 1)} من ${num(items.length)}` : items.length ? 'ذكر واحد' : 'القائمة فارغة'}</small></span>
           <span class="ct-top-end">
             <button class="ct-btn" data-list aria-label="قائمة الأذكار">${icon('rows', 21)}</button>
             <button class="ct-btn" data-more aria-label="المزيد">${icon('more', 22)}</button>
@@ -204,7 +204,7 @@ export function render(view) {
   const editSheet = (old) => {
     openSheet(
       `<form class="form ct-form">
-        <label class="field"><span>${old ? 'الذكر' : 'أضف ذكراً جديداً'}</span><textarea name="text" rows="3" required>${esc(old || '')}</textarea></label>
+        <label class="field"><span>${old ? 'الذكر' : 'أضف ذكراً جديداً'}</span><textarea class="${script(old)}" name="text" rows="3" required>${esc(old || '')}</textarea></label>
         <div class="sheet-actions"><button class="btn primary" type="submit">${old ? 'حفظ' : 'أضف'}</button><button class="btn ghost" type="button" data-close>إلغاء</button></div>
       </form>`,
       (el, close) => {
@@ -259,7 +259,7 @@ export function render(view) {
             return addMathur();
           }
           if (e.target.closest('[data-all]')) {
-            if (!(await confirmSheet('تصفير عداد كل الأذكار؟', { ok: 'تصفير' }))) return;
+            if (!(await confirmSheet('تصفير عدّاد كل الأذكار؟', { ok: 'تصفير' }))) return;
             c.counts = {};
             save();
             draw();
@@ -269,7 +269,7 @@ export function render(view) {
           if (a) {
             const x = list()[Number(a.dataset.act)];
             openSheet(
-              `<div class="menu"><button data-o="edit">${icon('edit', 20)} تعديل</button><button data-o="zero">${icon('reset', 20)} تصفير العداد</button><button data-o="del" class="danger">${icon('trash', 20)} حذف</button></div>`,
+              `<div class="menu"><button data-o="edit">${icon('edit', 20)} تعديل</button><button data-o="zero">${icon('reset', 20)} تصفير العدّاد</button><button data-o="del" class="danger">${icon('trash', 20)} حذف</button></div>`,
               (m, closeM) => {
                 m.addEventListener('click', async (ev) => {
                   const o = ev.target.closest('[data-o]')?.dataset.o;
@@ -292,7 +292,7 @@ export function render(view) {
                   drawList();
                 });
               },
-              { title: x.length > 40 ? x.slice(0, 38) + '…' : x }
+              { title: shorten(x, 39) }
             );
             return;
           }
@@ -324,9 +324,9 @@ export function render(view) {
       `<div class="menu">
         <button data-m="mathur">${icon('book', 20)} أضف من الأذكار المأثورة</button>
         ${cur() ? `<button data-m="edit">${icon('edit', 20)} تعديل الذكر</button>` : ''}
-        <button data-m="mute">${icon('sound', 20)} ${c.mute ? 'شغّل صوت العداد' : 'أغلق صوت العداد'}</button>
-        <button data-m="settings">${icon('gear', 20)} إعدادات العداد…</button>
-        <button data-m="zero">${icon('reset', 20)} تصفير عداد الصفحة</button>
+        <button data-m="mute">${icon(c.mute ? 'sound' : 'soundOff', 20)} ${c.mute ? 'شغّل صوت العدّاد' : 'أغلق صوت العدّاد'}</button>
+        <button data-m="settings">${icon('gear', 20)} إعدادات العدّاد…</button>
+        <button data-m="zero">${icon('reset', 20)} تصفير عدّاد الصفحة</button>
       </div>
       <p class="ct-sum">المجموع الكلي: <b>${num(total())}</b></p>`,
       (el, close) => {
@@ -343,7 +343,7 @@ export function render(view) {
               tick();
             }
             save();
-            toast(c.mute ? 'أُغلق صوت العداد' : 'صوت العداد مفعّل — لا يُسمع والجوال على الصامت');
+            toast(c.mute ? 'أُغلق صوت العدّاد' : 'صوت العدّاد مفعّل — لا يُسمع والجوال على الصامت');
           }
           if (m === 'settings') settingsSheet();
           if (m === 'zero') reset();

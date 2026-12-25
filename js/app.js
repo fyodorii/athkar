@@ -8,7 +8,7 @@ import { keepTajweed, qcfOn, tajweedOn } from './qcf.js';
 import { onChange, persistStorage, state } from './store.js';
 import { MENU, MENU_SETTINGS } from './menu.js';
 import { ordered } from './order.js';
-import { $, busy, closeSheets, esc, toast } from './ui.js';
+import { $, busy, closeSheets, esc, isUthmani, toast } from './ui.js';
 import * as home from './views/home.js';
 import * as adhkar from './views/adhkar.js';
 import * as calendar from './views/calendar.js';
@@ -278,6 +278,10 @@ document.addEventListener('click', (e) => {
   // A tap on the dimmed page, or on a section (also the one already open), closes the menu.
   if (e.target.closest('#nav-backdrop')) closeNav();
   else if (e.target.closest('#tabs a')) closeNav(e.target.closest('#tabs a').getAttribute('href') === location.hash);
+});
+// A verse typed or pasted into a field takes the verses' font at once.
+document.addEventListener('input', (e) => {
+  if (e.target.matches?.('textarea')) e.target.classList.toggle('uthmani', isUthmani(e.target.value));
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;

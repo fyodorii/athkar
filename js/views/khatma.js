@@ -107,7 +107,7 @@ export function render(view) {
     let page = i.pos;
     const clamp = (p) => Math.min(i.to, Math.max(i.from, p));
     openSheet(
-      `<p class="sheet-sub">آخر صفحة قريتها في «${esc(k.name)}»</p>
+      `<p class="sheet-sub">آخر صفحة قرأتها في «${esc(k.name)}»</p>
        <div class="kh-pick">
          <button class="icon-btn" data-d="-1" aria-label="أقل">${icon('minus', 22)}</button>
          <b data-page></b>
@@ -194,11 +194,11 @@ export function render(view) {
               }
               <small class="kh-sum">${pagesWord(total)}: من صفحة ${num(f.from)} إلى ${num(f.to)}</small>
             </div>
-            <div class="row"><span class="row-icon">${icon('rows', 20)}</span><span class="row-label">المدة (الأيام)</span>
+            <div class="row"><span class="row-icon">${icon('clock', 20)}</span><span class="row-label">المدة (الأيام)</span>
               <div class="stepper" data-span><button type="button" data-d="-1">−</button><b>${num(f.span)}</b><button type="button" data-d="1">+</button></div></div>
             <div class="row"><span class="row-icon">${icon('calendar', 20)}</span><span class="row-label">أيام القراءة<small>${weekWord(f.week)}</small></span></div>
             <div class="chips kh-week" data-week>${ALL_WEEK.map((d) => `<button type="button" class="chip-opt ${f.week.includes(d) ? 'on' : ''}" data-w="${d}">${WEEKDAYS[d].replace('ال', '')}</button>`).join('')}</div>
-            <div class="row"><span class="row-icon">${icon('reset', 20)}</span><span class="row-label">كمية الوِرد (الجلسة)</span><span class="row-value kh-per">${wirdWord(plan)}</span></div>
+            <div class="row"><span class="row-icon">${icon('bookOpen', 20)}</span><span class="row-label">كمية الوِرد (الجلسة)</span><span class="row-value kh-per">${wirdWord(plan)}</span></div>
             <div class="sheet-actions"><button class="btn primary" type="submit">${k ? 'حفظ' : 'إنشاء'}</button></div>`;
         };
         const setRange = (from, to) => {
@@ -289,7 +289,7 @@ export function render(view) {
     openSheet(
       `<div class="menu">
          <button data-a="edit">${icon('edit', 20)} تعديل الختمة<small>الاسم والنطاق والمدة وأيام القراءة</small></button>
-         <button data-a="juz">${icon('reset', 20)} ابدأ من أول الجزء<small>إذا انقطع خيطك – وتقدّمك ما ينقص</small></button>
+         <button data-a="juz">${icon('reset', 20)} ابدأ من أول الجزء<small>إذا انقطع خيطك، وتقدّمك لا ينقص</small></button>
          <button data-a="again">${icon('reset', 20)} ابدأها من جديد<small>والحالية تُحفظ في السجل</small></button>
          <button class="danger" data-a="del">${icon('trash', 20)} حذف الختمة</button>
        </div>`,

@@ -23,11 +23,11 @@ export const quote = (q) =>
 export const question = (c) => `<details class="card sahw-case">
   <summary><b>${esc(c.title)}</b>${icon('chevron', 16, 'muted')}</summary>
   ${c.answer ? `<p class="rl-answer">${esc(c.answer)}</p>` : ''}
-  ${c.link ? `<a class="link rl-go" href="${c.link[0]}">${esc(c.link[1])} ${icon('back', 14)}</a>` : ''}
+  ${c.link ? `<a class="link rl-go" href="${c.link[0]}">${esc(c.link[1])} ${icon('chevron', 14)}</a>` : ''}
   <div class="rl-texts">${c.items.map(quote).join('')}</div>
 </details>`;
 
-export const questions = (title, list) => `<h3 class="section-title">${icon('rows', 18)} ${esc(title)}</h3><section class="sahw-cases">${list.map(question).join('')}</section>`;
+export const questions = (title, list) => `<h3 class="section-title">${icon('question', 18)} ${esc(title)}</h3><section class="sahw-cases">${list.map(question).join('')}</section>`;
 
 // A supplication: when it is said, its words, and its source. `ayah` is a verse said within it, kept
 // in the mushaf's hand; `after` the words that follow the verse.

@@ -68,7 +68,7 @@ export function render(view) {
         ${row('midnight', 'نهاية وقت الاختيار للعشاء')}
         ${row('lastThird', 'وقت النزول الإلهي')}
       </ul>
-      <a class="card pt-link" href="#/ends">${icon('clock', 22)}<span><b>أوقات خروج الصلوات</b><small>وقت الاختيار ووقت الضرورة لكل صلاة، بالدليل</small></span>${icon('back', 18)}</a>
+      <a class="card pt-link" href="#/ends">${icon('clock', 22)}<span><b>أوقات خروج الصلوات</b><small>وقت الاختيار ووقت الضرورة لكل صلاة، بالدليل</small></span>${icon('chevron', 18)}</a>
       <p class="hint center">الحساب: <a class="link" href="#/settings/method">تقويم أم القرى</a></p>`;
   };
   draw();

@@ -68,7 +68,7 @@ export function render(view) {
     </section>
     ${questions('أسئلة المسح', KHUFF_QUESTIONS)}
     <section class="card quotes"><h4>${icon('book', 18)} الأدلة</h4>${KHUFF_HADITH.map(quote).join('')}</section>
-    <a class="card pt-link" href="#/safar">${icon('f-plane', 24)}<span><b>السفر</b><small>القصر والجمع، ودعاء السفر</small></span>${icon('back', 18)}</a>
+    <a class="card pt-link" href="#/safar">${icon('f-plane', 24)}<span><b>السفر</b><small>القصر والجمع، ودعاء السفر</small></span>${icon('chevron', 18)}</a>
     ${QUOTES_NOTE}`;
   draw();
 

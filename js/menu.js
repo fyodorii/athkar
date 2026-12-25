@@ -4,7 +4,7 @@ export const MENU = [
   ['#/home', 'الرئيسية', 'f-home', 'home'],
   ['#/mine', 'دفتري', 'f-notebook', 'mine'],
   ['#/tasbeeh', 'السبحة', 'f-beads', 'tasbeeh'],
-  ['#/counter', 'العداد', 'f-number_symbol_square', 'counter'],
+  ['#/counter', 'العدّاد', 'f-number_symbol_square', 'counter'],
   ['#/worship', 'متابعة', 'f-checkmark_circle', 'worship'],
   ['#/radio', 'الإذاعة', 'f-mic', 'radio'],
   ['#/audio', 'الصوتيات', 'f-headphones', 'audio'],

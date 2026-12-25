@@ -3,43 +3,42 @@
 @font-face { font-family: 'Plex'; src: url('../fonts/plex-arabic-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
 @font-face { font-family: 'Plex'; src: url('../fonts/plex-arabic-600.woff2') format('woff2'); font-weight: 600; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
 @font-face { font-family: 'Plex'; src: url('../fonts/plex-arabic-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: 'Plex'; src: url('../fonts/plex-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
-@font-face { font-family: 'Plex'; src: url('../fonts/plex-latin-600.woff2') format('woff2'); font-weight: 600; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
-@font-face { font-family: 'Plex'; src: url('../fonts/plex-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
-@font-face { font-family: 'Amiri'; src: url('../fonts/amiri-regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Amiri'; src: url('../fonts/amiri-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-/* Tajawal in all its weights (the default), then Cairo and Vazirmatn (variable), Lateef and Aref Ruqaa. */
+@font-face { font-family: 'Plex'; src: url('../fonts/plex-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+@font-face { font-family: 'Plex'; src: url('../fonts/plex-latin-600.woff2') format('woff2'); font-weight: 600; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+@font-face { font-family: 'Plex'; src: url('../fonts/plex-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+/* Without U+FC00–FD1D: there the mushaf's text keeps its verse-end signs, which Amiri and Noto Naskh would draw as joined letters («ئج» for ١). */
+@font-face { font-family: 'Amiri'; src: url('../fonts/amiri-regular.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0-FBFF, U+FD1E-10FFFF; }
+@font-face { font-family: 'Amiri'; src: url('../fonts/amiri-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0-FBFF, U+FD1E-10FFFF; }
+/* Tajawal in all its weights (the default), then Cairo and Vazirmatn (variable), Lateef and Aref Ruqaa.
+   Its zero «٠», a large diamond that reads as a broken glyph in the counters, is a round dot inside its files
+   (fonts/LICENSE-OFL.txt). Never as faces of their own: a browser that picks one weight for a family
+   (Chrome does) would pick the zero's, and draw every bold letter in the phone's font. */
 @font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-arabic-200.woff2') format('woff2'); font-weight: 200; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-200.woff2') format('woff2'); font-weight: 200; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-200.woff2') format('woff2'); font-weight: 200; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 @font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-arabic-300.woff2') format('woff2'); font-weight: 300; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-300.woff2') format('woff2'); font-weight: 300; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-300.woff2') format('woff2'); font-weight: 300; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 @font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-arabic-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 @font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-arabic-500.woff2') format('woff2'); font-weight: 500; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-500.woff2') format('woff2'); font-weight: 500; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-500.woff2') format('woff2'); font-weight: 500; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 @font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-arabic-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 @font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-arabic-800.woff2') format('woff2'); font-weight: 800; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-800.woff2') format('woff2'); font-weight: 800; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
-/* Tajawal draws the Arabic zero «٠» as a large diamond, which reads as a broken glyph in the counters
-   and the clock; this one character comes from Plex, a round dot (declared last, so it wins). */
-@font-face { font-family: 'Tajawal'; src: url('../fonts/plex-arabic-400.woff2') format('woff2'); font-weight: 100 500; font-display: swap; unicode-range: U+0660, U+06F0; }
-@font-face { font-family: 'Tajawal'; src: url('../fonts/plex-arabic-600.woff2') format('woff2'); font-weight: 600; font-display: swap; unicode-range: U+0660, U+06F0; }
-@font-face { font-family: 'Tajawal'; src: url('../fonts/plex-arabic-700.woff2') format('woff2'); font-weight: 700 900; font-display: swap; unicode-range: U+0660, U+06F0; }
+@font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-800.woff2') format('woff2'); font-weight: 800; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 @font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-arabic-900.woff2') format('woff2'); font-weight: 900; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-900.woff2') format('woff2'); font-weight: 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: 'Tajawal'; src: url('../fonts/tajawal-latin-900.woff2') format('woff2'); font-weight: 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 @font-face { font-family: 'Cairo'; src: url('../fonts/cairo-arabic.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: 'Cairo'; src: url('../fonts/cairo-latin.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: 'Cairo'; src: url('../fonts/cairo-latin.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 @font-face { font-family: 'Vazirmatn'; src: url('../fonts/vazirmatn-arabic.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: 'Vazirmatn'; src: url('../fonts/vazirmatn-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: 'Vazirmatn'; src: url('../fonts/vazirmatn-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 @font-face { font-family: 'Lateef'; src: url('../fonts/lateef-arabic-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: 'Lateef'; src: url('../fonts/lateef-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: 'Lateef'; src: url('../fonts/lateef-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 @font-face { font-family: 'Aref Ruqaa'; src: url('../fonts/ruqaa-arabic-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: 'Aref Ruqaa'; src: url('../fonts/ruqaa-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: 'Aref Ruqaa'; src: url('../fonts/ruqaa-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 @font-face { font-family: 'Lateef'; src: url('../fonts/lateef-arabic-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: 'Lateef'; src: url('../fonts/lateef-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: 'Lateef'; src: url('../fonts/lateef-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 @font-face { font-family: 'Aref Ruqaa'; src: url('../fonts/ruqaa-arabic-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: 'Aref Ruqaa'; src: url('../fonts/ruqaa-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: 'Aref Ruqaa'; src: url('../fonts/ruqaa-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 /* King Fahd Complex Uthmanic Hafs font, version 2.0 (fonts/LICENSE-kfgqpc.txt), shipped unchanged, made for its Uthmani text (verses are shown only in it). */
 @font-face { font-family: 'KFGQPC Hafs'; src: url('../fonts/uthmanic-hafs-v2.ttf') format('truetype'); font-display: swap; }
 
@@ -192,7 +191,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
   backdrop-filter: saturate(1.6) blur(18px);
 }
 .page-title { flex: 1; min-width: 0; }
-.page-title h1 { margin: 0; font-size: 28px; line-height: 1.25; font-weight: 700; letter-spacing: -0.2px; }
+.page-title h1 { margin: 0; font-size: 28px; line-height: 1.25; font-weight: 700; }
 .page-head.with-back .page-title h1 { font-size: 22px; }
 .page-title p { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; }
 .page-title p svg { vertical-align: middle; }
@@ -395,7 +394,7 @@ select, input[type='time'] {
 .card-head h2 { margin: 0; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
 .link { color: var(--primary); font-size: 13.5px; font-weight: 600; }
 
-.tone-amber { --tone: #c7861b; --tone-soft: rgba(199, 134, 27, 0.13); }
+.tone-amber { --tone: #a96f12; --tone-soft: rgba(199, 134, 27, 0.13); }
 .tone-rose { --tone: #c2554c; --tone-soft: rgba(194, 85, 76, 0.12); }
 .tone-emerald { --tone: #1f8f6a; --tone-soft: rgba(31, 143, 106, 0.12); }
 .tone-indigo { --tone: #5560c9; --tone-soft: rgba(85, 96, 201, 0.13); }
@@ -627,7 +626,7 @@ select, input[type='time'] {
 .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .sheet-head h3 { margin: 0; font-size: 18px; }
 .sheet-actions { display: grid; gap: 8px; margin-top: 14px; }
-.sheet-preview { font-family: var(--font-text); font-size: 19px; line-height: 1.8; margin: 0 0 10px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sheet-preview { font-family: var(--font-text); font-size: 19px; line-height: 1.95; margin: 0 0 10px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .confirm-text { font-size: 17px; font-weight: 600; text-align: center; margin: 14px 0 4px; }
 .menu { display: grid; background: var(--bg-2); border-radius: 18px; overflow: hidden; }
 .menu button { display: flex; align-items: center; gap: 12px; padding: 14px 16px; font-size: 16px; font-weight: 600; text-align: right; }
@@ -1454,7 +1453,7 @@ html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adju
 .grp-go small { font-size: 12.5px; color: var(--ink-2); }
 .grp-items { display: grid; gap: 6px; }
 .grp-item { display: flex; align-items: center; gap: 4px; padding: 6px 10px 6px 4px; border-radius: 14px; background: var(--bg-2); }
-.grp-item span { flex: 1; min-width: 0; font-family: var(--font-text); font-size: 15px; line-height: 1.6; }
+.grp-item span { flex: 1; min-width: 0; font-family: var(--font-text); font-size: 15px; line-height: 2; }
 .grp-item input { width: 74px; flex-shrink: 0; border: 0; outline: 0; border-radius: 10px; background: var(--raised); padding: 6px 8px; font-size: 16px; font-weight: 700; text-align: center; color: var(--primary); }
 .grp-item button:disabled { opacity: 0.3; }
 .alert-add select { flex: 1; min-width: 0; min-height: 46px; border-radius: 14px; font-size: 15px; color: var(--ink); }
@@ -1474,10 +1473,10 @@ html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adju
 .share-card li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); font-size: 12.5px; }
 .share-card li .ic { color: var(--gold-2); }
 .share-url { direction: ltr; padding: 6px 14px; border-radius: 12px; background: rgba(0, 0, 0, 0.22); font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.share-card small { opacity: 0.7; letter-spacing: 1.5px; font-size: 11.5px; }
+.share-card small { opacity: 0.7; font-size: 11.5px; }
 .nav-foot { display: none; }
 @media (max-width: 899.98px) {
-  .nav-foot { display: block; margin: auto 0 0; padding-top: 14px; text-align: center; font-size: 12px; letter-spacing: 1.5px; color: var(--ink-3); }
+  .nav-foot { display: block; margin: auto 0 0; padding-top: 14px; text-align: center; font-size: 12px; color: var(--ink-3); }
 }
 /* Long adhkar in a form (group editor) wrap inside the sheet instead of widening it. */
 .sheet-body { overflow-x: hidden; }
@@ -1536,8 +1535,8 @@ html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adju
 .kh-btns .btn { padding: 0 10px; font-size: 15px; }
 .kh-form { gap: 12px; }
 .kh-colors { display: flex; justify-content: center; gap: 16px; padding: 12px; border-radius: 18px; background: var(--bg-2); }
-.kh-colors button { padding: 4px 2px 8px; color: var(--kc); border-bottom: 4px solid transparent; border-radius: 4px; opacity: 0.75; transition: transform 0.15s; }
-.kh-colors button.on { border-bottom-color: var(--kc); opacity: 1; transform: scale(1.2); }
+.kh-colors button { padding: 4px 2px 8px; color: var(--kc); border-bottom: 4px solid transparent; border-radius: 4px; transition: transform 0.15s; }
+.kh-colors button.on { border-bottom-color: var(--kc); transform: scale(1.2); }
 .kh-slide { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; margin-top: 6px; }
 .kh-slide b { font-size: 14px; padding: 6px 10px; border-radius: 12px; background: var(--bg-2); text-align: center; white-space: nowrap; }
 .kh-slide input { width: 100%; direction: rtl; padding: 0; background: none; }
@@ -1942,13 +1941,12 @@ body[data-tab='home']::after { content: ''; position: fixed; inset: 0 0 auto; he
 .hx-btn { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: inherit; background: rgba(255, 255, 255, 0.55); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6), 0 6px 14px -10px rgba(20, 30, 60, 0.5); }
 [data-theme='dark'] .hx-btn { background: rgba(255, 255, 255, 0.1); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
 .hx-day { display: flex; align-items: center; justify-content: space-between; margin: 22px 4px 0; }
-.hx-day h1 { margin: 0; font-family: 'Amiri', serif; font-size: clamp(44px, 14vw, 62px); font-weight: 700; line-height: 1.25; }
+.hx-day h1 { margin: 0; }
 .hx-day a { display: block; margin-top: 2px; font-size: 15px; color: inherit; opacity: 0.8; }
 .hx-dates { display: flex; justify-content: space-between; margin: 14px 4px 0; padding-top: 14px; border-top: 1px solid rgba(30, 40, 60, 0.18); color: inherit; }
 [data-theme='dark'] .hx-dates { border-top-color: rgba(255, 255, 255, 0.16); }
 .hx-dates span { display: grid; gap: 2px; }
 .hx-dates span:last-child { text-align: left; }
-.hx-dates b { font-family: 'Amiri', serif; font-size: 22px; font-weight: 700; }
 .hx-dates small { font-size: 15px; opacity: 0.6; }
 .hx-pill { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; padding: 12px 18px; border-radius: 99px; background: rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 8px 18px -14px rgba(20, 30, 60, 0.45); color: var(--primary); font-size: 19px; font-weight: 700; }
 [data-theme='dark'] .hx-pill { background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
@@ -2052,14 +2050,13 @@ body[data-tab='home']::after { content: ''; position: fixed; inset: 0 0 auto; he
 :root[data-accent='sage'][data-theme='dark'] .seg-mini button.on { background: var(--primary-soft); color: var(--primary); }
 
 /* Version 65: the day and dates in the Uthmani hand; the calendar as one Hijri month with dots; search */
-.hx-day h1 { font-family: 'KFGQPC Hafs', 'Amiri', serif; font-weight: 400; font-size: clamp(46px, 14.5vw, 64px); line-height: 1.5; }
-.hx-dates b { font-family: 'KFGQPC Hafs', 'Amiri', serif; font-weight: 400; font-size: 25px; line-height: 1.7; }
+.hx-day h1 { font-size: clamp(46px, 14.5vw, 64px); }
 .hx-dates small { font-size: 16px; }
 
 .cl-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 4px 14px; }
 .cl-head h2 { margin: 0; font-size: 30px; font-weight: 800; color: var(--primary); }
 .cl-head small { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 15px; color: var(--ink-2); }
-.cl-head small .ic { color: #c39a3c; }
+.cl-head small .ic { color: var(--gold); }
 .cl-nav { display: flex; gap: 8px; }
 .cl-nav button { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: var(--card); box-shadow: 0 0 0 1px var(--line); color: var(--ink); }
 .cl-cal { position: relative; border-radius: 28px; background: var(--card); box-shadow: 0 0 0 1px var(--line); overflow: visible; }
@@ -2104,31 +2101,29 @@ body[data-tab='counter'] #tabs { display: none; }
 .ct-list-tools .btn { flex: 1; }
 .ct-row { display: flex; align-items: center; gap: 12px; padding: 14px 14px; cursor: pointer; }
 .ct-row + .ct-row { border-top: 1px solid var(--line); }
-.ct-row span { flex: 1; font-family: var(--font-text); font-size: 17px; line-height: 1.6; }
+.ct-row span { flex: 1; font-family: var(--font-text); font-size: 17px; line-height: 1.9; }
 .ct-row b { font-size: 17px; font-variant-numeric: tabular-nums; min-width: 32px; text-align: center; }
 .ct-row.on span, .ct-row.on b { color: var(--primary); }
 .ct-total { display: grid; justify-items: center; margin: 14px 0 6px; }
 .ct-total small { font-size: 18px; font-weight: 700; color: var(--ink-2); }
 .ct-total b { font-size: 46px; font-weight: 800; }
 .ct-preview { display: grid; justify-items: center; gap: 4px; padding: 18px; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 1px var(--line); text-align: center; }
-.ct-preview p { margin: 0; font-family: var(--font-text); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.ct-preview p.hafs { line-height: 2; }
+.ct-preview p { margin: 0; font-family: var(--font-text); line-height: 1.9; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.ct-preview p.hafs { font-family: var(--font-quran, 'KFGQPC Hafs', 'Amiri', serif); font-weight: var(--quran-weight, 400); line-height: 2.1; }
 .ct-preview b { font-size: 54px; font-weight: 700; line-height: 1.1; }
 .ct-preview small { color: var(--ink-3); }
 .ct-group { margin: 0 0 6px; }
 .ct-group select { height: 40px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-2); color: var(--ink); font: inherit; }
 .ct-sum { margin: 12px 4px 0; font-size: 15px; color: var(--ink-2); }
 
-/* Version 68: the day and dates in the phone's own calligraphic hand (Apple's Mishafi / Thuluth), the Uthmani one elsewhere */
-@font-face { font-family: 'Hand'; src: local('DiwanMishafi'), local('Diwan Mishafi'), local('Mishafi'), local('DiwanThuluth'), local('Diwan Thuluth'); }
-.hx-day h1, .hx-dates b { font-family: 'Hand', 'KFGQPC Hafs', 'Amiri', serif; }
+/* Version 68: a date keeps to one line */
 .hx-dates b { white-space: nowrap; }
 
 /* Version 69: the dates at the reference's proportions; no close button in the menu */
 .hx-dates span { gap: 5px; }
 .hx-dates b { font-size: 19px; line-height: 1.5; }
 .hx-dates b em { font-size: 17.5px; }
-.hx-dates small { font-size: 16.5px; opacity: 0.72; font-weight: 500; letter-spacing: 0.3px; }
+.hx-dates small { font-size: 16.5px; opacity: 0.72; font-weight: 500; }
 .hx-dates span { gap: 0; }
 .hx-dates b { line-height: 1.35; }
 .hx-dates small { font-size: 18px; }
@@ -2150,11 +2145,11 @@ body[data-tab='counter'] #tabs { display: none; }
 @media (max-width: 899.98px) and (prefers-reduced-motion: reduce) { #tabs, #view { transition: none; } }
 @media (max-width: 899.98px) { html:has(body.nav-open), body.nav-open { overflow: clip; } }
 
-/* Version 71: the day and dates in Noto Naskh Arabic, as in the reference */
-@font-face { font-family: 'Noto Naskh'; src: url('../fonts/noto-naskh-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Noto Naskh'; src: url('../fonts/noto-naskh-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-.hx-day h1 { font-family: 'Noto Naskh', 'Amiri', serif; font-weight: 700; line-height: 1.4; }
-.hx-dates b { font-family: 'Noto Naskh', 'Amiri', serif; font-weight: 400; }
+/* Version 71: Noto Naskh Arabic, one of the fonts to choose */
+@font-face { font-family: 'Noto Naskh'; src: url('../fonts/noto-naskh-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0-FBFF, U+FD1E-10FFFF; }
+@font-face { font-family: 'Noto Naskh'; src: url('../fonts/noto-naskh-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0-FBFF, U+FD1E-10FFFF; }
+@font-face { font-family: 'Noto Naskh'; src: url('../fonts/noto-naskh-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+@font-face { font-family: 'Noto Naskh'; src: url('../fonts/noto-naskh-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 .hx-dates b { font-size: 23px; } .hx-dates b em { font-size: 19px; }
 
 /* Version 74: the day and dates in «Calligraphy» (Naz Moj, 2013), the font the user chose */
@@ -2216,7 +2211,7 @@ body[data-tab='search'] .sr-field { margin-top: 6px; }
 
 /* Version 81: pull to refresh on the home screen */
 .ptr { position: fixed; left: 50%; top: calc(var(--safe-top) + 6px); z-index: 90; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--primary); box-shadow: 0 6px 18px -8px rgba(20, 40, 35, 0.45), 0 0 0 1px var(--line); opacity: 0; transform: translate(-50%, 0); pointer-events: none; }
-.ptr.ready { background: var(--primary); color: #fff; }
+.ptr.ready { background: var(--primary); color: var(--primary-ink); }
 .ptr.spin { opacity: 1 !important; animation: ptr-spin 0.7s linear infinite; }
 @keyframes ptr-spin { from { transform: translate(-50%, 56px) rotate(0); } to { transform: translate(-50%, 56px) rotate(360deg); } }
 .ptr { display: none !important; } /* Version 82: pull to refresh without the round indicator */
@@ -2422,6 +2417,19 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 @font-face { font-family: 'El Messiri'; src: url('../fonts/el-messiri-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Readex'; src: url('../fonts/readex-pro-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Readex'; src: url('../fonts/readex-pro-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+/* Their Latin files: the digits 0-9, and the marks « » : ( ) / – … that Arabic text needs too; without them these came from another font. */
+@font-face { font-family: 'Scheherazade'; src: url('../fonts/scheherazade-new-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+@font-face { font-family: 'Scheherazade'; src: url('../fonts/scheherazade-new-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+@font-face { font-family: 'Markazi'; src: url('../fonts/markazi-text-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+@font-face { font-family: 'Markazi'; src: url('../fonts/markazi-text-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+@font-face { font-family: 'Noto Kufi'; src: url('../fonts/noto-kufi-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+@font-face { font-family: 'Noto Kufi'; src: url('../fonts/noto-kufi-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+@font-face { font-family: 'Kufam'; src: url('../fonts/kufam-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+@font-face { font-family: 'Kufam'; src: url('../fonts/kufam-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+@font-face { font-family: 'El Messiri'; src: url('../fonts/el-messiri-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+@font-face { font-family: 'El Messiri'; src: url('../fonts/el-messiri-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+@font-face { font-family: 'Readex'; src: url('../fonts/readex-pro-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+@font-face { font-family: 'Readex'; src: url('../fonts/readex-pro-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 
 .row.ord { gap: 6px; }
 .row.ord .row-label { flex: 1; }
@@ -2535,7 +2543,7 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 .set-hero b { font-size: 20px; font-weight: 800; }
 .set-hero small { display: flex; align-items: center; gap: 4px; color: var(--ink-3); font-size: 13px; }
 .row-icon.tile { width: 32px; height: 32px; border-radius: 9px; color: #fff; background: var(--t); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.12); }
-.t-red { --t: #e0564a; } .t-amber { --t: #e3962b; } .t-gold { --t: #b8892e; } .t-green { --t: #2f9e6e; } .t-teal { --t: #1b9aaa; }
+.t-red { --t: #e0564a; } .t-amber { --t: #cb7c14; } .t-gold { --t: #b8892e; } .t-green { --t: #2f9e6e; } .t-teal { --t: #1b9aaa; }
 .t-blue { --t: #3478d4; } .t-indigo { --t: #5b63d3; } .t-violet { --t: #8a5bd6; } .t-gray { --t: #7d8790; }
 .set .row-value { display: inline-flex; align-items: center; gap: 6px; }
 .set-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--card-solid), 0 0 0 3px var(--line); }
@@ -2558,7 +2566,7 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 .icon-grid.three .icon-pick.on img { outline: 0; }
 .icon-pick span { font-size: 15px; font-weight: 700; color: var(--ink); }
 .icon-pick small { font-size: 11.5px; line-height: 1.5; color: var(--ink-3); text-align: center; }
-.icon-pick i { position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: #fff; }
+.icon-pick i { position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--primary-ink); }
 
 /* Tabs (fonts, order). */
 .fx-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 16px; background: var(--bg-2); position: sticky; top: calc(var(--safe-top) + 64px); z-index: 4; box-shadow: 0 0 0 1px var(--line); }
@@ -2607,7 +2615,7 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 .tl:active { transform: scale(0.97); }
 .tl-ic { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; margin-bottom: 6px; background: var(--tone-soft, var(--primary-soft)); }
 .tl b { font-size: 15.5px; font-weight: 800; line-height: 1.35; }
-.tl small { font-size: 12.5px; line-height: 1.55; color: var(--ink-3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tl small { font-size: 12.5px; line-height: 1.55; color: var(--ink-3); }
 @media (min-width: 700px) { .tl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* Home shortcuts: four tiles to a row. */
@@ -2974,7 +2982,7 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 /* The weekday's kasra (الإِثْنَيْن) stays clear of the place's name. */
 .hx-day a { margin-top: 12px; }
 /* Shortcut names are shown whole, on two lines when the screen is narrow. */
-.hx-grid b { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hx-grid b { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.35; } /* fixed short labels: nothing hidden, so a shadda or a hamza above the letters is never cut */
 /* A button's icon sits in its middle, not at its edge. */
 .stepper button { display: grid; place-items: center; }
 .seg-tabs button { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 6px; min-width: 0; }
@@ -3065,7 +3073,7 @@ body[data-tab='pager'] #tabs { display: none; }
 .pg-list { display: grid; gap: 9px; margin-bottom: 14px; }
 .pg-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 22px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); text-align: start; }
 .pg-item em { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-2); color: var(--ink-2); font-style: normal; font-size: 15px; font-weight: 700; }
-.pg-item > span { flex: 1; min-width: 0; font-family: var(--font-text); font-size: 16px; line-height: 1.75; }
+.pg-item > span { flex: 1; min-width: 0; font-family: var(--font-text); font-size: 16px; line-height: 2; }
 .pg-item > span > b { display: block; font-family: var(--font-ui); font-size: 15.5px; line-height: 1.6; }
 .pg-item > span > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pg-item b + span { color: var(--ink-2); font-size: 15px; }
@@ -3323,3 +3331,20 @@ body[data-tab='pager'] #tabs { display: none; }
   .w-prayers { gap: 5px; }
   .w-prayer b { font-size: 14px; }
 }
+/* A single line that ends with «…» hides what passes its box: room above and below for the marks and the tails of the taller fonts (a shadda, a hamza, ي, م), without moving anything. */
+.chip span, .row-value, .mini-info b, .w-week small, .sb-next > span:nth-child(2) b, .sb-text b { padding-block: 3px; margin-block: -3px; }
+/* The first line of a shortened dhikr keeps the marks that rise above its box (الله, أُ). */
+.ct-row span, .ct-preview p, .sheet-preview, .pg-item > span > span, .grp-item span { padding-top: 4px; margin-top: -4px; }
+/* The buttons beside a dhikr in a list are icons, not rows: no dividing line above them. */
+.menu .icon-btn { border-top: 0; }
+/* «تلقائي» among the colours: its sign was white on a light circle. */
+.swatch.auto { color: var(--ink-2); }
+/* «تلقائي» among the text colours is half dark, half light: its tick stands on a disc of its own. */
+.q-colors button.auto .ic { box-sizing: content-box; padding: 3px; border-radius: 50%; background: var(--ink); color: var(--card-solid); }
+/* In the dark theme the green and the blue are light, and a white tick is lost on them: a dark one. */
+[data-theme='dark'] .w-ic i, [data-theme='dark'] .dhikr.once.done > .counter.once, [data-theme='dark'] .tick-box.p2 { color: #08251a; }
+[data-theme='dark'] .wd-ic i, [data-theme='dark'] .wd-btn.primary { color: #06202e; }
+/* A verse outside the reading pages (a note, a list, a title, a field) in the verses' font: the class comes from `script()` in js/ui.js. */
+.uthmani, .field textarea.uthmani { font-family: var(--font-quran, 'KFGQPC Hafs', 'Amiri', serif) !important; font-weight: var(--quran-weight, 400) !important; }
+.ct-row span.pick-q, .pg-item > span > span.pick-q, .grp-item span.uthmani, .sheet-preview.uthmani { padding-top: 10px; margin-top: -10px; line-height: 2.25; } /* the waqf signs stand higher still */
+.search-hit b.uthmani { line-height: 2; }

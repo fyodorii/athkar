@@ -3,12 +3,12 @@
 import { num } from '../dates.js';
 import { icon } from '../icons.js';
 import { save, state, uid } from '../store.js';
-import { $, confirmSheet, copyText, esc, norm, openSheet, shareText, toast } from '../ui.js';
+import { $, confirmSheet, copyText, esc, norm, openSheet, script, shareText, toast } from '../ui.js';
 import { editCustom } from './adhkar.js';
 
 // The list and its words.
 const KINDS = {
-  dua: { key: 'notebook', href: '#/notebook', sub: 'دفتر أدعيتك الخاصة', one: 'الدعاء', add: 'دعاء جديد', search: 'أدعيتك', empty: ['hand', 'دفتر أدعيتك', 'اكتب أدعيتك التي تحب أن تدعو بها، لنفسك ولوالديك ولمن تحب.'], hint: 'اكتب دعاءك هنا…' },
+  dua: { key: 'notebook', href: '#/notebook', sub: 'دفتر أدعيتك الخاصة', one: 'الدعاء', add: 'دعاء جديد', search: 'أدعيتك', empty: ['dua', 'دفتر أدعيتك', 'اكتب أدعيتك التي تحب أن تدعو بها، لنفسك ولوالديك ولمن تحب.'], hint: 'اكتب دعاءك هنا…' },
 };
 
 let query = '';
@@ -68,10 +68,10 @@ function empty(ic, title, text) {
 
 function noteCard(n) {
   return `<article class="note" data-note="${n.id}">
-    ${n.pinned ? `<span class="note-pin">${icon('pin', 14)}</span>` : ''}
+    ${n.pinned ? `<span class="note-pin">${icon('tack', 14)}</span>` : ''}
     ${n.title ? `<h3>${esc(n.title)}</h3>` : ''}
     ${n.image ? `<img class="note-img" src="${esc(n.image)}" alt="" loading="lazy">` : ''}
-    <p class="note-text">${esc(n.text)}</p>
+    <p class="note-text ${script(n.text)}">${esc(n.text)}</p>
     <div class="note-meta"><span></span><time>${dateLabel(n.updated)}</time></div>
   </article>`;
 }
@@ -87,13 +87,13 @@ function openNote(kind, n, redraw) {
     `<article class="note-full">
        ${n.title ? `<h2>${esc(n.title)}</h2>` : ''}
        ${n.image ? `<img class="note-img" src="${esc(n.image)}" alt="">` : ''}
-       <p class="note-full-text">${esc(n.text)}</p>
+       <p class="note-full-text ${script(n.text)}">${esc(n.text)}</p>
      </article>
      <div class="menu">
        <button data-a="copy">${icon('copy', 20)} نسخ</button>
        <button data-a="share">${icon('share', 20)} مشاركة</button>
        ${kind === 'dua' ? `<button data-a="dhikr">${icon('beads', 20)} اجعله ذكراً بعدّاد في أذكاري</button>` : ''}
-       <button data-a="pin">${icon('pin', 20)} ${n.pinned ? 'إلغاء التثبيت' : 'تثبيت في الأعلى'}</button>
+       <button data-a="pin">${icon('tack', 20)} ${n.pinned ? 'إلغاء التثبيت' : 'تثبيت في الأعلى'}</button>
        <button data-a="edit">${icon('edit', 20)} تعديل</button>
        <button data-a="delete" class="danger">${icon('trash', 20)} حذف</button>
      </div>`,
@@ -153,7 +153,7 @@ function editNote(kind, n, redraw) {
   openSheet(
     `<form class="form">
        <label class="field"><span>العنوان (اختياري)</span><input name="title" maxlength="80" value="${esc(v.title)}"></label>
-       <label class="field"><span>${K.one}</span><textarea name="text" rows="7" required placeholder="${K.hint}">${esc(v.text)}</textarea></label>
+       <label class="field"><span>${K.one}</span><textarea class="${script(v.text)}" name="text" rows="7" required placeholder="${K.hint}">${esc(v.text)}</textarea></label>
        <div class="note-pic" data-pic></div>
        <div class="sheet-actions">
          <button class="btn primary" type="submit">${n ? 'حفظ' : 'إضافة'}</button>
@@ -181,7 +181,7 @@ function editNote(kind, n, redraw) {
           image = await shrink(file);
           drawPic();
         } catch (err) {
-          toast('تعذر قراءة الصورة');
+          toast('تعذّرت قراءة الصورة');
         }
       });
       form.addEventListener('submit', (e) => {

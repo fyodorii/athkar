@@ -38,38 +38,38 @@ const duration = (min, after = false) => lengthText(Math.round(min) * 60000, aft
 export const TOOLS = [
   ['#/mathur', 'الأذكار المأثورة', 'الصباح والمساء والنوم، والرقية وأدعية الكرب', 'f-book_star', 'amber'],
   ['#/zakat', 'حاسبة الزكاة', 'المال والذهب والفضة، وموعد الحول', 'f-zakat', 'emerald'],
-  ['#/vat', 'حاسبة الضريبة', 'إضافة ضريبة ١٥٪ أو استخراجها', 'f-coin_multiple', 'amber'],
-  ['#/stopwatch', 'مؤقت وعداد', 'عدّ تنازلي، وساعة إيقاف باللفات', 'f-clock_alarm', 'indigo'],
-  ['#/pomodoro', 'مؤقّت بومودورو', 'جلسات تركيز بينها استراحات', 'f-lightbulb_filament', 'rose'],
+  ['#/vat', 'حاسبة الضريبة', 'إضافة ضريبة ١٥٪ أو استخراجها', 'f-receipt', 'amber'],
+  ['#/stopwatch', 'مؤقّت وعدّاد', 'عدّ تنازلي، وساعة إيقاف باللفات', 'f-stopwatch', 'indigo'],
+  ['#/pomodoro', 'مؤقّت بومودورو', 'جلسات تركيز بينها استراحات', 'f-tomato', 'rose'],
   ['#/clock', 'الساعة', 'ساعة بملء الشاشة لمكتبك', 'f-clock', 'teal'],
-  ['#/timecalc', 'حاسبة الوقت', 'الفرق بين وقتين، والوقت بعد مدة', 'f-clock_alarm', 'teal'],
-  ['#/timeconv', 'تحويل الوقت', 'من الثواني إلى السنين، بكل الوحدات', 'f-number_symbol_square', 'indigo'],
-  ['#/tip', 'حاسبة البقشيش', 'الإكرامية، وقسمة الفاتورة', 'f-coin_multiple', 'amber'],
+  ['#/timecalc', 'حاسبة الوقت', 'الفرق بين وقتين، والوقت بعد مدة', 'f-history', 'teal'],
+  ['#/timeconv', 'تحويل الوقت', 'من الثواني إلى السنين، بكل الوحدات', 'f-arrow_sync', 'indigo'],
+  ['#/tip', 'حاسبة البقشيش', 'الإكرامية، وقسمة الفاتورة', 'f-food', 'amber'],
   ['#/breathe', 'تمارين التنفّس', '٥-٣-٧ و٤-٧-٨ للاسترخاء والنوم', 'f-breath', 'teal'],
-  ['#/prayers', 'مواقيت الصلاة', 'مواقيت اليوم والأيام القادمة، والإقامة', 'f-clock', 'indigo'],
+  ['#/prayers', 'مواقيت الصلاة', 'مواقيت اليوم والأيام القادمة، والإقامة', 'f-mosque', 'indigo'],
   ['#/ends', 'خروج الصلوات', 'متى ينتهي وقت كل صلاة، بأدلته', 'f-clock_alarm', 'amber'],
   ['#/khatma', 'ختماتي', 'موضعك في كل ختمة وورد اليوم', 'f-book_open', 'indigo'],
   ['#/rawatib', 'النوافل', 'ثنتا عشرة ركعة قبل الفرائض وبعدها', 'f-ribbon_star', 'teal'],
-  ['#/subs', 'اشتراكاتي', 'ما تدفعه بانتظام، ومتى يتجدد', 'f-calendar', 'violet'],
+  ['#/subs', 'اشتراكاتي', 'ما تدفعه بانتظام، ومتى يتجدد', 'f-calendar_sync', 'violet'],
   ['#/debts', 'الديون', 'ما عليّ وما لي، وتواريخ الاستحقاق', 'f-coin_multiple', 'amber'],
   ['#/datecalc', 'حاسبة التاريخ', 'الفرق بين تاريخين، هجري وميلادي', 'f-calendar_data_bar', 'indigo'],
-  ['#/sahw', 'سجود السهو', 'إن زدت في صلاتك أو نقصت أو شككت', 'f-warning', 'indigo'],
+  ['#/sahw', 'سجود السهو', 'إن زدت في صلاتك أو نقصت أو شككت', 'f-question_circle', 'indigo'],
   ['#/nahy', 'أوقات النهي', 'أوقاتها اليوم في موقعك، وأحكامها', 'm-zawal', 'rose'],
   ['#/ramadan', 'رمضان', 'الإفطار والسحور والعشر الأواخر', 'f-lantern', 'amber'],
   ['#/khuff', 'المسح على الخفين', 'مدته للمقيم والمسافر، وأحكامه', 'f-khuff', 'sky'],
   ['#/safar', 'السفر', 'القصر والجمع بأدلتهما، ودعاء السفر', 'f-plane', 'teal'],
-  ['#/qailulah', 'القيلولة', 'وقتها من شمس موقعك، ومؤقّت', 'f-beach', 'teal'],
-  ['#/walk', 'المشي الياباني', '٣ دقائق سريعة و٣ بطيئة، ٥ جولات', 'f-sport', 'amber'],
-  ['#/focus', 'قاعدة العشر دقائق', 'التزم بما تسوّفه عشر دقائق فقط', 'f-lightbulb_filament', 'rose'],
-  ['#/ahzab', 'تحزيب الصحابة', 'القرآن في سبعة أيام، حزب كل يوم', 'f-book_star', 'indigo'],
+  ['#/qailulah', 'القيلولة', 'وقتها من شمس موقعك، ومؤقّت', 'f-nap', 'teal'],
+  ['#/walk', 'المشي الياباني', '٣ دقائق سريعة و٣ بطيئة، ٥ جولات', 'f-walk', 'amber'],
+  ['#/focus', 'قاعدة الدقائق العشر', 'التزم بما تسوّفه عشر دقائق فقط', 'f-ten', 'rose'],
+  ['#/ahzab', 'تحزيب الصحابة', 'القرآن في سبعة أيام، حزب كل يوم', 'f-library', 'indigo'],
 ];
 
 // The tools in five kinds; within each the user's order holds, and hidden ones are left out.
 export const TOOL_GROUPS = [
   ['الأذكار', 'f-beads', ['#/mathur']],
-  ['صلاتي', 'm-dhuhr', ['#/prayers', '#/ends', '#/nahy', '#/rawatib', '#/ramadan', '#/khuff', '#/safar', '#/sahw']],
+  ['صلاتي', 'f-rug', ['#/prayers', '#/ends', '#/nahy', '#/rawatib', '#/ramadan', '#/khuff', '#/safar', '#/sahw']],
   ['القرآن', 'f-book_open', ['#/khatma', '#/ahzab']],
-  ['حاسبات', 'f-calendar_data_bar', ['#/zakat', '#/vat', '#/tip', '#/datecalc', '#/timecalc', '#/timeconv', '#/debts', '#/subs']],
+  ['حاسبات', 'f-calculator', ['#/zakat', '#/vat', '#/tip', '#/datecalc', '#/timecalc', '#/timeconv', '#/debts', '#/subs']],
   ['الوقت والإنجاز', 'f-clock_alarm', ['#/stopwatch', '#/pomodoro', '#/clock', '#/focus']],
   ['العافية', 'f-heart', ['#/breathe', '#/qailulah', '#/walk']],
 ];
@@ -121,7 +121,7 @@ export function renderSahw(view) {
       <p class="hint">${esc(SAHW_PLACE.note)} وهذا على ما رجّحه ابن عثيمين؛ وأقوال المذاهب في آخر الصفحة.</p>
       <details class="sahw-more"><summary>النص ${icon('chevron', 14)}</summary><div class="rl-texts">${SAHW_PLACE.quotes.map(quote).join('')}</div></details>
     </section>
-    <h3 class="section-title">${icon('rows', 18)} ماذا أفعل إن…</h3>
+    <h3 class="section-title">${icon('question', 18)} ماذا أفعل إن…</h3>
     <section class="sahw-cases">
       ${SAHW_CASES.map(
         (c) => `<details class="card sahw-case">
@@ -290,7 +290,7 @@ export function renderQailulah(view) {
             ? `<div><small>يبقى على التنبيه</small><b class="nap-left" data-left>${mmss(Math.ceil((tools().napEnd - Date.now()) / 1000))}</b></div>
                <button class="btn ghost" data-stop>إيقاف</button>`
             : `<div><b>مؤقّت القيلولة</b><small>ينبّهك بصوت بعد ${duration(nap)} ويُسجّلها في «متابعتي». منبّه الجوال أوثق إذا قُفلت الشاشة.</small></div>
-               <button class="btn primary" data-start>${icon('moon', 18)} ابدأ قيلولة ${duration(nap)}</button>`
+               <button class="btn primary" data-start>${icon('bed', 18)} ابدأ قيلولة ${duration(nap)}</button>`
         }
       </section>
 
@@ -463,7 +463,7 @@ export function renderFocus(view) {
     const total = (f.minutes || 10) * 60;
     const left = f.end ? Math.max(0, Math.ceil(((f.paused ? Date.now() + f.left : f.end) - Date.now()) / 1000)) : total;
     view.innerHTML = `
-      ${pageHeader('قاعدة العشر دقائق', { back: '#/tools', sub: 'ابدأ المهمة التي تؤجّلها عشر دقائق فقط' })}
+      ${pageHeader('قاعدة الدقائق العشر', { back: '#/tools', sub: 'ابدأ المهمة التي تؤجّلها عشر دقائق فقط' })}
       <section class="focus">
         <label class="field"><span>ما المهمة التي تسوّفها؟</span><input data-task maxlength="80" value="${esc(f.task || '')}" placeholder="مثال: مراجعة الحفظ، ترتيب المكتب…"></label>
         <div class="chips centered" data-mins>
