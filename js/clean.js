@@ -96,6 +96,7 @@ export function clean(data, base) {
   const place = s.location;
   if (!zoneOk(place.tz) || Math.abs(place.lat) > 90 || Math.abs(place.lng) > 180) s.location = base.settings.location;
   s.hijriAdjust = Math.max(-5, Math.min(5, Math.round(s.hijriAdjust)));
+  s.digits = oneOf(['arab', 'latn'])(s.digits);
   if (s.order !== undefined) {
     const lists = (o) => ({ list: listOf(str)(o.list), hidden: listOf(str)(o.hidden) });
     s.order = Object.fromEntries(Object.entries(isMap(s.order) ? s.order : {}).filter(([k, o]) => !UNSAFE.has(k) && isMap(o)).map(([k, o]) => [k, lists(o)]));
@@ -123,6 +124,7 @@ export function clean(data, base) {
   for (const k of ['bg', 'ink']) o.clock[k] = color(o.clock[k]);
   o.pomo.mode = oneOf(['focus', 'short', 'long'])(o.pomo.mode);
   o.timecalc.log = entries(o.timecalc.log, LOG);
+  o.watch.laps = listOf(count)(o.watch.laps);
   o.ahzab.done = flat(o.ahzab.done);
   o.ahzab.start = date(o.ahzab.start);
   o.zakat.currency = like(/^[A-Z]{3}$/, 'SAR')(o.zakat.currency);

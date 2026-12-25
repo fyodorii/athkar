@@ -4,7 +4,7 @@
 import { CATEGORY_BY_ID, DAILY } from '../adhkar-data.js';
 import { wirdDone } from './adhkar.js';
 import { dailyFor } from '../daily-data.js';
-import { clock, clockText, countdown, GREG_MONTHS, HIJRI_MONTHS, hijri, hijriText, lengthText, minutesText, num, weekday } from '../dates.js';
+import { clock, clockText, countdown, counted, GREG_MONTHS, HIJRI_MONTHS, hijri, hijriText, lengthText, minutesText, num, weekday } from '../dates.js';
 import { icon, PRAYER_ICONS } from '../icons.js';
 import { addDays, dayKey, dayTimes, DUHA_END, DUHA_START } from '../prayer.js';
 import { weekStrip } from './calendar.js';
@@ -61,6 +61,7 @@ const HIJRI_HAND = ['مُحَرَّم', 'صَفَر', 'رَبِيعٌ الأَو
 const GREG_HAND = ['يَنَايِـر', 'فِبرَايِـر', 'مَـارِس', 'أَبرِيـل', 'مَـايُو', 'يُونيُـو', 'يُوليُـو', 'أَغُسطُـس', 'سِبتَمبَـر', 'أُكتُوبَـر', 'نُوفمْبَــر', 'دِيسَمبَـر'];
 
 let dayOffset = 0; // the day shown in the times card: 0 today, -1 yesterday, 1 tomorrow…
+let offsetDay = ''; // the day it was picked on: a new day shows its own times
 
 // The four moments shown under the prayers, in the order of the day.
 const MOMENTS = ['sunrise', 'duha', 'midnight', 'lastThird'];
@@ -83,6 +84,10 @@ export function render(view) {
   const info = today();
   let slot = cardSlot();
   let cards4 = cardsAt(slot);
+  if (offsetDay !== info.key) {
+    offsetDay = info.key;
+    dayOffset = 0;
+  }
 
   const h = hijri(info.day, s.hijriAdjust);
   const sectionHtml = (id) =>
@@ -130,6 +135,7 @@ export function render(view) {
 
   let lastTile = nowTile(info);
   let lastWudu = wuduCard();
+  let lastLeave = leaveLabel(info);
   view.addEventListener('click', onClick);
   const cards = $('[data-cards]', view);
   cards?.addEventListener('scroll', () => {
@@ -146,7 +152,13 @@ export function render(view) {
       const ck = $('[data-clock]', view);
       if (ck) ck.textContent = nowClock();
       $('[data-countdown]', view).textContent = countdown(info2.nextPrayer.at - Date.now());
-      $('[data-leave]', view).innerHTML = leaveText(info2);
+      // Only its countdown moves each second: the link stays the same one under the finger.
+      const leave = $('[data-leave]', view);
+      const end = endNow(info2);
+      if (leaveLabel(info2) !== lastLeave) {
+        lastLeave = leaveLabel(info2);
+        leave.innerHTML = leaveText(info2);
+      } else if (end) $('b', leave).textContent = countdown(end.at - Date.now());
       const rm = $('[data-ramadan]', view);
       if (rm) {
         const r = ramadanNow(info2);
@@ -179,6 +191,7 @@ export function render(view) {
     },
     destroy() {
       view.removeEventListener('click', onClick);
+      if (location.hash && location.hash !== '#/home') dayOffset = 0; // left for another page: it opens on today again
     },
   };
 
@@ -218,11 +231,7 @@ function wuduSince(at) {
   const mins = Math.max(0, Math.floor((Date.now() - at) / 60000));
   const d = new Date(at);
   const when = clockText(d.getHours() + d.getMinutes() / 60, state.settings.clock24);
-  if (mins < 1) return `الآن · ${when}`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  const hours = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? `${num(h)} ساعات` : `${num(h)} ساعة`;
-  return `منذ ${h ? hours + (m ? ' و' : '') : ''}${m ? minutesText(m) : ''} · ${when}`;
+  return mins < 1 ? `الآن · ${when}` : `منذ ${lengthText(Date.now() - at, true)} · ${when}`;
 }
 function wuduCard() {
   const at = state.wudu?.at || 0;
@@ -278,7 +287,7 @@ function nowTile(info) {
   const a = info.adhan;
   let wide;
   if (a) {
-    const since = a.since === 0 ? `حان الآن أذان ${esc(a.name)}` : `مضى على أذان ${esc(a.name)} ${minutesText(a.since)}`;
+    const since = a.since === 0 ? `حان الآن أذان ${esc(a.name)}` : `مضى على أذان ${esc(a.name)} ${counted(a.since, 'دقيقة', 'دقيقتان', 'دقائق', 'دقيقة')}`;
     const iq = a.iqamaIn === null ? '' : a.iqamaIn > 0 ? `الإقامة بعد ${minutesText(a.iqamaIn)}` : a.iqamaIn === 0 ? 'حان وقت الإقامة' : `أُقيمت الصلاة منذ ${minutesText(-a.iqamaIn)}`;
     wide = `<div class="hx-now"><span class="hx-now-ic">${icon('mosque', 24)}</span><span class="hx-now-text"><b>${since}</b>${iq ? `<small>${iq}</small>` : ''}</span></div>`;
   } else {
@@ -294,10 +303,12 @@ function nowTile(info) {
   const all = cat.items.length;
   const fin = done === all;
   const n = info.next;
+  // «الآن» only within the time written under it: from sunrise to Asr the morning's adhkar still show, without it.
+  const inTime = id === 'morning' ? now < t.sunrise.at : id === 'evening' ? now < t.maghrib.at : true;
   return `${wide}
     <div class="hx-sq2">
       <a class="hx-sq" href="#/adhkar/${id}">
-        <span class="hx-sq-top">${icon(fin ? 'check' : cat.icon, 24)}<small>${fin ? 'تمّت' : 'الآن'}</small></span>
+        <span class="hx-sq-top">${icon(fin ? 'check' : cat.icon, 24)}<small>${fin ? 'تمّت' : inTime ? 'الآن' : ''}</small></span>
         <b>${esc(cat.title)}</b><small>${fin ? 'تقبّل الله منك' : done ? `قرأت ${num(done)} من ${num(all)}` : esc(cat.subtitle)}</small></a>
       <div class="hx-sq">
         <span class="hx-sq-top">${icon(PRAYER_ICONS[n.key] || 'clock', 24)}<small><b>${clockText(n.hours, state.settings.clock24)}</b> قريباً</small></span>
@@ -314,7 +325,13 @@ function leaveText(info) {
   return `<a href="#/ends">${icon('clock', 15)} ${esc(endLabel(e))}</a><b>${countdown(e.at - now)}</b>`;
 }
 
-const PERIOD_ICONS = { sunrise: 'm-sunrise', duha: 'm-duha', zawal: 'm-dhuhr', day: 'm-dhuhr', night: 'm-isha', midnight: 'm-midnight', qiyam: 'm-lastThird' };
+// What it says, to see when it changes.
+const leaveLabel = (info) => {
+  const e = endNow(info);
+  return e ? endLabel(e) : '';
+};
+
+const PERIOD_ICONS = { fajr: 'm-fajr', asr: 'm-asr', sunrise: 'm-sunrise', duha: 'm-duha', zawal: 'm-dhuhr', day: 'm-dhuhr', night: 'm-isha', midnight: 'm-midnight', qiyam: 'm-lastThird' };
 
 // The day shown in the two time cards: today, or another day picked with the arrows.
 function shownDay(info) {
@@ -357,8 +374,10 @@ function momentsCard(info) {
   const h24 = state.settings.clock24;
   const shown = shownDay(info);
   const now = Date.now();
+  // Before Fajr the night still running is yesterday's: its middle and its last third.
+  const early = !shown.other && now < info.times.fajr.at;
   const tiles = MOMENTS.map((key) => {
-    const t = shown.times[key];
+    const t = (early && (key === 'midnight' || key === 'lastThird') ? info.yesterday : shown.times)[key];
     const c = clock(t.hours, h24);
     const isNext = !shown.other && info.next.key === key && info.next.at === t.at;
     const ends = key === 'duha' ? shown.times.duhaEnd.at : t.at;

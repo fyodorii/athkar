@@ -89,6 +89,7 @@ export const DEFAULTS = {
     // karat), the debts, and the day the hawl began. Amounts are kept as they were typed.
     zakat: { currency: 'SAR', gold: '', silver: '', priced: '', cash: '', g24: '', g22: '', g21: '', g18: '', s: '', trade: '', lent: '', debt: '', deduct: false, hawl: '' },
     timecalc: { tab: 'diff', precise: false, dir: 1, h: 1, m: 0, s: 0, log: [] }, // «حاسبة الوقت»
+    watch: { start: 0, acc: 0, laps: [], end: 0, left: 300000, total: 300000 }, // «مؤقت وعداد» (js/views/calc.js)
   },
   // Khatmas (see js/khatma.js); `khatmaLog` keeps the finished and restarted ones.
   khatmas: [],

@@ -1,21 +1,21 @@
 // «تحويل الوقت»: one amount of time shown in every other unit at once, from microseconds to
 // years, each line copied with a tap.
 
-import { amount, num, toLatin } from '../dates.js';
+import { amount, fieldNum, nounOf, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { save, state } from '../store.js';
 import { copyText, esc, haptic, openSheet, pageHeader } from '../ui.js';
 
-// [id, name, short name, seconds in one]
+// [id, name, short name, seconds in one, its name for two, for three to ten, from eleven]
 export const UNITS = [
   ['ms', 'ميلي ثانية', 'جزء من الألف', 0.001],
-  ['s', 'ثانية', 'ث', 1],
-  ['min', 'دقيقة', 'د', 60],
-  ['h', 'ساعة', 'س', 3600],
-  ['d', 'يوم', 'ي', 86400],
-  ['wk', 'أسبوع', 'أس', 604800],
-  ['mo', 'شهر', 'شهر', 2629800], // the average month of a Gregorian year
-  ['y', 'سنة', 'سنة', 31557600], // 365.25 days
+  ['s', 'ثانية', 'ث', 1, 'ثانيتان', 'ثوانٍ', 'ثانية'],
+  ['min', 'دقيقة', 'د', 60, 'دقيقتان', 'دقائق', 'دقيقة'],
+  ['h', 'ساعة', 'س', 3600, 'ساعتان', 'ساعات', 'ساعة'],
+  ['d', 'يوم', 'ي', 86400, 'يومان', 'أيام', 'يوماً'],
+  ['wk', 'أسبوع', 'أس', 604800, 'أسبوعان', 'أسابيع', 'أسبوعاً'],
+  ['mo', 'شهر', 'شهر', 2629800, 'شهران', 'أشهر', 'شهراً'], // the average month of a Gregorian year
+  ['y', 'سنة', 'سنة', 31557600, 'سنتان', 'سنوات', 'سنة'], // 365.25 days
 ];
 const unit = (id) => UNITS.find(([u]) => u === id) || UNITS[3];
 const conv = () => (state.tools.conv ??= { unit: 'h', value: '5' });
@@ -30,8 +30,23 @@ function show(v) {
   return num(text);
 }
 
+// An amount with its unit: «٥ ساعات», «١٫٥ ساعة».
+function said(v, [, one, , , two, few, many]) {
+  if (v === 1) return one;
+  if (v === 2 && two) return two;
+  return `${show(v)} ${two && Number.isInteger(v) ? nounOf(v, one, few, many) : one}`;
+}
+
 export function render(view) {
   const c = conv();
+  // «ساعة تساوي»، «يوم يساوي»، «يومان يساويان»، «٥ أيام تساوي».
+  const headText = () => {
+    const v = amount(c.value);
+    const u = unit(c.unit);
+    const he = ['d', 'wk', 'mo'].includes(u[0]);
+    const verb = v === 2 && u[4] ? (he ? 'يساويان' : 'تساويان') : he && (v === 1 || !Number.isInteger(v)) ? 'يساوي' : 'تساوي';
+    return `${said(v, u)} ${verb}:`;
+  };
   const draw = () => {
     const [, name, , secs] = unit(c.unit);
     const total = amount(c.value) * secs;
@@ -40,10 +55,10 @@ export function render(view) {
       <section class="card conv-in">
         <label class="field"><span>المدة</span>
           <span class="conv-row">
-            <input data-amount inputmode="decimal" value="${esc(toLatin(c.value))}" dir="ltr" placeholder="0">
+            <input data-amount inputmode="decimal" value="${esc(fieldNum(c.value))}" dir="ltr" placeholder="${num(0)}">
             <button class="btn ghost conv-unit" data-pick>${name} ${icon('chevron', 16, 'muted')}</button>
           </span></label>
-        <p class="conv-head">${show(amount(c.value))} ${name} تساوي:</p>
+        <p class="conv-head">${headText()}</p>
       </section>
       <section class="group list conv-out">
         ${UNITS.map(
@@ -60,7 +75,7 @@ export function render(view) {
   const update = () => {
     const total = amount(c.value) * unit(c.unit)[3];
     view.querySelectorAll('.conv-out .row').forEach((row, i) => (row.querySelector('.conv-v').textContent = show(total / UNITS[i][3])));
-    view.querySelector('.conv-head').textContent = `${show(amount(c.value))} ${unit(c.unit)[1]} تساوي:`;
+    view.querySelector('.conv-head').textContent = headText();
   };
 
   draw();
@@ -73,9 +88,9 @@ export function render(view) {
   view.onclick = (e) => {
     const copy = e.target.closest('[data-copy]');
     if (copy) {
-      const [, uname, , us] = unit(copy.dataset.copy);
+      const to = unit(copy.dataset.copy);
       haptic();
-      return copyText(`${show((amount(c.value) * unit(c.unit)[3]) / us)} ${uname}`);
+      return copyText(said((amount(c.value) * unit(c.unit)[3]) / to[3], to));
     }
     if (!e.target.closest('[data-pick]')) return;
     haptic();

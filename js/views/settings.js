@@ -3,7 +3,7 @@
 import { CITIES, nearestCity } from '../cities.js';
 import { googleAccount } from '../google.js';
 import { APP_NAME, APP_VERSION, DESIGNER } from '../config.js';
-import { clockText, hijriText, num } from '../dates.js';
+import { clockText, counted, hijriText, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { METHODS, PRAYER_NAMES } from '../prayer.js';
 import { exportData, importData, save, state } from '../store.js';
@@ -14,7 +14,7 @@ import { legend as tajweedLegend } from '../tajweed.js';
 import { today } from '../today.js';
 import { PRAYERS } from '../today.js';
 import { anyTimerRunning, keepAwake } from '../timers.js';
-import { $, ACCENTS, confirmSheet, copyText, esc, FONT_NAMES, FONTS, haptic, openSheet, pageHeader, QURAN_COLORS, QURAN_FONTS, QURAN_WEIGHTS, TEXT_COLORS, toast, toggle, WEIGHTS } from '../ui.js';
+import { $, ACCENTS, confirmSheet, copyText, esc, FONT_NAMES, FONTS, haptic, norm, openSheet, pageHeader, QURAN_COLORS, QURAN_FONTS, QURAN_WEIGHTS, TEXT_COLORS, toast, toggle, WEIGHTS } from '../ui.js';
 
 // A row whose icon sits on a coloured tile, as in the phone's own settings.
 const tile = (ic, tone) => `<span class="row-icon tile t-${tone}">${icon(ic, 18)}</span>`;
@@ -63,7 +63,7 @@ export function render(view) {
     </div>
     <div class="group set">
       <h4>السبحة والعداد</h4>
-      <button class="row" data-tasbeeh>${tile('beads', 'green')}<span class="row-label">إعدادات السبحة<small>الشكل والألوان والهدف وتنبيه الأعداد</small></span>${icon('chevron', 18, 'muted')}</button>
+      <button class="row" data-tasbeeh>${tile('beads', 'green')}<span class="row-label">إعدادات السبحة<small>الذكر والهدف والألوان وتنبيه الأعداد</small></span>${icon('chevron', 18, 'muted')}</button>
       <button class="row" data-counter>${tile('hash', 'blue')}<span class="row-label">إعدادات العداد<small>الاهتزاز والتنبيه والخط وشكل الصفحات</small></span>${icon('chevron', 18, 'muted')}</button>
       <div class="row">${tile('vibrate', 'red')}<span class="row-label">الاهتزاز<small>${s.haptics ? 'عند العدّ والتسجيل وتنبيه الأعداد' : 'متوقف في كل التطبيق'}</small></span>${toggle('haptics', s.haptics)}</div>
       <div class="row">${tile('sun', 'amber')}<span class="row-label">إبقاء الشاشة مضاءة<small>والتطبيق مفتوح</small></span>${toggle('awake', s.awake)}</div>
@@ -232,13 +232,13 @@ export function renderLocation(view) {
   const s = state.settings;
   let q = '';
   const draw = () => {
-    const list = CITIES.filter((c) => !q || c.name.includes(q) || c.country.includes(q));
+    const list = CITIES.filter((c) => norm(c.name).includes(q) || norm(c.country).includes(q));
     $('[data-cities]', view).innerHTML = list
       .map(
         (c) => `<button class="row city ${s.location.name === c.name ? 'on' : ''}" data-city="${CITIES.indexOf(c)}">
           <span class="row-label">${esc(c.name)}<small>${esc(c.country)}</small></span>${s.location.name === c.name ? icon('check', 20) : ''}</button>`
       )
-      .join('');
+      .join('') || '<p class="hint center">ليست في القائمة. اختر أقرب مدينة إليك، أو «تحديد موقعي تلقائياً».</p>';
   };
   view.innerHTML = `
     ${pageHeader('الموقع', { back: '#/settings' })}
@@ -258,7 +258,7 @@ export function renderLocation(view) {
 
   view.oninput = (e) => {
     if (!e.target.matches('[data-q]')) return;
-    q = e.target.value.trim();
+    q = norm(e.target.value.trim()); // «جده»، «ابها»، «مكه» too
     draw();
   };
   view.onclick = (e) => {
@@ -291,12 +291,13 @@ function locate(pick) {
       if (!name) {
         try {
           const res = await fetch(
-            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=ar`
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=ar`,
+            { signal: AbortSignal.timeout?.(8000) } // the place is known; its name is not worth a long wait
           );
           const d = await res.json();
           name = d.city || d.locality || d.principalSubdivision || '';
         } catch (e) {
-          // Offline: fall back to a generic name.
+          // Offline, or too slow: fall back to a generic name.
         }
       }
       // The device's own zone, since this is where the phone is now.
@@ -398,7 +399,7 @@ export function renderIcon(view) {
         <ol class="steps">
           <li>اختر الأيقونة أعلاه، ثم اضغط «نسخ رابط التطبيق بهذه الأيقونة».</li>
           <li>افتح الرابط في <b>Safari</b> ← زر المشاركة ← <b>إضافة إلى الشاشة الرئيسية</b>.</li>
-          <li>انقل بياناتك إلى النسخة الجديدة: من <b>الإعدادات ← النسخ الاحتياطي</b> في القديمة صدّر نسختك، واستعدها في الجديدة، ثم احذف القديمة.</li>
+          <li>انقل بياناتك إلى النسخة الجديدة: من <b>الإعدادات ← بياناتك</b> صدّر «نسخة احتياطية» في القديمة، ثم افتحها من «استعادة نسخة» في الجديدة، ثم احذف القديمة.</li>
         </ol>
         <button class="btn primary wide" data-icon-link="${esc(link)}">${icon('copy', 20)} نسخ رابط التطبيق بهذه الأيقونة</button>
       </div>`;
@@ -501,19 +502,19 @@ export function renderFonts(view, tab) {
         <div class="row">${tile('palette', 'green')}<span class="row-label">ألوان التجويد<small>${qcfOn() ? 'في آيات الأذكار وسورتي السجدة والملك' : 'في سورتي السجدة والملك، ومع «مصحف المجمع» في كل الآيات'}</small></span>${toggle('msTajweed', s.msTajweed !== false)}</div>
         ${
           s.msTajweed !== false
-            ? `<div class="row tj-keep" data-tj-keep>
+            ? `<div class="tj-in-set">${tajweedLegend()}</div>
+               <div class="row tj-keep" data-tj-keep>
                  ${tile('download', 'indigo')}
                  <span class="row-label">حفظها للعمل دون إنترنت<small data-tj-state>جارٍ المعرفة…</small></span>
                  <button class="btn ghost sm" data-tj-get hidden>حفظ</button>
-               </div>
-               <div class="tj-in-set">${tajweedLegend()}</div>`
+               </div>`
             : ''
         }
       </div>`,
     tsb: () => `
       <div class="group fonts">${head('حجم الخط', `<span data-size-out="tsb">${shown('tsb')}</span>`)}${sizer('tsb')}</div>
       <div class="group fonts">${head('نوع الخط', FONT_NAMES[s.fontTsb])}${fonts('fontTsb')}${head('وزن الخط', WEIGHTS.find((w) => w[0] === s.tsbWeight)?.[1] || '')}${weights('tsbWeight', 'fontTsb')}</div>
-      <p class="hint center">ولون السبحة وشكلها في «إعدادات السبحة».</p>`,
+      <p class="hint center">وألوان السبحة وهدفها في «إعدادات السبحة».</p>`,
   };
   const TABS = [['app', 'التطبيق'], ['adhkar', 'الأذكار'], ['quran', 'الآيات'], ['tsb', 'السبحة']];
   const draw = () => {
@@ -539,6 +540,7 @@ export function renderFonts(view, tab) {
 
   // «حفظها للعمل دون إنترنت»: how many of the colour fonts are on the device, and fetching the rest.
   let keeping = false;
+  const pages = (n) => counted(n, 'صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة');
   const tjState = (text, button) => {
     const row = $('[data-tj-keep]', view);
     if (!row) return;
@@ -552,9 +554,9 @@ export function renderFonts(view, tab) {
     if (!$('[data-tj-keep]', view) || keeping) return;
     const { kept, total } = await tajweedKept();
     if (!view.isConnected) return;
-    if (kept >= total) tjState(`محفوظة كلها (${num(total)} صفحة) · تعمل دون إنترنت`, '');
-    else if (!kept) tjState(`لم تُحفظ بعد (${num(total)} صفحة من quran.com)`, 'حفظ');
-    else tjState(`${num(kept)} من ${num(total)} صفحة محفوظة`, 'إكمال');
+    if (kept >= total) tjState(`محفوظة كلها (${pages(total)}) · تعمل دون إنترنت`, '');
+    else if (!kept) tjState(`لم تُحفظ بعد (${pages(total)} من quran.com)`, 'حفظ');
+    else tjState(`حُفظ ${num(kept)} من ${pages(total)}`, 'إكمال');
   };
   const tjGet = async () => {
     keeping = true;
@@ -567,16 +569,25 @@ export function renderFonts(view, tab) {
     tjShow();
   };
 
-  draw();
-  tjShow();
-  // A redraw that keeps the page where it was (and a row of weights where it was scrolled).
-  const redraw = (weightKey) => {
+  // A tab as it opens: the weight in use in sight, in the middle of its row.
+  const open = () => {
+    draw();
+    tjShow();
+    for (const line of view.querySelectorAll('.chips.scroll')) {
+      const [on, box] = [$('.on', line)?.getBoundingClientRect(), line.getBoundingClientRect()];
+      if (on) line.scrollLeft += on.left + on.width / 2 - box.left - box.width / 2;
+    }
+  };
+  open();
+  // A redraw that keeps the page where it was (and its row of weights where it was scrolled).
+  const redraw = () => {
     const y = window.scrollY;
-    const x = weightKey ? $(`[data-weight="${weightKey}"]`, view)?.scrollLeft : 0;
+    const x = $('.chips.scroll', view)?.scrollLeft;
     draw();
     tjShow();
     window.scrollTo(0, y);
-    if (weightKey) $(`[data-weight="${weightKey}"]`, view).scrollLeft = x;
+    const line = $('.chips.scroll', view);
+    if (line && x) line.scrollLeft = x;
   };
   const setSize = (k, v) => {
     const z = SIZES[k];
@@ -593,8 +604,7 @@ export function renderFonts(view, tab) {
     const tb = e.target.closest('[data-pane]');
     if (tb) {
       fontTab = tb.dataset.pane;
-      draw();
-      return tjShow();
+      return open();
     }
     const ac = e.target.closest('[data-accent-pick] [data-v]');
     if (ac) s.accent = ac.dataset.v;
@@ -611,7 +621,7 @@ export function renderFonts(view, tab) {
     if (ac || sw || qw || qf || f || w) {
       save();
       restyle();
-      return redraw(w?.closest('[data-weight]').dataset.weight);
+      return redraw();
     }
     const z = e.target.closest('[data-size]');
     if (z) setSize(z.dataset.size, SIZES[z.dataset.size].get() + Number(z.dataset.d) * SIZES[z.dataset.size].step);
@@ -623,10 +633,7 @@ export function renderFonts(view, tab) {
     if (e.target.name !== 'msTajweed') return;
     s.msTajweed = e.target.checked;
     save();
-    const y = window.scrollY;
-    draw();
-    tjShow();
-    window.scrollTo(0, y);
+    redraw();
   };
   return {
     destroy: () => {
@@ -650,7 +657,7 @@ export function renderNotify(view) {
         <h4>الإقامة بعد الأذان بالدقائق</h4>
         ${PRAYERS.map(
           (k) => `<div class="row"><span class="row-label">${PRAYER_NAMES[k]}</span>
-            <div class="stepper" data-iqama="${k}"><button data-d="-1">−</button><b>${num(s.iqama[k])}</b><button data-d="1">+</button></div></div>`
+            <div class="stepper" data-iqama="${k}"><button data-d="-1" aria-label="${PRAYER_NAMES[k]}: دقيقة أقل">−</button><b>${num(s.iqama[k])}</b><button data-d="1" aria-label="${PRAYER_NAMES[k]}: دقيقة أكثر">+</button></div></div>`
         ).join('')}
         <p class="hint">تظهر في الرئيسية بعد الأذان: «مضى على الأذان… الإقامة بعد…». اجعلها صفراً لإخفائها.</p>
       </div>`;

@@ -2,7 +2,7 @@
 // next dhikr (or stay on one page, from the settings). Its adhkar are the tasbeeh's list, and one
 // added from the adhkar of the Book and Sunnah with a number buzzes on reaching it.
 
-import { num } from '../dates.js';
+import { amount, fieldNum, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { save, state } from '../store.js';
 import { tick, unlockAudio } from '../timers.js';
@@ -50,6 +50,7 @@ export function counterSettings() {
     `<div data-body></div>`,
     (el) => {
       const body = el.querySelector('[data-body]');
+      let other = false; // «مخصص…» was tapped: its number is asked for
       const drawS = () => {
         const custom = ![33, 100, 0].includes(c.alertEvery);
         body.innerHTML = `
@@ -59,7 +60,8 @@ export function counterSettings() {
             <div class="row"><span class="row-label">صوت العدّ<small>لا يُسمع والجوال على الصامت</small></span>${toggle('sound', !c.mute)}</div>
           </div>
           <h4 class="sheet-sub">تنبيه كل</h4>
-          ${chips('alert', ALERTS.map(([v, l]) => [v, v === -1 && custom ? `كل ${num(c.alertEvery)}` : l]), custom ? -1 : c.alertEvery)}
+          ${chips('alert', ALERTS.map(([v, l]) => [v, v === -1 && custom ? `كل ${num(c.alertEvery)}` : l]), custom || other ? -1 : c.alertEvery)}
+          ${other ? `<form class="alert-add"><input name="n" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="كل كم عدّة يهتز الجوال؟" placeholder="كل كم عدّة؟ مثل ${num(50)}" value="${fieldNum(custom ? c.alertEvery : '')}"><button class="btn primary" type="submit">حفظ</button></form>` : ''}
           <h4 class="sheet-sub">حجم خط الذكر</h4>
           ${chips('size', SIZES.map(([k, l]) => [k, l]), c.size)}
           <h4 class="sheet-sub">وضوح الرقم</h4>
@@ -77,7 +79,16 @@ export function counterSettings() {
         redraw?.();
         drawS();
       };
+      body.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const n = Math.round(amount(e.target.n.value));
+        if (!n) return toast('اكتب عدداً');
+        c.alertEvery = n;
+        other = false;
+        changed();
+      });
       body.addEventListener('change', (e) => {
+        if (e.target.name === 'n') return;
         if (e.target.name === 'vib') c.vib = e.target.checked;
         if (e.target.name === 'sound') {
           c.mute = !e.target.checked;
@@ -97,12 +108,12 @@ export function counterSettings() {
           if (name === 'size') c.size = ch.dataset.v;
           if (name === 'opacity') c.opacity = Number(ch.dataset.v);
           if (name === 'alert') {
-            let v = Number(ch.dataset.v);
-            if (v === -1) {
-              v = Math.round(Number(prompt('كل كم عدّة يهتز الجوال؟', String(c.alertEvery > 0 ? c.alertEvery : 50))));
-              if (!(v > 0)) v = c.alertEvery;
+            other = Number(ch.dataset.v) === -1;
+            if (other) {
+              drawS();
+              return body.querySelector('.alert-add input').focus();
             }
-            c.alertEvery = v;
+            c.alertEvery = Number(ch.dataset.v);
           }
         }
         if (m || ch) changed();
@@ -125,7 +136,7 @@ export function render(view) {
     view.innerHTML = `
       <section class="ct" data-area>
         <div class="ct-top" data-ui>
-          <a class="ct-btn" href="#/home" aria-label="رجوع">${icon('back', 22)}</a>
+          <a class="ct-btn" data-back href="#/home" aria-label="رجوع">${icon('back', 22)}</a>
           <span class="ct-title">العداد<small>${items.length > 1 ? `${num(c.i + 1)} من ${num(items.length)}` : items.length ? 'ذكر واحد' : 'القائمة فارغة'}</small></span>
           <span class="ct-top-end">
             <button class="ct-btn" data-list aria-label="قائمة الأذكار">${icon('rows', 21)}</button>

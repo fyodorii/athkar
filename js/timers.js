@@ -322,7 +322,7 @@ export function checkTimers() {
         toast('أحسنت! أتممت المشي الياباني ٣٠ دقيقة', 'reminder');
       } else {
         chime([0, 0.25]);
-        toast(s.fast ? `الجولة ${num(s.round)}: مشي سريع ⚡` : 'مشي بطيء 🧘');
+        toast(s.fast ? `الجولة ${num(s.round)}: مشي سريع` : 'مشي بطيء');
       }
       save();
     }
@@ -337,7 +337,7 @@ export function checkTimers() {
     save();
     keepAwake(false);
     chime([0, 0.3, 0.6]);
-    toast('🎉 أحسنت! هل تستمر عشر دقائق أخرى أم تأخذ استراحة؟', 'reminder');
+    toast('أحسنت! هل تستمر عشر دقائق أخرى أم تأخذ استراحة؟', 'reminder');
   }
 }
 

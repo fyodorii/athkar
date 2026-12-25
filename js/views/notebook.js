@@ -3,7 +3,7 @@
 import { num } from '../dates.js';
 import { icon } from '../icons.js';
 import { save, state, uid } from '../store.js';
-import { $, confirmSheet, copyText, esc, openSheet, shareText, toast } from '../ui.js';
+import { $, confirmSheet, copyText, esc, norm, openSheet, shareText, toast } from '../ui.js';
 import { editCustom } from './adhkar.js';
 
 // The list and its words.
@@ -13,7 +13,6 @@ const KINDS = {
 
 let query = '';
 
-const norm = (s) => s.replace(/[ً-ْٰـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 const matches = (text) => !query || norm(text).includes(norm(query));
 
 // Drawn into `view`, a part of «دفتري» (its header and add button are the page's).
@@ -194,7 +193,7 @@ function editNote(kind, n, redraw) {
         else state[K.key].unshift({ id: uid(), pinned: false, created: Date.now(), ...data });
         save();
         close();
-        toast(`${icon('check', 18)} ${n ? 'حُفظ التعديل' : 'أُضيفت'}`);
+        toast(`${icon('check', 18)} ${n ? 'حُفظ التعديل' : 'أُضيف الدعاء'}`);
         redraw();
       });
       if (!n) setTimeout(() => form.text.focus(), 300);

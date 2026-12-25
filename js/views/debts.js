@@ -1,15 +1,16 @@
-// «الديون»: what I owe and what I am owed, with due dates and a reminder three days ahead.
+// «الديون»: what I owe and what I am owed, with the days they are due.
 
-import { gregText, num } from '../dates.js';
+import { amount, daysText, fieldNum, gregText, price } from '../dates.js';
 import { icon } from '../icons.js';
 import { dayKey } from '../prayer.js';
 import { daysBetween } from '../occasions.js';
+import { verse } from '../quotes.js';
 import { save, state, uid } from '../store.js';
 import { today } from '../today.js';
-import { confirmSheet, esc, openSheet, pageHeader } from '../ui.js';
+import { confirmSheet, esc, openSheet, pageHeader, toast } from '../ui.js';
 
-const money = (n) => num(Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }));
-const daysWord = (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومين' : `${num(n)} ${n <= 10 ? 'أيام' : 'يوماً'}`);
+// البقرة: ٢٨٢
+const AYAH = 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓاْ إِذَا تَدَايَنتُم بِدَيۡنٍ إِلَىٰٓ أَجَلٖ مُّسَمّٗى فَٱكۡتُبُوهُۚ';
 const keyDay = (k) => {
   const [y, m, d] = k.split('-').map(Number);
   return { y, m, d };
@@ -25,19 +26,19 @@ export function render(view) {
       let due = '';
       if (d.due && !d.paid) {
         const left = daysBetween(now, keyDay(d.due));
-        due = `<span class="pill ${left < 0 ? 'warn' : left <= 3 ? 'sun' : 'soft'}">${left < 0 ? `متأخر ${daysWord(-left)}` : left === 0 ? 'يحلّ اليوم' : left === 1 ? 'غداً' : `بعد ${daysWord(left)}`}</span>`;
+        due = `<span class="pill ${left < 0 ? 'warn' : left <= 3 ? 'sun' : 'soft'}">${left < 0 ? `متأخر ${daysText(-left, true)}` : left === 0 ? 'يحلّ اليوم' : left === 1 ? 'غداً' : `بعد ${daysText(left, true)}`}</span>`;
       }
       return `<button class="db-row ${d.dir} ${d.paid ? 'paid' : ''}" data-id="${d.id}">
         <span class="db-ic">${icon(d.paid ? 'check' : d.dir === 'owe' ? 'arrowDown' : 'arrowUp', 20)}</span>
         <span class="db-text"><b>${esc(d.person)}</b><small>${d.dir === 'owe' ? 'عليّ' : 'لي'} • ${gregText(keyDay(d.date))}</small>${d.note ? `<small>${esc(d.note)}</small>` : ''}</span>
-        <span class="db-amt"><b>${money(d.amount)} <i>ريال</i></b>${due}</span>
+        <span class="db-amt"><b>${price(d.amount)} <i>ريال</i></b>${due}</span>
       </button>`;
     };
     view.innerHTML = `
       ${pageHeader('الديون', { back: '#/tools' })}
       <section class="db-sum">
-        <div class="owe"><small>عليّ</small><b>${money(sum('owe'))} <i>ريال</i></b></div>
-        <div class="lent"><small>لي</small><b>${money(sum('lent'))} <i>ريال</i></b></div>
+        <div class="owe"><small>عليّ</small><b>${price(sum('owe'))} <i>ريال</i></b></div>
+        <div class="lent"><small>لي</small><b>${price(sum('lent'))} <i>ريال</i></b></div>
       </section>
       ${
         state.debts.length
@@ -45,7 +46,7 @@ export function render(view) {
              ${paid.length ? `<h3 class="section-title small">المسدَّدة</h3><div class="db-list">${paid.map(row).join('')}</div>` : ''}`
           : `<div class="empty"><div class="empty-art">${icon('wallet', 40)}</div><b>لا ديون مسجلة</b><p>أضف ديناً بزر + بالأسفل</p></div>`
       }
-      <p class="hint center">«يا أيها الذين آمنوا إذا تداينتم بدين إلى أجل مسمى فاكتبوه»</p>
+      <figure class="q q-ayah db-ayah"><p>${verse(AYAH)}</p><figcaption>البقرة: ٢٨٢</figcaption></figure>
       <button class="fab" data-add aria-label="دين جديد">${icon('plus', 26)}</button>`;
   };
 
@@ -58,7 +59,7 @@ export function render(view) {
            <button type="button" class="${d.dir === 'lent' ? 'on' : ''}" data-v="lent">لي (أقرضت)</button>
          </div>
          <label class="field"><span>الشخص</span><input name="person" maxlength="40" required value="${esc(d.person)}"></label>
-         <label class="field"><span>المبلغ (ريال)</span><input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required value="${d.amount}"></label>
+         <label class="field"><span>المبلغ (ريال)</span><input name="amount" inputmode="decimal" maxlength="14" autocomplete="off" required value="${fieldNum(d.amount)}"></label>
          <label class="field"><span>${icon('calendar', 16)} تاريخ الدين</span><input name="date" type="date" required value="${d.date}"></label>
          <label class="field"><span>${icon('calendar', 16)} تاريخ الاستحقاق (اختياري)</span><input name="due" type="date" value="${d.due || ''}"></label>
          <label class="field"><span>ملاحظة (اختياري)</span><input name="note" maxlength="120" value="${esc(d.note || '')}"></label>
@@ -75,10 +76,11 @@ export function render(view) {
         });
         f.addEventListener('submit', (e) => {
           e.preventDefault();
-          const amount = Math.round(Number(f.amount.value) * 100) / 100;
+          const value = Math.round(amount(f.amount.value) * 100) / 100;
           const person = f.person.value.trim();
-          if (!person || !(amount > 0)) return;
-          const data = { dir, person, amount, date: f.date.value, due: f.due.value, remind: false, note: f.note.value.trim() };
+          if (!person) return toast('اكتب اسم الشخص');
+          if (!value) return toast('اكتب المبلغ');
+          const data = { dir, person, amount: value, date: f.date.value, due: f.due.value, remind: false, note: f.note.value.trim() };
           if (debt) Object.assign(debt, data);
           else state.debts.push({ id: uid(), paid: false, paidAt: 0, ...data });
           save();
@@ -111,7 +113,7 @@ export function render(view) {
           save();
           draw();
         }),
-      { title: `${d.person} — ${money(d.amount)} ريال` }
+      { title: `${d.person} — ${price(d.amount)} ريال` }
     );
   };
 

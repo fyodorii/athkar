@@ -3,7 +3,7 @@
 // ten-minute rule, each with a timer that keeps going across the app (timers.js).
 
 import { ordered } from '../order.js';
-import { clockText, num } from '../dates.js';
+import { clockText, counted, lengthText, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { PAGES, SURAHS } from '../quran-data.js';
 import { quote, QUOTES_NOTE, source } from '../quotes.js';
@@ -30,47 +30,38 @@ import { $, esc, pageHeader, ring } from '../ui.js';
 const tools = () => state.tools;
 const mmss = (sec) => num(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
 
-// `after`: the words follow «بعد» (ساعتين, not ساعتان).
-function duration(min, after = false) {
-  const m = Math.round(min);
-  const h = Math.floor(m / 60);
-  const r = m % 60;
-  const part = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n <= 10 ? `${num(n)} ${few}` : `${num(n)} ${many}`);
-  const out = [];
-  if (h) out.push(part(h, 'ساعة', after ? 'ساعتين' : 'ساعتان', 'ساعات', 'ساعة'));
-  if (r || !h) out.push(part(r, 'دقيقة', after ? 'دقيقتين' : 'دقيقتان', 'دقائق', 'دقيقة'));
-  return out.join(' و');
-}
+// Minutes in words; `after`: the words follow «بعد» (ساعتين, not ساعتان).
+const duration = (min, after = false) => lengthText(Math.round(min) * 60000, after);
 
 // ---- Hub ----
 
 export const TOOLS = [
-  ['#/mathur', 'الأذكار المأثورة', 'الصباح والمساء والنوم والاستيقاظ، والرقية وأدعية الكرب', 'f-book_star', 'amber'],
-  ['#/zakat', 'حاسبة الزكاة', 'النقود والذهب والفضة والبضاعة، وموعد الحول بالهجري', 'f-zakat', 'emerald'],
-  ['#/vat', 'حاسبة الضريبة', 'ضريبة القيمة المضافة ١٥٪: إضافتها أو استخراجها', 'f-coin_multiple', 'amber'],
-  ['#/stopwatch', 'مؤقت وعداد', 'مؤقت تنازلي بالساعات والدقائق، وعدّاد وقت باللفات', 'f-clock_alarm', 'indigo'],
-  ['#/pomodoro', 'مؤقّت بومودورو', 'جلسات تركيز بينها استراحات، بخطط جاهزة أو مدة تختارها', 'f-lightbulb_filament', 'rose'],
-  ['#/clock', 'الساعة', 'ساعة بملء الشاشة لمكتبك: ثلاثة أنماط وألوان وحجم', 'f-clock', 'teal'],
-  ['#/timecalc', 'حاسبة الوقت', 'الفرق بين وقتين، والوقت بعد مدة أو قبلها', 'f-clock_alarm', 'teal'],
-  ['#/timeconv', 'تحويل الوقت', 'من الثواني إلى السنين، بكل الوحدات دفعة واحدة', 'f-number_symbol_square', 'indigo'],
-  ['#/tip', 'حاسبة البقشيش', 'الإكرامية بنسبتها، وقسمة الفاتورة على الحاضرين', 'f-coin_multiple', 'amber'],
-  ['#/breathe', 'تمارين التنفّس', 'تنفّس ٥-٣-٧ و٤-٧-٨ — للاسترخاء قبل النوم أو عند القلق', 'f-breath', 'teal'],
+  ['#/mathur', 'الأذكار المأثورة', 'الصباح والمساء والنوم، والرقية وأدعية الكرب', 'f-book_star', 'amber'],
+  ['#/zakat', 'حاسبة الزكاة', 'المال والذهب والفضة، وموعد الحول', 'f-zakat', 'emerald'],
+  ['#/vat', 'حاسبة الضريبة', 'إضافة ضريبة ١٥٪ أو استخراجها', 'f-coin_multiple', 'amber'],
+  ['#/stopwatch', 'مؤقت وعداد', 'عدّ تنازلي، وساعة إيقاف باللفات', 'f-clock_alarm', 'indigo'],
+  ['#/pomodoro', 'مؤقّت بومودورو', 'جلسات تركيز بينها استراحات', 'f-lightbulb_filament', 'rose'],
+  ['#/clock', 'الساعة', 'ساعة بملء الشاشة لمكتبك', 'f-clock', 'teal'],
+  ['#/timecalc', 'حاسبة الوقت', 'الفرق بين وقتين، والوقت بعد مدة', 'f-clock_alarm', 'teal'],
+  ['#/timeconv', 'تحويل الوقت', 'من الثواني إلى السنين، بكل الوحدات', 'f-number_symbol_square', 'indigo'],
+  ['#/tip', 'حاسبة البقشيش', 'الإكرامية، وقسمة الفاتورة', 'f-coin_multiple', 'amber'],
+  ['#/breathe', 'تمارين التنفّس', '٥-٣-٧ و٤-٧-٨ للاسترخاء والنوم', 'f-breath', 'teal'],
   ['#/prayers', 'مواقيت الصلاة', 'مواقيت اليوم والأيام القادمة، والإقامة', 'f-clock', 'indigo'],
-  ['#/ends', 'خروج الصلوات', 'متى ينتهي وقت كل صلاة، بأدلته من السنة', 'f-clock_alarm', 'amber'],
-  ['#/khatma', 'ختماتي', 'موضعك في كل ختمة وما قرأت من ٦٠٤ صفحات', 'f-book_open', 'indigo'],
+  ['#/ends', 'خروج الصلوات', 'متى ينتهي وقت كل صلاة، بأدلته', 'f-clock_alarm', 'amber'],
+  ['#/khatma', 'ختماتي', 'موضعك في كل ختمة وورد اليوم', 'f-book_open', 'indigo'],
   ['#/rawatib', 'النوافل', 'ثنتا عشرة ركعة قبل الفرائض وبعدها', 'f-ribbon_star', 'teal'],
-  ['#/subs', 'اشتراكاتي', 'ما تدفعه بانتظام: كلفته في الشهر والسنة ومتى يتجدد', 'f-calendar', 'violet'],
+  ['#/subs', 'اشتراكاتي', 'ما تدفعه بانتظام، ومتى يتجدد', 'f-calendar', 'violet'],
   ['#/debts', 'الديون', 'ما عليّ وما لي، وتواريخ الاستحقاق', 'f-coin_multiple', 'amber'],
-  ['#/datecalc', 'حاسبة التاريخ', 'الفرق بين تاريخين، وتاريخ بعد أيام، هجري وميلادي', 'f-calendar_data_bar', 'indigo'],
-  ['#/sahw', 'سجود السهو', 'ماذا تفعل إن زدت أو نقصت أو شككت، قبل السلام أو بعده', 'f-warning', 'indigo'],
-  ['#/nahy', 'أوقات النهي', 'أوقاتها اليوم من شمس موقعك، وأحكامها من كتب العلماء', 'm-zawal', 'rose'],
-  ['#/ramadan', 'رمضان', 'العدّ إلى الإفطار والسحور، والعشر الأواخر، وأحكام الصيام', 'f-lantern', 'amber'],
-  ['#/khuff', 'المسح على الخفين', 'متى تنتهي المدة للمقيم والمسافر، وأحكامه', 'f-khuff', 'sky'],
+  ['#/datecalc', 'حاسبة التاريخ', 'الفرق بين تاريخين، هجري وميلادي', 'f-calendar_data_bar', 'indigo'],
+  ['#/sahw', 'سجود السهو', 'إن زدت في صلاتك أو نقصت أو شككت', 'f-warning', 'indigo'],
+  ['#/nahy', 'أوقات النهي', 'أوقاتها اليوم في موقعك، وأحكامها', 'm-zawal', 'rose'],
+  ['#/ramadan', 'رمضان', 'الإفطار والسحور والعشر الأواخر', 'f-lantern', 'amber'],
+  ['#/khuff', 'المسح على الخفين', 'مدته للمقيم والمسافر، وأحكامه', 'f-khuff', 'sky'],
   ['#/safar', 'السفر', 'القصر والجمع بأدلتهما، ودعاء السفر', 'f-plane', 'teal'],
-  ['#/qailulah', 'القيلولة', 'حاسبة وقتها من شمس موقعك، بنصوص الفقهاء، ومؤقّت', 'f-beach', 'teal'],
-  ['#/walk', 'المشي الياباني', '٥ جولات: ٣ دقائق سريع و٣ بطيء = ٣٠ دقيقة', 'f-sport', 'amber'],
-  ['#/focus', 'قاعدة العشر دقائق', 'اكتب ما تسوّفه، والتزم به عشر دقائق فقط', 'f-lightbulb_filament', 'rose'],
-  ['#/ahzab', 'تحزيب الصحابة', 'القرآن في سبعة أحزاب، حزب كل يوم: «فمي بشوق»', 'f-book_star', 'indigo'],
+  ['#/qailulah', 'القيلولة', 'وقتها من شمس موقعك، ومؤقّت', 'f-beach', 'teal'],
+  ['#/walk', 'المشي الياباني', '٣ دقائق سريعة و٣ بطيئة، ٥ جولات', 'f-sport', 'amber'],
+  ['#/focus', 'قاعدة العشر دقائق', 'التزم بما تسوّفه عشر دقائق فقط', 'f-lightbulb_filament', 'rose'],
+  ['#/ahzab', 'تحزيب الصحابة', 'القرآن في سبعة أيام، حزب كل يوم', 'f-book_star', 'indigo'],
 ];
 
 // The tools in five kinds; within each the user's order holds, and hidden ones are left out.
@@ -269,7 +260,7 @@ export function renderQailulah(view) {
       </section>
 
       <div class="chips centered" data-nap>
-        ${[10, 20, 30].map((m) => `<button class="chip-opt ${nap === m ? 'on' : ''}" data-m="${m}">${num(m)} دقيقة</button>`).join('')}
+        ${[10, 20, 30].map((m) => `<button class="chip-opt ${nap === m ? 'on' : ''}" data-m="${m}">${duration(m)}</button>`).join('')}
       </div>
       <section class="nap-windows">
         <article class="card nap-win a">
@@ -279,8 +270,8 @@ export function renderQailulah(view) {
           <p class="hint">الساعة الزمانية السادسة من النهار، وتنتهي بالزوال.</p>
           <p class="nap-act">${
             aLatest.at >= a0.at
-              ? `لقيلولة ${num(nap)} دقيقة: استلقِ قبل ${T(aLatest)} لتستيقظ قبل الزوال بخمس دقائق، كما قال ابن الجوزي: «ويجتهد في الانتباه قبل الزوال».`
-              : `الساعة الزمانية اليوم أقصر من ${num(nap)} دقيقة مع هامش الاستيقاظ؛ اختر مدة أقصر.`
+              ? `لقيلولة ${duration(nap)}: استلقِ قبل ${T(aLatest)} لتستيقظ قبل الزوال بخمس دقائق، كما قال ابن الجوزي: «ويجتهد في الانتباه قبل الزوال».`
+              : `الساعة الزمانية اليوم أقصر من ${duration(nap)} مع هامش الاستيقاظ؛ اختر مدة أقصر.`
           }</p>
         </article>
         <article class="card nap-win b">
@@ -288,18 +279,18 @@ export function renderQailulah(view) {
           <h3>بعد صلاة الظهر</h3>
           <b class="nap-range">${T(zawal)} – ${T(t.asr)}</b>
           <p class="hint">تبدأ بعد أداء صلاة الظهر، وحدّها العصر. توافق هبوط اليقظة المعتاد بعد الظهر.</p>
-          <p class="nap-act">لقيلولة ${num(nap)} دقيقة: استلقِ بعد صلاتك وقبل ${T(bLatest)} لتستيقظ قبل العصر بربع ساعة.</p>
+          <p class="nap-act">لقيلولة ${duration(nap)}: استلقِ بعد صلاتك وقبل ${T(bLatest)} لتستيقظ قبل العصر بربع ساعة.</p>
         </article>
       </section>
-      <p class="hint">${esc(QAILULAH_BRIDGE.replace('النافذتين: ', 'النافذتين: «').replace(' (فيض', '» (فيض'))}</p>
+      <p class="hint">${esc(QAILULAH_BRIDGE)}</p>
 
       <section class="card nap-timer">
         ${
           running
             ? `<div><small>يبقى على التنبيه</small><b class="nap-left" data-left>${mmss(Math.ceil((tools().napEnd - Date.now()) / 1000))}</b></div>
                <button class="btn ghost" data-stop>إيقاف</button>`
-            : `<div><b>مؤقّت القيلولة</b><small>ينبّهك بصوت بعد ${num(nap)} دقيقة ويُسجّلها في «متابعتي». منبّه الجوال أوثق إذا قُفلت الشاشة.</small></div>
-               <button class="btn primary" data-start>${icon('moon', 18)} ابدأ قيلولة ${num(nap)} دقيقة</button>`
+            : `<div><b>مؤقّت القيلولة</b><small>ينبّهك بصوت بعد ${duration(nap)} ويُسجّلها في «متابعتي». منبّه الجوال أوثق إذا قُفلت الشاشة.</small></div>
+               <button class="btn primary" data-start>${icon('moon', 18)} ابدأ قيلولة ${duration(nap)}</button>`
         }
       </section>
 
@@ -415,11 +406,11 @@ export function renderWalk(view) {
     view.innerHTML = `
       ${pageHeader('المشي الياباني', { back: '#/tools', sub: `${num(WALK.rounds)} جولات × ${num(6)} دقائق = ${num(30)} دقيقة` })}
       <section class="walk ${s.done && w ? 'done' : s.fast ? 'fast' : 'slow'}">
-        <span class="walk-phase" data-phase>${s.done && w ? '🏁 انتهى التمرين!' : s.fast ? 'مشي سريع ⚡' : 'مشي بطيء 🧘'}</span>
+        <span class="walk-phase" data-phase>${s.done && w ? `${icon('check', 20)} انتهى التمرين` : s.fast ? `${icon('flame', 20)} مشي سريع` : `${icon('leaf', 20)} مشي بطيء`}</span>
         <div class="walk-ring"><span data-ring>${ring(1 - s.left / s.phaseLen, 220, 12)}</span><b data-left>${mmss(s.left)}</b></div>
         <p class="walk-round">الجولة <b data-round>${num(s.round)}</b> من ${num(WALK.rounds)}</p>
         <div class="walk-dots" data-dots>${dots(s)}</div>
-        <div class="bar light"><i data-total style="width:${pct}%"></i></div>
+        <div class="bar"><i data-total style="width:${pct}%"></i></div>
         <small class="muted" data-pct>${num(pct)}٪ مكتمل</small>
         <div class="walk-actions">
           ${
@@ -568,7 +559,7 @@ export function renderAhzab(view) {
         <div class="card-head"><h2>${icon('calendar', 18)} الأحزاب السبعة</h2><span class="link">${num(read)} من ${num(7)}</span></div>
         <ol class="ahzab">${AHZAB.map((h, i) => `<li class="${a.done[h.n] ? 'done' : ''} ${i === idx ? 'today' : ''}">
           <button class="ahzab-n" data-hizb="${h.n}" aria-label="تعليم الحزب ${AHZAB_ORDINAL[i]}">${a.done[h.n] ? icon('check', 16) : num(h.n)}</button>
-          <div><b>الحزب ${AHZAB_ORDINAL[i]}${i === idx ? ' <em>اليوم</em>' : ''}</b><small>${h.name} • ص ${num(h.from)}–${num(h.to)} • ${num(h.surahs)} ${h.surahs <= 10 ? 'سور' : 'سورة'}</small></div></li>`).join('')}</ol>
+          <div><b>الحزب ${AHZAB_ORDINAL[i]}${i === idx ? ' <em>اليوم</em>' : ''}</b><small>${h.name} • ص ${num(h.from)}–${num(h.to)} • ${counted(h.surahs, 'سورة', 'سورتان', 'سور', 'سورة')}</small></div></li>`).join('')}</ol>
         <div class="sheet-actions">
           ${a.start ? `<button class="btn ghost" data-reset>${icon('reset', 18)} بدء أسبوع جديد</button>` : `<button class="btn primary" data-start>${icon('check', 20)} ابدأ من اليوم</button>`}
         </div>

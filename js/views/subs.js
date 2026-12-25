@@ -6,7 +6,7 @@
 // ends, end, method, note, invoice, cancelled, cancelledAt } (state.subs). An invoice photo is kept
 // on the device in IndexedDB (too big for the saved state); `invoice` only says there is one.
 
-import { gregText, num } from '../dates.js';
+import { amount, counted, daysText, fieldNum, gregText, num, price } from '../dates.js';
 import { icon } from '../icons.js';
 import { daysBetween } from '../occasions.js';
 import { addDays, dayKey } from '../prayer.js';
@@ -25,24 +25,20 @@ const PRESETS = [
   ['6month', 'كل ٦ أشهر'],
   ['1year', 'سنوي'],
 ];
-const UNITS = { day: ['يوم', 'أيام', 'يومًا'], week: ['أسبوع', 'أسابيع', 'أسبوعًا'], month: ['شهر', 'أشهر', 'شهرًا'], year: ['سنة', 'سنوات', 'سنة'] };
+// The unit after «كل»: for one, for two, for three to ten, from eleven.
+const UNITS = { day: ['يوم', 'يومين', 'أيام', 'يوماً'], week: ['أسبوع', 'أسبوعين', 'أسابيع', 'أسبوعاً'], month: ['شهر', 'شهرين', 'أشهر', 'شهراً'], year: ['سنة', 'سنتين', 'سنوات', 'سنة'] };
 const PER_MONTH = { day: 30.4375, week: 30.4375 / 7, month: 1, year: 1 / 12 };
 
 const keyDay = (k) => {
   const [y, m, d] = k.split('-').map(Number);
   return { y, m, d };
 };
-const money = (n, cur) => {
-  const v = Math.round(n * 100) / 100;
-  const s = num(v.toLocaleString('en-US', { maximumFractionDigits: v >= 1000 ? 0 : 2 }));
-  return `${s} <i>${CURRENCIES[cur] || esc(cur)}</i>`;
-};
-const plural = (n, [one, few, many]) => (n === 1 ? one : n === 2 ? `${one}ين`.replace('ةين', 'تين') : n <= 10 ? `${num(n)} ${few}` : `${num(n)} ${many}`);
+const money = (n, cur) => `${price(n)} <i>${CURRENCIES[cur] || esc(cur)}</i>`;
 
 export function cycleText(s) {
   const p = PRESETS.find(([k]) => k === `${s.every}${s.unit}`);
   if (p) return p[1];
-  return `كل ${plural(s.every, UNITS[s.unit])}`;
+  return `كل ${counted(s.every, ...UNITS[s.unit])}`;
 }
 
 // The k-th payment after the anchor (the first payment): months and years keep the anchor's day
@@ -78,7 +74,7 @@ export function nextPay(s, now = today().day) {
 const isLive = (s, now) => !s.cancelled && !!nextPay(s, now);
 const monthly = (s) => (s.amount * PER_MONTH[s.unit]) / s.every;
 
-const whenText = (left) => (left === 0 ? 'اليوم' : left === 1 ? 'غدًا' : left === 2 ? 'بعد يومين' : `بعد ${num(left)} ${left <= 10 ? 'أيام' : 'يومًا'}`);
+const whenText = (left) => (left === 0 ? 'اليوم' : left === 1 ? 'غداً' : `بعد ${daysText(left, true)}`);
 
 // The subscription's mark: its photo, or its first letter on its colour.
 export function subIcon(s, size = 46) {
@@ -192,7 +188,7 @@ export function render(view) {
   const groups = [
     ['خلال أسبوع', (x) => x.left <= 7],
     ['خلال الشهر', (x) => x.left > 7 && x.left <= 31],
-    ['لاحقًا', (x) => x.left > 31],
+    ['لاحقاً', (x) => x.left > 31],
   ]
     .map(([t, f]) => [t, live.filter(f)])
     .filter(([, l]) => l.length);
@@ -203,11 +199,11 @@ export function render(view) {
     ${
       state.subs.length
         ? `<section class="sb-hero">
-        <small>تدفع شهريًا</small>
+        <small>تدفع شهرياً</small>
         <b class="sb-total">${money(byCur[main] || 0, main)}</b>
         ${curs.length > 1 ? `<p class="sb-more">${curs.slice(1).map((c) => `+ ${money(byCur[c], c)}`).join(' ')}</p>` : ''}
         <div class="sb-stats">
-          <div><span>${icon('calendar', 18)}</span><small>سنويًا</small><b>${money((byCur[main] || 0) * 12, main)}</b></div>
+          <div><span>${icon('calendar', 18)}</span><small>سنوياً</small><b>${money((byCur[main] || 0) * 12, main)}</b></div>
           <div><span>${icon('repeat', 18)}</span><small>نشطة</small><b>${num(live.length)}</b></div>
         </div>
         ${
@@ -223,7 +219,7 @@ export function render(view) {
           ? `<details class="sb-gone" ${open ? 'open' : ''}><summary>الملغاة والمنتهية <small>${num(gone.length)}</small>${icon('chevron', 16)}</summary><div class="sb-list">${gone.map(goneRow).join('')}</div></details>`
           : ''
       }`
-        : `<div class="empty sb-empty"><div class="empty-art">${icon('repeat', 40)}</div><b>كل اشتراكاتك في مكان واحد</b><p>سجّل ما تدفعه بانتظام: تعرف كم يكلّفك في الشهر والسنة، ومتى يتجدد كل اشتراك ومتى تنتهي فترته المجانية.</p><a class="btn primary" href="#/subs/new">${icon('plus', 20)} أضف اشتراكًا</a></div>`
+        : `<div class="empty sb-empty"><div class="empty-art">${icon('repeat', 40)}</div><b>كل اشتراكاتك في مكان واحد</b><p>سجّل ما تدفعه بانتظام: تعرف كم يكلّفك في الشهر والسنة، ومتى يتجدد كل اشتراك ومتى تنتهي فترته المجانية.</p><a class="btn primary" href="#/subs/new">${icon('plus', 20)} أضف اشتراكاً</a></div>`
     }`;
   const det = view.querySelector('.sb-gone');
   det?.addEventListener('toggle', () => {
@@ -270,7 +266,7 @@ export function renderEdit(view, id) {
         ${s.img ? '<button type="button" class="sb-link" data-noimg>إزالة الصورة</button>' : ''}
         <input class="sb-name" name="name" maxlength="40" placeholder="اسم الاشتراك" value="${esc(s.name)}" autocomplete="off">
         <div class="sb-price">
-          <input name="amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="٠" value="${s.amount}">
+          <input name="amount" inputmode="decimal" maxlength="12" autocomplete="off" aria-label="المبلغ" placeholder="${num(0)}" value="${fieldNum(s.amount)}">
           <label class="sb-cur"><select name="cur">${Object.keys(CURRENCIES)
             .map((c) => `<option value="${c}" ${c === s.cur ? 'selected' : ''}>${CURRENCIES[c]} · ${CUR_NAMES[c]}</option>`)
             .join('')}</select><span>${CURRENCIES[s.cur]} ${icon('chevron', 14)}</span></label>
@@ -283,8 +279,8 @@ export function renderEdit(view, id) {
         <div class="row">${tile('repeat')}<span class="row-label">يتكرر</span>
           <label class="sb-select"><select name="cycle" aria-label="يتكرر">${PRESETS.map(([k, l]) => `<option value="${k}" ${!custom && k === `${s.every}${s.unit}` ? 'selected' : ''}>${l}</option>`).join('')}<option value="custom" ${custom ? 'selected' : ''}>مخصص</option></select></label></div>
         <div class="row sb-custom" ${custom ? '' : 'hidden'}><span class="row-label">كل</span>
-          <input name="every" type="number" aria-label="عدد المرات بين الدفعتين" inputmode="numeric" min="1" max="99" value="${s.every}">
-          <label class="sb-select"><select name="unit" aria-label="وحدة التكرار">${Object.entries(UNITS).map(([k, [, few]]) => `<option value="${k}" ${k === s.unit ? 'selected' : ''}>${few}</option>`).join('')}</select></label></div>
+          <input name="every" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="عدد الوحدات بين الدفعتين" value="${fieldNum(s.every)}">
+          <label class="sb-select"><select name="unit" aria-label="وحدة التكرار">${Object.entries(UNITS).map(([k, [, , few]]) => `<option value="${k}" ${k === s.unit ? 'selected' : ''}>${few}</option>`).join('')}</select></label></div>
         <div class="row">${tile('calendar')}<span class="row-label">تاريخ البدء</span><input name="start" type="date" aria-label="تاريخ البدء" value="${s.start}"></div>
         <div class="row sb-next-row"><span class="row-label">الدفعة القادمة</span><span class="row-value" data-next></span></div>
       </section>
@@ -308,7 +304,7 @@ export function renderEdit(view, id) {
       ${
         old
           ? `<section class="group list sb-actions">
-        <button type="button" class="row" data-cancel>${tile(old.cancelled ? 'reset' : 'xCircle')}<span class="row-label">${old.cancelled ? 'أعده اشتراكًا نشطًا' : 'ألغيت الاشتراك'}</span></button>
+        <button type="button" class="row" data-cancel>${tile(old.cancelled ? 'reset' : 'xCircle')}<span class="row-label">${old.cancelled ? 'أعده اشتراكاً نشطاً' : 'ألغيت الاشتراك'}</span></button>
         <button type="button" class="row danger" data-del>${tile('trash')}<span class="row-label">حذف الاشتراك</span></button>
       </section>`
           : ''
@@ -320,12 +316,14 @@ export function renderEdit(view, id) {
   const F = f.elements;
   const $ = (sel) => view.querySelector(sel);
 
+  // An amount is written: more than zero, or a zero itself (what costs nothing).
+  const priced = () => amount(F.amount.value) > 0 || /^[0٠]+([.,٫][0٠]*)?$/.test(F.amount.value.trim());
   const read = () => {
-    const [every, unit] = F.cycle.value === 'custom' ? [Math.max(1, Math.min(99, parseInt(F.every.value, 10) || 1)), F.unit.value] : [Number(F.cycle.value.match(/\d+/)[0]), F.cycle.value.replace(/\d+/, '')];
+    const [every, unit] = F.cycle.value === 'custom' ? [Math.max(1, Math.min(99, Math.round(amount(F.every.value)))), F.unit.value] : [Number(F.cycle.value.match(/\d+/)[0]), F.cycle.value.replace(/\d+/, '')];
     return {
       ...s,
       name: F.name.value.trim(),
-      amount: Math.round(Number(F.amount.value) * 100) / 100,
+      amount: Math.round(amount(F.amount.value) * 100) / 100,
       cur: F.cur.value,
       every,
       unit,
@@ -344,7 +342,7 @@ export function renderEdit(view, id) {
     const x = read();
     const d = x.start ? nextPay(x, now) : null;
     $('[data-next]').innerHTML = d ? `${gregText(d)} · ${whenText(daysBetween(now, d))}` : '<span class="sb-off">لا دفعات بعد تاريخ الانتهاء</span>';
-    $('.sb-save').disabled = !(x.name && x.amount >= 0 && F.amount.value !== '');
+    $('.sb-save').disabled = !(x.name && priced());
   };
 
   const drawInvoice = async () => {
@@ -425,11 +423,11 @@ export function renderEdit(view, id) {
     if (e.target.closest('[data-cancel]')) {
       Object.assign(old, { cancelled: !old.cancelled, cancelledAt: old.cancelled ? 0 : Date.now() });
       save();
-      toast(old.cancelled ? 'نُقل إلى الملغاة' : 'عاد اشتراكًا نشطًا');
+      toast(old.cancelled ? 'نُقل إلى الملغاة' : 'عاد اشتراكاً نشطاً');
       return location.replace('#/subs');
     }
     if (e.target.closest('[data-del]')) {
-      if (!(await confirmSheet(`حذف «${old.name}» نهائيًا؟`))) return;
+      if (!(await confirmSheet(`حذف «${old.name}» نهائياً؟`))) return;
       state.subs = state.subs.filter((x) => x !== old);
       delFile(`inv:${old.id}`);
       save();
@@ -442,7 +440,7 @@ export function renderEdit(view, id) {
     if (keeping) return;
     const x = read();
     if (!x.name) return toast('اكتب اسم الاشتراك');
-    if (F.amount.value === '' || !(x.amount >= 0)) return toast('اكتب المبلغ');
+    if (!priced()) return toast('اكتب المبلغ');
     if (x.trial && x.trialEnd < x.start) x.trialEnd = x.start;
     keeping = true;
     const sub = old || { id: uid(), cancelled: false, cancelledAt: 0 };

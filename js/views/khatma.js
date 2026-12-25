@@ -1,15 +1,14 @@
 // «ختماتي»: khatmas made with a plan — a range of the mushaf (by juz, pages or surahs), the
-// days it is read over, the weekdays of reading, the day's wird and a reminder — each with
-// where its reading has reached.
+// days it is read over, the weekdays of reading and the day's wird — each with where its reading
+// has reached.
 
-import { gregText, hijri, HIJRI_MONTHS, num, WEEKDAYS } from '../dates.js';
+import { amount, counted, fieldNum, gregText, hijri, HIJRI_MONTHS, num, WEEKDAYS } from '../dates.js';
 import { icon } from '../icons.js';
 import { ALL_WEEK, commitment, juzOf, KHATMA_COLORS, khatmaInfo } from '../khatma.js';
-import { askPermission } from '../notify.js';
 import { dayKey } from '../prayer.js';
 import { JUZ, pageEnd, PAGES, pageStart, SURAH_END, SURAHS } from '../quran-data.js';
 import { save, state, uid } from '../store.js';
-import { hoursAt, today } from '../today.js';
+import { today } from '../today.js';
 import { confirmSheet, esc, haptic, openSheet, pageHeader, ring, toast } from '../ui.js';
 
 export { juzOf };
@@ -18,9 +17,9 @@ const dateOf = (ms) => {
   const d = new Date(ms);
   return gregText({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() });
 };
-const pagesWord = (n) => (n === 1 ? 'صفحة واحدة' : n === 2 ? 'صفحتان' : n <= 10 ? `${num(n)} صفحات` : `${num(n)} صفحة`);
+const pagesWord = (n) => counted(n, 'صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة');
 // A day's wird in words: whole juz where it comes out even, pages otherwise.
-const wirdWord = (i) => (!i.juzPer ? pagesWord(i.per) : i.juzPer === 1 ? `${num(1)} جزء` : i.juzPer === 2 ? 'جزءان' : `${num(i.juzPer)} أجزاء`);
+const wirdWord = (i) => (!i.juzPer ? pagesWord(i.per) : counted(i.juzPer, 'جزء واحد', 'جزءان', 'أجزاء', 'جزءاً'));
 const weekWord = (week) => (week.length === 7 ? 'كل يوم' : week.map((d) => WEEKDAYS[d].replace('ال', '')).join('، '));
 
 export function render(view) {
@@ -43,7 +42,7 @@ export function render(view) {
     const i = khatmaInfo(k);
     madeAt(k);
     const c = commitment(k);
-    const sessions = (n) => (n === 1 ? 'جلسة واحدة' : n === 2 ? 'جلستان' : n <= 10 ? `${num(n)} جلسات` : `${num(n)} جلسة`);
+    const sessions = (n) => counted(n, 'جلسة واحدة', 'جلستان', 'جلسات', 'جلسة');
     const status = i.done ? ['ok', 'أتممت الختمة'] : c > 0 ? ['ok', `متقدم (${sessions(c)})`] : c < 0 ? ['late', `متأخر (${sessions(-c)})`] : ['ok', 'منتظم'];
     const inWird = Math.max(0, Math.min(1, (i.pos - i.wirdFrom) / (i.wirdTo - i.wirdFrom + 1)));
     return `<section class="card kh" data-k="${k.id}" style="--kc:${i.color}">
@@ -51,11 +50,11 @@ export function render(view) {
       <div class="kh-row"><span>نطاق الختمة</span><b>(${verse(pageStart(i.from))}) إلى (${verse(pageEnd(i.to))})</b></div>
       <div class="kh-commit">
         <div class="kh-row"><span>الالتزام</span><b class="${status[0]}">${status[1]}</b></div>
-        <span class="kh-ring">${ring(i.read / i.total, 52, 5)}<b>${num(Math.round((i.read / i.total) * 100))}%</b></span>
+        <span class="kh-ring">${ring(i.read / i.total, 52, 5)}<b>${num(Math.round((i.read / i.total) * 100))}٪</b></span>
       </div>
       ${
         i.done
-          ? `<p class="kh-plan">تقبّل الله منك. ${num(i.total)} صفحة في ${num(i.wirds)} ورداً.</p>
+          ? `<p class="kh-plan">تقبّل الله منك. ${pagesWord(i.total)} في ${counted(i.wirds, 'ورد واحد', 'وردين', 'أوراد', 'ورداً')}.</p>
              <button class="btn primary wide" data-again>${icon('reset', 20)} ابدأها من جديد</button>`
           : `<p class="kh-now">الوِرد الحالي (${num(i.no)}) <small>من ${num(i.wirds)} • ${wirdWord(i)} • ${weekWord(i.week)}</small></p>
              <div class="kh-wird">
@@ -78,7 +77,7 @@ export function render(view) {
           ? `<section class="group kh-log"><h4>سجلّ الختمات</h4>
           ${[...state.khatmaLog]
             .reverse()
-            .map((h) => `<div class="row"><span class="row-icon">${icon(h.done ?? h.pages >= PAGES ? 'check' : 'quran', 20)}</span><span class="row-label">${esc(h.name || 'ختمة')}<small>${h.start ? `${dateOf(h.start)} – ` : ''}${dateOf(h.end)}</small></span><span class="row-value">${h.done ?? h.pages >= PAGES ? 'تامة' : `${num(h.pages)} صفحة`}</span></div>`)
+            .map((h) => `<div class="row"><span class="row-icon">${icon(h.done ?? h.pages >= PAGES ? 'check' : 'quran', 20)}</span><span class="row-label">${esc(h.name || 'ختمة')}<small>${h.start ? `${dateOf(h.start)} – ` : ''}${dateOf(h.end)}</small></span><span class="row-value">${h.done ?? h.pages >= PAGES ? 'تامة' : pagesWord(h.pages)}</span></div>`)
             .join('')}</section>`
           : ''
       }
@@ -152,12 +151,12 @@ export function render(view) {
     draw();
   };
 
-  // Making a khatma, or changing one: its mark, name, range, days, weekdays and reminder.
+  // Making a khatma, or changing one: its mark, name, range, days and weekdays.
   const edit = (k) => {
     const h = hijri(today().day, state.settings.hijriAdjust);
     const f = k
-      ? { color: k.color || 'blue', name: k.name, mode: 'page', from: khatmaInfo(k).from, to: khatmaInfo(k).to, span: khatmaInfo(k).span, week: [...khatmaInfo(k).week], remind: k.remind || '', remindOn: !!k.remind }
-      : { color: 'teal', name: `ختمتي - ${num(h.day)} ${HIJRI_MONTHS[h.month - 1]}`, mode: 'juz', from: 1, to: PAGES, span: 30, week: [...ALL_WEEK], remind: '18:30', remindOn: false };
+      ? { color: k.color || 'blue', name: k.name, mode: 'page', from: khatmaInfo(k).from, to: khatmaInfo(k).to, span: khatmaInfo(k).span, week: [...khatmaInfo(k).week] }
+      : { color: 'teal', name: `ختمتي - ${num(h.day)} ${HIJRI_MONTHS[h.month - 1]}`, mode: 'juz', from: 1, to: PAGES, span: 30, week: [...ALL_WEEK] };
     // The range in each mode's own units, kept in step with the pages.
     const juzRange = () => [juzOf(f.from), juzOf(f.to)];
     const suraOf = (p, end) => {
@@ -188,8 +187,8 @@ export function render(view) {
                   ? `<label class="kh-slide"><b>من: الجزء ${num(ja)}</b><input type="range" min="1" max="30" value="${ja}" data-juz="from"></label>
                      <label class="kh-slide"><b>إلى: الجزء ${num(jb)}</b><input type="range" min="1" max="30" value="${jb}" data-juz="to"></label>`
                   : f.mode === 'page'
-                    ? `<div class="kh-two"><label>من صفحة<input type="number" inputmode="numeric" min="1" max="${PAGES}" value="${f.from}" data-page="from"></label>
-                       <label>إلى صفحة<input type="number" inputmode="numeric" min="1" max="${PAGES}" value="${f.to}" data-page="to"></label></div>`
+                    ? `<div class="kh-two"><label>من صفحة<input inputmode="numeric" maxlength="4" autocomplete="off" value="${fieldNum(f.from)}" data-page="from"></label>
+                       <label>إلى صفحة<input inputmode="numeric" maxlength="4" autocomplete="off" value="${fieldNum(f.to)}" data-page="to"></label></div>`
                     : `<div class="kh-two"><label>من سورة<select data-sura="from">${SURAHS.map((s, i) => `<option value="${i + 1}" ${suraOf(f.from) === i + 1 ? 'selected' : ''}>${num(i + 1)}. ${s[0]}</option>`).join('')}</select></label>
                        <label>إلى سورة<select data-sura="to">${SURAHS.map((s, i) => `<option value="${i + 1}" ${suraOf(f.to, true) === i + 1 ? 'selected' : ''}>${num(i + 1)}. ${s[0]}</option>`).join('')}</select></label></div>`
               }
@@ -242,7 +241,6 @@ export function render(view) {
         form.addEventListener('input', (e) => {
           const t = e.target;
           if (t.name === 'name') f.name = t.value;
-          else if (t.matches('[data-remind]')) f.remind = t.value;
           else if (t.dataset.juz) {
             let [a, b] = juzRange();
             if (t.dataset.juz === 'from') a = Number(t.value), (b = Math.max(a, b));
@@ -255,11 +253,8 @@ export function render(view) {
         });
         form.addEventListener('change', (e) => {
           const t = e.target;
-          if (t.name === 'remindOn') {
-            f.remindOn = t.checked;
-            if (f.remindOn) askPermission();
-          } else if (t.dataset.page) {
-            const v = Math.round(Number(t.value) || 1);
+          if (t.dataset.page) {
+            const v = Math.min(PAGES, Math.max(1, Math.round(amount(t.value))));
             t.dataset.page === 'from' ? setRange(v, Math.max(v, f.to)) : setRange(Math.min(f.from, v), v);
           } else if (t.dataset.sura) {
             let [a, b] = [suraOf(f.from), suraOf(f.to, true)];
@@ -273,16 +268,13 @@ export function render(view) {
           e.preventDefault();
           const name = f.name.trim();
           if (!name) return;
-          const data = { name, color: f.color, from: f.from, to: f.to, span: f.span, week: f.week, remind: f.remindOn && /^\d\d:\d\d$/.test(f.remind) ? f.remind : '' };
+          const data = { name, color: f.color, from: f.from, to: f.to, span: f.span, week: f.week, remind: '' };
           if (k) {
             Object.assign(k, data);
             // A changed range keeps the place where it still falls inside it.
             k.pos = Math.max(f.from, Math.min(f.to + 1, k.pos || f.from));
             k.read = Math.max(f.from - 1, Math.min(f.to, k.read || 0));
           } else state.khatmas.push((k = { id: uid(), ...data, pos: f.from, read: f.from - 1, startedAt: 0, createdAt: Date.now() }));
-          // A reminder whose time has passed today starts tomorrow, not at once.
-          const c = hoursAt();
-          if (data.remind && data.remind <= `${String(c.h).padStart(2, '0')}:${String(c.m).padStart(2, '0')}`) state.notifyLog[`${today().key}:kh-${k.id}-${data.remind}`] = Date.now();
           save();
           close();
           draw();

@@ -2,7 +2,7 @@
 // and the screen that sets how long each of the three is (a custom timer, or a ready plan).
 // The countdown itself lives in js/timers.js, so it keeps running around the app.
 
-import { num } from '../dates.js';
+import { counted, nounOf, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { save } from '../store.js';
 import {
@@ -30,7 +30,6 @@ const LENGTHS = [
   ['short', 'استراحة قصيرة', 'cup', 1, 30],
   ['long', 'استراحة طويلة', 'leaf', 5, 60],
 ];
-const sessionsWord = (n) => (n === 2 ? 'جلستين' : n <= 10 ? `${num(n)} جلسات` : `${num(n)} جلسة`);
 // The plan whose three lengths are the ones set now, if any.
 const currentPlan = (p) => POMO_PLANS.find(([, , v]) => v.focus === p.focus && v.short === p.short && v.long === p.long);
 
@@ -82,7 +81,7 @@ export function render(view) {
           .map(
             ([k, m]) => `<button class="pomo-mode ${p.mode === k ? 'on' : ''}" data-mode="${k}">
               <span class="pomo-mode-ic">${icon(m.icon, 22)}</span>
-              <b>${m.name}</b><small>${num(p[m.len])} دقيقة</small></button>`
+              <b>${m.name}</b><small>${counted(p[m.len], 'دقيقة واحدة', 'دقيقتان', 'دقائق', 'دقيقة')}</small></button>`
           )
           .join('')}
       </div>
@@ -91,7 +90,7 @@ export function render(view) {
         <div><small>${icon('check', 15)} جلسات اليوم</small><b data-done>${num(t.done)}</b></div>
         <div><small>${icon('clock', 15)} دقائق التركيز</small><b data-min>${num(t.minutes)}</b></div>
       </div>
-      <p class="hint center">افعل شيئاً واحداً حتى ينتهي الوقت، ثم استرح. وبعد ${sessionsWord(Math.max(2, p.every || 4))} تركيز تأتي استراحة طويلة.
+      <p class="hint center">افعل شيئاً واحداً حتى ينتهي الوقت، ثم استرح. وبعد ${counted(Math.max(2, p.every || 4), 'جلسة', 'جلستي', 'جلسات', 'جلسة')} تركيز تأتي استراحة طويلة.
         والمؤقّت يمضي وأنت تتنقّل في التطبيق.</p>`;
   };
   // One dot for every focus session of the set; the one being worked on is bigger.
@@ -167,13 +166,13 @@ export function renderDuration(view) {
           ([key, name, ic, lo, hi]) => `<div class="row">
             <span class="row-icon">${icon(ic, 20)}</span>
             <span class="row-label">${name}</span>
-            ${stepper(key, name, p[key], 'دقيقة', lo, hi)}
+            ${stepper(key, name, p[key], nounOf(p[key], 'دقيقة', 'دقائق', 'دقيقة'), lo, hi)}
           </div>`
         ).join('')}
         <div class="row">
           <span class="row-icon">${icon('layers', 20)}</span>
           <span class="row-label">الاستراحة الطويلة بعد</span>
-          ${stepper('every', 'عدد الجلسات', Math.max(2, p.every || 4), 'جلسات', 2, 8)}
+          ${stepper('every', 'عدد الجلسات', Math.max(2, p.every || 4), nounOf(Math.max(2, p.every || 4), 'جلسة', 'جلسات', 'جلسة'), 2, 8)}
         </div>
         <div class="row">
           <span class="row-icon">${icon('play', 20)}</span>

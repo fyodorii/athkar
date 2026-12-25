@@ -1,6 +1,6 @@
 // «حاسبة البقشيش»: the tip on a bill, and the share of each person when it is split.
 
-import { amount, money, num, toLatin } from '../dates.js';
+import { amount, fieldNum, money, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { save, state } from '../store.js';
 import { esc, haptic, openSheet, pageHeader } from '../ui.js';
@@ -39,7 +39,7 @@ export function render(view) {
       <section class="card tip-in">
         <label class="field"><span>قيمة الفاتورة</span>
           <span class="conv-row">
-            <input data-bill inputmode="decimal" value="${esc(toLatin(t.bill))}" dir="ltr" placeholder="0.00">
+            <input data-bill inputmode="decimal" value="${esc(fieldNum(t.bill))}" dir="ltr" placeholder="${num('0.00')}">
             <button class="btn ghost conv-unit" data-cur>${cur} ${icon('chevron', 16, 'muted')}</button>
           </span></label>
       </section>
@@ -51,7 +51,7 @@ export function render(view) {
         </div>
         <div class="row">
           <span class="row-label">نسبة أخرى<small>اكتب النسبة التي تريدها</small></span>
-          <span class="tip-custom"><input data-custom inputmode="decimal" dir="ltr" value="${t.custom || ''}" placeholder="0"><small>٪</small></span>
+          <span class="tip-custom"><input data-custom inputmode="decimal" dir="ltr" value="${fieldNum(t.custom || '')}" placeholder="${num(0)}"><small>٪</small></span>
         </div>
         <div class="row">
           <span class="row-icon">${icon('f-person_heart', 20)}</span>

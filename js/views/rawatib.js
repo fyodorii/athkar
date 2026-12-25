@@ -18,7 +18,7 @@ export function render(view) {
       <p class="amiri">«مَنْ صَلَّى فِي يَوْمٍ وَلَيْلَةٍ ثِنْتَيْ عَشْرَةَ رَكْعَةً بُنِيَ لَهُ بَيْتٌ فِي الْجَنَّةِ»</p>
       <small>رواه الترمذي، وأصله في صحيح مسلم</small>
     </section>
-    <p class="hint center">ثنتا عشرة ركعة في اليوم والليلة، مع الفرائض</p>
+    <p class="hint center">ثنتا عشرة ركعة في اليوم والليلة، سوى الفرائض</p>
     <section class="card rw-table">
       <div class="rw-row head"><span>قبل</span><span>الصلاة</span><span>بعد</span></div>
       ${PRAYERS.map((k) => {
