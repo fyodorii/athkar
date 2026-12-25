@@ -1,7 +1,7 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v150'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v151'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 
 // Every file of the app with the start of its SHA-256, written by `node scripts/offline.mjs` (the
 // deployment runs it too). The print names the file's content: what a phone already has is not fetched
@@ -11,7 +11,7 @@ const FILES = {
   'index.html': '3dcdfa1b1974',
   'manifest.webmanifest': 'd3dc3d15f1e6',
   'privacy.html': 'c531792e39e9',
-  'css/app.css': '257b0f26cb57',
+  'css/app.css': 'f41c5a991150',
   'fonts/amiri-bold.woff2': 'e0bbd3153015',
   'fonts/amiri-regular.woff2': '92c7723d893c',
   'fonts/cairo-arabic.woff2': '748022f50c42',
@@ -143,6 +143,7 @@ const FILES = {
   'icons/fluent/receipt.svg': 'e8c24c0a7728',
   'icons/fluent/ribbon_star.svg': 'e0e27b99058d',
   'icons/fluent/rug.svg': '2db0995a8e5d',
+  'icons/fluent/search.svg': 'f5d6146d735d',
   'icons/fluent/settings.svg': '6a3d610ce145',
   'icons/fluent/shield_checkmark.svg': '167f2569f31d',
   'icons/fluent/stopwatch.svg': '78e01933cdbd',
@@ -166,19 +167,19 @@ const FILES = {
   'icons/meteo/sunrise.svg': 'e5bee6d88452',
   'icons/meteo/sunset.svg': '42911f300a9d',
   'js/adhkar-data.js': 'b01b2e15470a',
-  'js/app.js': '8578dde06a49',
+  'js/app.js': '4d8e36505aa2',
   'js/audio-data.js': 'abc82c0b4457',
   'js/away.js': 'd9364f3a9d10',
   'js/cities.js': 'afc6a52be69a',
   'js/clean.js': 'b6c843803f25',
-  'js/config.js': '818c4311cf31',
+  'js/config.js': 'e334a8705ea2',
   'js/daily-data.js': '6fcab6d5ab7e',
   'js/dates.js': '2c35e043de7a',
   'js/ends.js': '765c0721d695',
   'js/find.js': 'a2a5badc0640',
   'js/google.js': '6eb88f569ea3',
   'js/icons-fluent.js': '0d669fce3303',
-  'js/icons.js': '855938931958',
+  'js/icons.js': '800dc841b36a',
   'js/khatma.js': '9d4c06f97ef1',
   'js/khuff-data.js': '78e0acd51e60',
   'js/khuff.js': 'dd57d3b11bd3',
@@ -229,13 +230,13 @@ const FILES = {
   'js/views/ramadan.js': '00c3ad7203b6',
   'js/views/rawatib.js': 'b77e9dd245c5',
   'js/views/safar.js': 'cdaaecec5fd2',
-  'js/views/search.js': '9b6d5835752d',
+  'js/views/search.js': 'b28201b5639e',
   'js/views/settings.js': 'e6e55ce428d4',
   'js/views/subs.js': 'bdd20391d6a3',
   'js/views/surah.js': 'a17161c28b38',
   'js/views/timecalc.js': '54ece4a53dd8',
   'js/views/tip.js': 'f368a9429c3e',
-  'js/views/tools.js': '13a6f2e873f2',
+  'js/views/tools.js': '73f62f822e82',
   'js/views/worship.js': '3f1a001586c9',
   'js/views/zakat.js': '92f504a3d49c',
   'js/wird-data.js': 'dad06be7ef99',

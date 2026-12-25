@@ -2188,11 +2188,11 @@ body[data-tab='counter'] #tabs { display: none; }
 }
 
 /* Version 77: the search as a page */
-.sr-field { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 18px; border-radius: 99px; background: var(--card); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); color: var(--ink-3); }
+.sr-field { display: flex; align-items: center; gap: 10px; height: 54px; margin-top: 6px; padding: 0 18px; border-radius: 99px; background: var(--card); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); color: var(--ink-3); }
 .sr-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 18px; color: var(--ink); }
 .sr-field input::-webkit-search-cancel-button { display: none; }
 .sr-res { margin-top: 18px; }
-body[data-tab='search'] .sr-field { margin-top: 6px; }
+.sr-early { position: fixed; top: 0; right: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; } /* at 16px Safari does not zoom to it */
 
 /* Version 78: a quieter top (two small buttons), the day higher, the moon opens its phases, square cards */
 .hx-top { justify-content: space-between; }

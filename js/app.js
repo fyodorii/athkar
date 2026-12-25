@@ -84,7 +84,7 @@ const ROUTES = [
   [/^#\/masjid$/, 'tools', (v) => adhkar.renderWird(v, 'masjid')],
   [/^#\/prayers$/, 'prayers', (v) => prayersView.render(v)],
   [/^#\/ends$/, 'prayers', (v) => prayersView.renderEnds(v)],
-  [/^#\/search$/, 'search', (v) => search.render(v)],
+  [/^#\/search$/, 'tools', (v) => search.render(v)],
   [/^#\/tasbeeh(?:\/([\w-]+))?$/, 'tasbeeh', (v, id) => adhkar.renderTasbeeh(v, id)],
   [/^#\/worship$/, 'worship', (v) => worship.render(v)],
   [/^#\/tools$/, 'tools', (v) => tools.renderTools(v)],
@@ -496,6 +496,7 @@ document.addEventListener('click', (e) => {
   if (a.dataset.back === '') to = trail.at(-1)?.hash || to;
   if (to === location.hash) return;
   move = a.dataset.back !== undefined ? 'back' : a.closest('#tabs') ? 'menu' : a.getAttribute('role') === 'tab' ? 'tab' : 'link';
+  if (to === '#/search' && move === 'link') search.begin();
   location.replace(to);
 });
 
