@@ -19,8 +19,8 @@ export const quote = (q) =>
     : `<figure class="q"><blockquote>${esc(q.text)}</blockquote><figcaption>${source(q)}</figcaption></figure>`;
 
 // A question: its answer in short (the app's words), a link to where the app helps with it, then the
-// texts the answer is taken from.
-export const question = (c) => `<details class="card sahw-case">
+// texts the answer is taken from. By `data-q` the search finds it in its page.
+export const question = (c) => `<details class="card sahw-case" data-q="${esc(c.title)}">
   <summary><b>${esc(c.title)}</b>${icon('chevron', 16, 'muted')}</summary>
   ${c.answer ? `<p class="rl-answer">${esc(c.answer)}</p>` : ''}
   ${c.link ? `<a class="link rl-go" href="${c.link[0]}">${esc(c.link[1])} ${icon('chevron', 14)}</a>` : ''}

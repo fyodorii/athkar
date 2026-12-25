@@ -124,7 +124,7 @@ export function renderSahw(view) {
     <h3 class="section-title">${icon('question', 18)} ماذا أفعل إن…</h3>
     <section class="sahw-cases">
       ${SAHW_CASES.map(
-        (c) => `<details class="card sahw-case">
+        (c) => `<details class="card sahw-case" data-q="${esc(c.title)}">
           <summary><b>${esc(c.title)}</b><span class="sahw-when ${WHEN[c.when][0]}">${WHEN[c.when][1]}</span>${icon('chevron', 16, 'muted')}</summary>
           <figure class="q"><blockquote>${esc(c.text)}</blockquote><figcaption>${source(c)}</figcaption></figure>
         </details>`
@@ -189,7 +189,7 @@ export function renderNahy(view) {
       </section>
       <section class="card quotes"><h4>${icon('book', 18)} الأدلة</h4>${NAHY_HADITH.map(quote).join('')}</section>
       <section class="card quotes"><h4>${icon('clock', 18)} مقدار كل وقت</h4>${NAHY_TIMES.map(quote).join('')}</section>
-      ${NAHY_RULINGS.map((r) => `<section class="card quotes"><h4>${icon('info', 18)} ${esc(r.title)}</h4>${r.items.map(quote).join('')}</section>`).join('')}
+      ${NAHY_RULINGS.map((r) => `<section class="card quotes" data-q="${esc(r.title)}"><h4>${icon('info', 18)} ${esc(r.title)}</h4>${r.items.map(quote).join('')}</section>`).join('')}
       ${QUOTES_NOTE}`;
   };
   draw();

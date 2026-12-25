@@ -516,8 +516,8 @@ select, input[type='time'] {
   transition: transform 0.12s;
 }
 .mine:active { transform: scale(0.985); }
-.mine.flash { animation: flash 1.6s ease; }
-@keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px var(--gold); } 100% { box-shadow: var(--shadow); } }
+.flash { scroll-margin-top: calc(var(--head-h, 0px) + 22px); animation: flash 1.6s ease; } /* what the search or a link opened the page at */
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px var(--gold); } }
 .mine-text { margin: 0 0 10px; padding-left: 30px; font-family: var(--font-text); font-size: 20px; line-height: 1.85; }
 .mine-foot { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .mine-num { display: flex; align-items: baseline; gap: 6px; }
@@ -2079,6 +2079,9 @@ body[data-tab='home']::after { content: ''; position: fixed; inset: 0 0 auto; he
 .search-hit span { display: grid; gap: 2px; min-width: 0; }
 .search-hit b { font-size: 15.5px; font-weight: 600; }
 .search-hit small { font-size: 12.5px; color: var(--ink-3); }
+.menu button.search-hit { width: 100%; padding: 12px 14px; border: 0; color: var(--ink); }
+.menu .search-hit small { margin: 0; color: var(--ink-3); text-align: right; }
+.menu .search-hit + .search-hit { border-top: 1px solid var(--line); }
 .hx-dates b em { font-family: var(--font-ui, 'Tajawal'), sans-serif; font-style: normal; font-weight: 700; font-size: 22px; }
 
 /* Version 66: the home top strip takes the sky's colour; «العداد» */

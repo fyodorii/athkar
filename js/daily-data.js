@@ -1,7 +1,6 @@
-// Verse, hadith and advice for the home's cards. Each list moves on to the next entry every few
-// minutes (the caller counts the slots), so everyone sees the same ones at the same moment.
+// Verse, hadith and advice for the home's cards («زاد اليوم», views/home.js), which the search goes over too.
 
-// [Uthmani text (King Fahd Complex, Hafs), plain text for the widget, reference].
+// [Uthmani text (King Fahd Complex, Hafs), the same in ordinary spelling, reference].
 // The verses are the Complex's text (version 2.0), written by scripts/mushaf.mjs; do not retype them.
 export const AYAT = [
   ["أَلَا بِذِكۡرِ ٱللَّهِ تَطۡمَئِنُّ ٱلۡقُلُوبُ ﰛ", "ألا بذكر الله تطمئن القلوب", "الرعد: ٢٨"],
@@ -308,13 +307,3 @@ export const ADVICE = [
   'ارحم الحيوان، وأطعم طيراً أو اسقِه إن استطعت.',
   'اختر كلماتك مع من تحب، فجرح الكلمة لا يلتئم سريعاً.',
 ];
-
-export function dailyFor(n) {
-  const [ayah, plain, surah] = AYAT[n % AYAT.length];
-  const [hadith, source] = HADITH[(n + 7) % HADITH.length];
-  return {
-    ayah: { text: ayah, plain, ref: surah },
-    hadith: { text: hadith, ref: source },
-    advice: { text: ADVICE[(n + 13) % ADVICE.length] },
-  };
-}

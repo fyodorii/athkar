@@ -25,6 +25,12 @@ const place = () => {
   return state.pager.at;
 };
 
+// Turns a set to one of its pages before it is opened (the search does).
+export function turnTo(id, page) {
+  place()[id] = page;
+  save();
+}
+
 const RING = 58; // px, css .pg-count
 
 // `set`: { id, title, back, done (the words at the end), items }. An item has id, text, count and may have
