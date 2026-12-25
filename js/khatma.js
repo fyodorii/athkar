@@ -6,6 +6,8 @@
 import { JUZ, PAGES } from './quran-data.js';
 
 export const KHATMA_COLORS = { teal: '#2f9e8f', red: '#e0483c', brown: '#7a6652', orange: '#f0a23b', blue: '#3f8ef0' };
+// The same colours deep enough for words on a light card, and for a ground under white words.
+const DEEP = { teal: '#1b7065', red: '#b8322a', brown: '#6a5745', orange: '#8c560a', blue: '#1f62ba' };
 export const ALL_WEEK = [0, 1, 2, 3, 4, 5, 6];
 
 // The juz (1…30) a page is in.
@@ -38,7 +40,7 @@ export function khatmaInfo(k) {
   const wirdFrom = juzPer ? JUZ[ja + (no - 1) * juzPer - 1] : from + (no - 1) * per;
   const wirdTo = juzPer ? juzEnd(Math.min(jb, ja + no * juzPer - 1)) : Math.min(to, wirdFrom + per - 1);
   const wirds = Math.ceil(juzPer ? (jb - ja + 1) / juzPer : total / per);
-  return { from, to, total, read, done, pos, span, per, juzPer, week, no, wirds, wirdFrom, wirdTo, color: KHATMA_COLORS[k.color] || KHATMA_COLORS.blue };
+  return { from, to, total, read, done, pos, span, per, juzPer, week, no, wirds, wirdFrom, wirdTo, color: KHATMA_COLORS[k.color] || KHATMA_COLORS.blue, deep: DEEP[k.color] || DEEP.blue };
 }
 
 // How the reading stands against the plan: wirds done beyond (+) or short of (−) the reading

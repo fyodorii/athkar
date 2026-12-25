@@ -56,9 +56,12 @@ export const QUICK = [
 ];
 
 // The day and the months as a calligrapher writes them: vowelled, the day drawn out.
-const DAY_HAND = ['الأَحَـــد', 'الإِثْنَـــيْن', 'الثُّلَاثَـــاء', 'الأَرْبِعَـــاء', 'الخَمِيـــس', 'الجُمُعَـــة', 'السَّبْـــت'];
-const HIJRI_HAND = ['مُحَرَّم', 'صَفَر', 'رَبِيعٌ الأَوَّل', 'رَبِيعٌ الآخِر', 'جُمَادَىٰ الأُولَىٰ', 'جُمَادَىٰ الأخِرَة', 'رَجَب', 'شَعْبَان', 'رَمَضَان', 'شَوَّال', 'ذُو القَعْدَة', 'ذُو الحِجَّة'];
-const GREG_HAND = ['يَنَايِـر', 'فِبرَايِـر', 'مَـارِس', 'أَبرِيـل', 'مَـايُو', 'يُونيُـو', 'يُوليُـو', 'أَغُسطُـس', 'سِبتَمبَـر', 'أُكتُوبَـر', 'نُوفمْبَــر', 'دِيسَمبَـر'];
+// The font gives ة the small hamza Persian writes over it, so it is a ه here under two dots drawn in CSS (.teh).
+const TEH = 'ه<i class="teh"></i>';
+const TEH_ALONE = 'ه<i class="teh alone"></i>';
+const DAY_HAND = ['الأَحَـــد', 'الاثْنَـــيْن', 'الثُّلَاثَـــاء', 'الأَرْبِعَـــاء', 'الخَمِيـــس', `الجُمُعَـــ${TEH}`, 'السَّبْـــت'];
+const HIJRI_HAND = ['مُحَرَّم', 'صَفَر', 'رَبِيعٌ الأَوَّل', 'رَبِيعٌ الآخِر', 'جُمَادَىٰ الأُولَىٰ', `جُمَادَىٰ الآخِرَ${TEH_ALONE}`, 'رَجَب', 'شَعْبَان', 'رَمَضَان', 'شَوَّال', `ذُو القَعْدَ${TEH_ALONE}`, `ذُو الحِجَّ${TEH}`];
+const GREG_HAND = ['يَنَايِـر', 'فِبرَايِـر', 'مَـارِس', 'أَبرِيـل', 'مَـايُو', 'يُونيُـو', 'يُوليُـو', 'أَغُسطُـس', 'سِبتَمبَـر', 'أُكتُوبَـر', 'نُوفَمبَـر', 'دِيسَمبَـر'];
 
 let dayOffset = 0; // the day shown in the times card: 0 today, -1 yesterday, 1 tomorrow…
 let offsetDay = ''; // the day it was picked on: a new day shows its own times

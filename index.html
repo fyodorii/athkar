@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <!-- What the page may run and reach. The two hashes are the inline scripts below, written by scripts/offline.mjs. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-UefhVQqB2+oTYWFH+TK+lqRibSwpySZ9MkOAMnWZzww=' 'sha256-0SGjv39FME2Bp72Uk7BKrh/XPI9Wr4EUAUgZEoGp5kU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data: blob: https://verses.quran.foundation; media-src 'self' data: blob: https:; connect-src 'self' https://mawaqit-reminders.mawaqit-athkar.workers.dev https://www.googleapis.com https://oauth2.googleapis.com https://api.bigdatacloud.net https://verses.quran.foundation; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oAoaYejqpcvhzSz3kGVdrqSNl6avWckXoqQIFLfQ9eA=' 'sha256-0SGjv39FME2Bp72Uk7BKrh/XPI9Wr4EUAUgZEoGp5kU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data: blob: https://verses.quran.foundation; media-src 'self' data: blob: https:; connect-src 'self' https://mawaqit-reminders.mawaqit-athkar.workers.dev https://www.googleapis.com https://oauth2.googleapis.com https://api.bigdatacloud.net https://verses.quran.foundation; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'" />
     <title>مواقيت</title>
     <meta name="description" content="مواقيت الصلاة والأذكار، متابعة العبادات، الختمة، السنن الرواتب، والزكاة وحاسبة التاريخ الهجري." />
     <meta name="theme-color" content="#2f6b5c" />
@@ -41,7 +41,7 @@
         if (st.headScale) r.setProperty('--head-scale', st.headScale);
         if (st.flat !== false) document.documentElement.setAttribute('data-flat', ''); // flat unless turned off
         // The app colour (see ACCENTS in js/ui.js); the light status bar takes its main colour.
-        var acc = { sage: '#2f6b5c', blue: '#2563b8', green: '#1a7a60', teal: '#0e7187', violet: '#6347c0', rose: '#a83c55', gold: '#8c6118', graphite: '#3d4a5c' };
+        var acc = { sage: '#2f6b5c', blue: '#225db0', green: '#176c55', teal: '#0c687c', violet: '#6347c0', rose: '#a03951', gold: '#7e5714', graphite: '#3d4a5c' };
         var a = acc[st.accent] ? st.accent : 'sage';
         // The size of the verses and the adhkar's colour, before the first paint.
         if (st.ayahScale) r.setProperty('--qscale', st.ayahScale);

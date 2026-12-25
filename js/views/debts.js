@@ -10,7 +10,7 @@ import { today } from '../today.js';
 import { confirmSheet, esc, openSheet, pageHeader, toast } from '../ui.js';
 
 // البقرة: ٢٨٢
-const AYAH = 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓاْ إِذَا تَدَايَنتُم بِدَيۡنٍ إِلَىٰٓ أَجَلٖ مُّسَمّٗى فَٱكۡتُبُوهُۚ';
+const AYAH = 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓاْ إِذَا تَدَايَنتُم بِدَيۡنٍ إِلَىٰٓ أَجَلٖ مُّسَمّٗى فَٱكۡتُبُوهُۚ';
 const keyDay = (k) => {
   const [y, m, d] = k.split('-').map(Number);
   return { y, m, d };

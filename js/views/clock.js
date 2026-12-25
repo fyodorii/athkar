@@ -25,6 +25,23 @@ const clock = () => (state.tools.clock ??= { style: 'plain', size: 1.5, seconds:
 // The app's colour, for a swatch left empty.
 const accent = () => getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#2f6bd8';
 const colour = (v) => (v ? v : accent());
+// How bright a colour is (0–1), and how far two of them stand apart (WCAG's contrast ratio).
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const light = (hex) => {
+  const [r, g, b] = rgb(hex).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const apart = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+// The time in the app's colour: moved towards white (or black, on a light ground) until it reads
+// well on the background chosen. The light theme's colours are too dark for a black screen.
+function inkOn(bg) {
+  const to = light(bg) < 0.3 ? 255 : 0;
+  const from = rgb(accent());
+  let hex = accent();
+  for (let k = 1; k <= 20 && apart(hex, bg) < 7; k++) hex = '#' + from.map((v) => Math.round(v + ((to - v) * k) / 20).toString(16).padStart(2, '0')).join('');
+  return hex;
+}
+const inkOf = (c) => c.ink || inkOn(colour(c.bg));
 const pad = (n) => String(n).padStart(2, '0');
 
 // The time now, in the parts a face draws.
@@ -93,7 +110,7 @@ export function render(view) {
   let full = null; // the full-screen layer while it is open
   let timer = 0;
 
-  const faceStyle = () => `background:${colour(c.bg)};color:${colour(c.ink)}`;
+  const faceStyle = () => `background:${colour(c.bg)};color:${inkOf(c)}`;
   const draw = () => {
     view.innerHTML = `
       ${pageHeader('الساعة', { back: '#/tools', sub: 'ساعة بملء الشاشة، للمكتب أو بجوارك في الليل' })}
@@ -123,17 +140,17 @@ export function render(view) {
         <div class="row">
           <span class="row-icon">${icon('clock', 20)}</span>
           <span class="row-label">نظام ٢٤ ساعة<small>يُطبَّق على التطبيق كله</small></span>
-          ${toggle('clock24', state.settings.clock24)}
+          ${toggle('clock24', state.settings.clock24, 'نظام ٢٤ ساعة')}
         </div>
         <div class="row">
           <span class="row-icon">${icon('reset', 20)}</span>
           <span class="row-label">إظهار الثواني</span>
-          ${toggle('seconds', c.seconds)}
+          ${toggle('seconds', c.seconds, 'إظهار الثواني')}
         </div>
         <div class="row">
           <span class="row-icon">${icon('calendar', 20)}</span>
           <span class="row-label">إظهار التاريخ<small>اليوم والتاريخ</small></span>
-          ${toggle('date', c.date)}
+          ${toggle('date', c.date, 'إظهار التاريخ')}
         </div>
       </div>
 

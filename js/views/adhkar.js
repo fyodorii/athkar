@@ -7,7 +7,7 @@ import { icon } from '../icons.js';
 import { newDay, onChange, save, state, uid } from '../store.js';
 import { today } from '../today.js';
 import { chime, tick, unlockAudio } from '../timers.js';
-import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwitch, openSheet, pageHeader, pinchZoom, ring, segmented, shareText, toast, toggle } from '../ui.js';
+import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwitch, joined, openSheet, pageHeader, pinchZoom, ring, segmented, shareText, toast, toggle } from '../ui.js';
 import * as notebook from './notebook.js';
 import { qcfRuns, qcfVerse } from '../qcf.js';
 
@@ -477,15 +477,15 @@ function pickAdhkar({ hint, button, added, add, done, skip = () => false }) {
 
 // Into «أذكاري», each with its own counter, its number and its source.
 function pickForMine(redraw) {
-  const have = new Set(state.custom.map((c) => c.text));
+  const have = new Set(state.custom.map((c) => joined(c.text)));
   const textOf = (x) => (x.before ? x.before + '\n' : '') + x.text; // as «أذكاري» keeps it
   pickAdhkar({
     hint: 'اختر ما تريد إضافته إلى أذكارك، بعدده ومصدره. يمكنك تعديله أو حذفه بعد ذلك.',
     button: 'إضافة المحدد إلى أذكاري',
-    added: (x) => have.has(textOf(x)) || have.has(x.text),
+    added: (x) => have.has(joined(textOf(x))) || have.has(joined(x.text)),
     add(x) {
       state.custom.push({ id: uid(), text: textOf(x), target: x.count, ref: x.ref || '', quran: !!x.quran, today: 0, total: 0, created: Date.now() });
-      have.add(textOf(x));
+      have.add(joined(textOf(x)));
       return x.id;
     },
     done(ids) {
@@ -867,7 +867,7 @@ export function renderTasbeeh(view, mineId) {
           close();
           const text = src.phrase();
           if (k === 'text') shareText(src.phrase());
-          else shareImage(!isUthmani(text) && NO_MARKS.includes(state.settings.fontTsb) ? text.replace(/[\u064B-\u0652\u0670]/g, '') : text).catch(() => toast('تعذر إنشاء الصورة'));
+          else shareImage(!isUthmani(text) && NO_MARKS.includes(state.settings.fontTsb) ? text.replace(/[\u064B-\u0652\u0670]/g, '') : joined(text)).catch(() => toast('تعذر إنشاء الصورة'));
         });
       },
       { title: 'مشاركة' }
@@ -1344,8 +1344,8 @@ function tasbeehAlerts(redraw) {
             <input name="n" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="عدد جديد، مثل ${num(99)}" aria-label="عدد جديد">
             <button class="btn primary" type="submit">${icon('plus', 18)} إضافة</button>
           </form>
-          <div class="row"><span class="row-label">الصوت</span>${toggle('alertSound', t.alertSound)}</div>
-          <div class="row"><span class="row-label">الاهتزاز<small>يعمل عند هذه الأعداد ولو كان الاهتزاز متوقفاً في الإعدادات</small></span>${toggle('alertVibrate', t.alertVibrate)}</div>
+          <div class="row"><span class="row-label">الصوت</span>${toggle('alertSound', t.alertSound, 'الصوت')}</div>
+          <div class="row"><span class="row-label">الاهتزاز<small>يعمل عند هذه الأعداد ولو كان الاهتزاز متوقفاً في الإعدادات</small></span>${toggle('alertVibrate', t.alertVibrate, 'الاهتزاز')}</div>
           <p class="hint">الصوت لا يُسمع والجوال على الصامت. والاهتزاز على الآيفون نقرة خفيفة، ويحتاج iOS 17.4 أو أحدث.</p>`;
       };
       draw();
