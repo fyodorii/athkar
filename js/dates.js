@@ -11,7 +11,7 @@ export const GREG_MONTHS = [
 export const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
 let digitStyle = 'arab';
-export const toLatin = (s) => String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/٬/g, ',');
+export const toLatin = (s) => String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/٬/g, ',').replace(/٪/g, '%');
 // The number typed in a field, in either kind of digits; 0 for what is not a number, or is below zero.
 // A comma parts the thousands («20,000»), or is the decimal mark: the keypads of many countries have no
 // other («5,5»، «1.250,75»).
@@ -25,16 +25,23 @@ export function amount(s) {
 }
 // An amount of money to its hundredth, a half rounded up (14.925 is held as 14.92499…).
 export const money = (v) => num((Math.round(v * 100 + 1e-6) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+// The same, without the hundredths of a whole amount: «١٬٢٥٠»، «١٢٫٥٠».
+export const price = (v) => money(v).replace(/\D(00|٠٠)$/, '');
 export const latinDigits = () => digitStyle === 'latn';
 export function setDigits(style) {
   digitStyle = style;
 }
 
-// Shows numbers in Arabic-Indic digits (٠١٢…) unless Latin digits are chosen.
+// Shows numbers in Arabic-Indic digits (٠١٢…) unless Latin digits are chosen. Their marks go with them:
+// «١٬٢٥٠٫٥٠», since a point beside these digits reads as a zero («١٠٠.٠٠»).
 export function num(value) {
   const s = String(value);
-  return digitStyle === 'arab' ? s.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]) : toLatin(s);
+  if (digitStyle !== 'arab') return toLatin(s);
+  return s.replace(/([0-9])([.,])(?=[0-9])/g, (m, d, mark) => d + (mark === '.' ? '٫' : '٬')).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 }
+
+// What a number field shows: what was typed or kept in it, in the digits chosen. Read back with `amount`.
+export const fieldNum = (v) => num(toLatin(v ?? ''));
 
 let umalqura;
 try {
@@ -100,9 +107,10 @@ export function clock(hours, h24 = false) {
   return { time: num(`${h % 12 || 12}:${m}`), period: h < 12 ? 'ص' : 'م' };
 }
 
+// The time and its period in one text, never parted at a line's end (a no-break space).
 export function clockText(hours, h24) {
   const c = clock(hours, h24);
-  return c.period ? `${c.time} ${c.period}` : c.time;
+  return c.period ? `${c.time}\u00a0${c.period}` : c.time;
 }
 
 // "01:23:45" until a moment.
@@ -121,11 +129,14 @@ export function minutesText(n) {
 }
 
 // A count with its noun: «يوم»، «يومان»، «٣ أيام»، «١١ يوماً»، «١٠٠ يوم» (by its last two digits).
+// `one` may be «يوم واحد»: after a number it is «يوم» alone.
 export function counted(n, one, two, few, many) {
-  if (n === 1) return one;
-  if (n === 2) return two;
+  return n === 1 ? one : n === 2 ? two : `${num(n)} ${nounOf(n, one.replace(/ واحدة?$/, ''), few, many)}`;
+}
+// The noun alone, as it stands after the number.
+export function nounOf(n, one, few, many) {
   const r = n % 100;
-  return `${num(n)} ${r >= 3 && r <= 10 ? few : r >= 11 ? many : one}`;
+  return r >= 3 && r <= 10 ? few : r >= 11 ? many : one;
 }
 // `after`: the words follow «بعد» or «منذ» (يومين, not يومان).
 export const daysText = (n, after = false) => counted(n, 'يوم', after ? 'يومين' : 'يومان', 'أيام', 'يوماً');

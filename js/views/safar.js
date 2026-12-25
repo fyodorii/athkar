@@ -68,6 +68,6 @@ export function render(view) {
     <a class="card pt-link" href="#/khuff">${icon('f-khuff', 24)}<span><b>المسح على الخفين</b><small>ثلاثة أيام بلياليها للمسافر، مع مؤقّت</small></span>${icon('back', 18)}</a>
     ${QUOTES_NOTE}`;
   draw();
-  view.onclick = (e) => duaTap(e, SAFAR_DUAS);
+  view.onclick = (e) => void duaTap(e, SAFAR_DUAS); // its «false» would stop the page's links
   return { tick: draw };
 }

@@ -132,7 +132,7 @@ export function render(view) {
         </div>
         <div class="row">
           <span class="row-icon">${icon('calendar', 20)}</span>
-          <span class="row-label">إظهار التاريخ<small>اليوم والتاريخ الهجري</small></span>
+          <span class="row-label">إظهار التاريخ<small>اليوم والتاريخ</small></span>
           ${toggle('date', c.date)}
         </div>
       </div>

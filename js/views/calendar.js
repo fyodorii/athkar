@@ -8,7 +8,7 @@ import { state } from '../store.js';
 import { PRAYERS, today } from '../today.js';
 import { pageHeader } from '../ui.js';
 
-const DAYS = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+const DAYS = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
 const wd = (day) => new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay();
 const same = (a, b) => a && b && a.y === b.y && a.m === b.m && a.d === b.d;
 

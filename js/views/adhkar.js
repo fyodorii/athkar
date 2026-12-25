@@ -2,7 +2,7 @@
 // filled from the authentic adhkar), and the full-screen tasbeeh.
 
 import { bare, CATEGORIES, CATEGORY_BY_ID, MY_ADHKAR } from '../adhkar-data.js';
-import { num } from '../dates.js';
+import { amount, counted, fieldNum, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { newDay, onChange, save, state, uid } from '../store.js';
 import { today } from '../today.js';
@@ -273,7 +273,7 @@ export function renderMine(view, focusId, tab) {
       : `<div class="empty">
           <div class="empty-art">${icon('beads', 44)}</div>
           <b>أضف ذكرك الأول</b>
-          <p>اكتب الذكر الذي تحب المداومة عليه، وحدّد عدده اليومي، واختر وقتاً ليذكّرك التطبيق به.</p>
+          <p>اكتب الذكر الذي تحب المداومة عليه، وحدّد عدده اليومي.</p>
           <button class="btn primary" data-add>${icon('plus', 20)} إضافة ذكر</button>
           <a class="btn ghost" href="#/mathur">${icon('book', 20)} الأذكار المأثورة</a>
         </div>`;
@@ -294,6 +294,7 @@ export function renderMine(view, focusId, tab) {
       if (bookTab === tb.dataset.pane) return;
       bookTab = tb.dataset.pane;
       history.replaceState(null, '', bookTab === 'duas' ? '#/notebook' : '#/mine');
+      window.dispatchEvent(new Event('app:hash')); // the app's own note of where it is (app.js)
       return draw();
     }
     if (bookTab === 'duas') {
@@ -399,7 +400,7 @@ export function editCustom(item, onDone, preset = {}) {
          <div class="chips" data-targets>
            ${TARGETS.map((t) => `<button type="button" class="chip-opt ${c.target === t ? 'on' : ''}" data-t="${t}">${t ? num(t) : 'مفتوح'}</button>`).join('')}
          </div>
-         <input type="number" name="target" inputmode="numeric" min="0" max="100000" value="${c.target || ''}" placeholder="أو اكتب عدداً">
+         <input name="target" inputmode="numeric" maxlength="7" autocomplete="off" value="${fieldNum(c.target || '')}" placeholder="أو اكتب عدداً">
        </div>
        <div class="sheet-actions">
          <button class="btn primary" type="submit">${item ? 'حفظ' : 'إضافة'}</button>
@@ -418,7 +419,7 @@ export function editCustom(item, onDone, preset = {}) {
         e.preventDefault();
         const text = form.text.value.trim();
         if (!text) return;
-        const target = Math.max(0, Math.min(100000, parseInt(form.target.value, 10) || 0));
+        const target = Math.min(100000, Math.round(amount(form.target.value)));
         if (item) Object.assign(item, { text, target });
         else state.custom.unshift({ id: uid(), text, target, today: 0, total: 0, created: Date.now() });
         save();
@@ -435,7 +436,7 @@ export function editCustom(item, onDone, preset = {}) {
 // Picks from the adhkar of the Book and Sunnah, a whole set or one by one. The caller says which
 // are there already (`added`), adds one (`add`) and hears what was added (`done`).
 function pickAdhkar({ hint, button, added, add, done, skip = () => false }) {
-  const timesText = (n) => (n === 2 ? 'مرتان' : `${num(n)} ${n <= 10 ? 'مرات' : 'مرة'}`);
+  const timesText = (n) => counted(n, 'مرة', 'مرتان', 'مرات', 'مرة');
   openSheet(
     `<p class="hint">${hint}</p>
      ${CATEGORIES.map((c) => {
@@ -773,7 +774,7 @@ export function renderTasbeeh(view, mineId) {
             <span class="tsb-num"><b data-count>${num(src.count())}</b><small data-round>${roundText()}</small></span>
           </div>
         </label>
-        <a class="tsb-x" data-ui href="${backTo}" aria-label="إغلاق">${icon('close', 20)}</a>
+        <a class="tsb-x" data-ui data-back${mineId ? '="here"' : ''} href="${backTo}" aria-label="إغلاق">${icon('close', 20)}</a>
         ${drawerHTML()}
         <i class="tsb-dim" data-dim-layer style="opacity:${t.dim / 100}"></i>
       </section>`;
@@ -1340,7 +1341,7 @@ function tasbeehAlerts(redraw) {
             ${t.alerts.map((n) => `<div><b>${num(n)}</b><button class="icon-btn ghost sm danger-ic" data-del="${n}" aria-label="حذف">${icon('close', 18)}</button></div>`).join('') || '<p class="hint center">لا أعداد. أضف عدداً بالأسفل.</p>'}
           </div>
           <form class="alert-add" data-add>
-            <input name="n" type="number" inputmode="numeric" min="1" max="100000" placeholder="عدد جديد، مثل ${num(99)}" required>
+            <input name="n" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="عدد جديد، مثل ${num(99)}" aria-label="عدد جديد">
             <button class="btn primary" type="submit">${icon('plus', 18)} إضافة</button>
           </form>
           <div class="row"><span class="row-label">الصوت</span>${toggle('alertSound', t.alertSound)}</div>
@@ -1358,8 +1359,8 @@ function tasbeehAlerts(redraw) {
       });
       body.addEventListener('submit', (e) => {
         e.preventDefault();
-        const n = Math.round(Number(e.target.n.value));
-        if (!(n > 0) || n > 100000) return;
+        const n = Math.round(amount(e.target.n.value));
+        if (!n || n > 100000) return toast(`اكتب عدداً من ${num(1)} إلى ${num(100000)}`);
         if (!t.alerts.includes(n)) t.alerts = [...t.alerts, n].sort((a, b) => a - b);
         save();
         draw();
@@ -1394,7 +1395,7 @@ function tasbeehGroups() {
             ${state.groups
               .map(
                 (g) => `<div class="grp">
-                  <button class="grp-go" data-run="${g.id}"><b>${esc(g.name)}</b><small>${num(g.items.length)} أذكار${g.i || g.count ? ` • وصلت إلى الذكر ${num(g.i + 1)} (${num(g.count)})` : ''}</small></button>
+                  <button class="grp-go" data-run="${g.id}"><b>${esc(g.name)}</b><small>${counted(g.items.length, 'ذكر واحد', 'ذكران', 'أذكار', 'ذكراً')}${g.i || g.count ? ` • وصلت إلى الذكر ${num(g.i + 1)} (${num(g.count)})` : ''}</small></button>
                   <button class="icon-btn ghost sm" data-edit="${g.id}" aria-label="تعديل">${icon('edit', 18)}</button>
                   <button class="icon-btn ghost sm danger-ic" data-del="${g.id}" aria-label="حذف">${icon('trash', 18)}</button>
                 </div>`
@@ -1410,7 +1411,7 @@ function tasbeehGroups() {
               ${edit.items
                 .map(
                   (x, i) => `<div class="grp-item"><span>${esc(short(x.text))}</span>
-                    <input type="number" inputmode="numeric" min="1" max="100000" value="${x.target}" data-target="${i}" aria-label="العدد">
+                    <input inputmode="numeric" maxlength="7" autocomplete="off" value="${fieldNum(x.target)}" data-target="${i}" aria-label="العدد">
                     <button type="button" class="icon-btn ghost sm" data-up="${i}" aria-label="تقديم" ${i ? '' : 'disabled'}>${icon('arrowUp', 16)}</button>
                     <button type="button" class="icon-btn ghost sm danger-ic" data-rm="${i}" aria-label="حذف">${icon('close', 16)}</button></div>`
                 )
@@ -1456,7 +1457,7 @@ function tasbeehGroups() {
       body.addEventListener('input', (e) => {
         if (e.target.name === 'name') edit.name = e.target.value;
         const i = e.target.dataset.target;
-        if (i !== undefined) edit.items[Number(i)].target = Math.max(1, Math.min(100000, Math.round(Number(e.target.value) || 1)));
+        if (i !== undefined) edit.items[Number(i)].target = Math.max(1, Math.min(100000, Math.round(amount(e.target.value))));
       });
       body.addEventListener('submit', (e) => {
         e.preventDefault();

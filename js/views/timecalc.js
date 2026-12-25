@@ -1,10 +1,10 @@
 // «حاسبة الوقت»: how long between two moments, and the moment a length of time before or
 // after another. For hours and minutes; «حاسبة التاريخ» is for whole days and calendars.
 
-import { GREG_MONTHS, num, toLatin, weekday } from '../dates.js';
+import { amount, counted, daysText, fieldNum, GREG_MONTHS, num, weekday } from '../dates.js';
 import { icon } from '../icons.js';
 import { save, state } from '../store.js';
-import { esc, haptic, pageHeader, toggle } from '../ui.js';
+import { esc, haptic, pageHeader, toast, toggle } from '../ui.js';
 
 function calc() {
   const c = (state.tools.timecalc ??= { tab: 'diff', precise: false, dir: 1, h: 1, m: 0, s: 0, log: [] });
@@ -22,22 +22,29 @@ function moment(dateStr, timeStr) {
   return new Date(y, mo - 1, d, h || 0, mi || 0, s || 0, 0);
 }
 const dateText = (d) => `${num(d.getDate())} ${GREG_MONTHS[d.getMonth()]} ${num(d.getFullYear())}`;
-const clockText = (d, sec) => num(`${pad(d.getHours())}:${pad(d.getMinutes())}${sec ? `:${pad(d.getSeconds())}` : ''}`);
+// As the app shows its times, 12 or 24 hours (the settings), with the seconds when they are asked for.
+const clockText = (d, sec) => {
+  const h = d.getHours();
+  const [hours, period] = state.settings.clock24 ? [pad(h), ''] : [h % 12 || 12, h < 12 ? '\u00a0ص' : '\u00a0م'];
+  return num(`${hours}:${pad(d.getMinutes())}${sec ? `:${pad(d.getSeconds())}` : ''}`) + period;
+};
 
-const plural = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${num(n)} ${few}` : `${num(n)} ${many}`);
-const daysWord = (n) => plural(n, 'يوم', 'يومان', 'أيام', 'يوماً');
-const hoursWord = (n) => plural(n, 'ساعة', 'ساعتان', 'ساعات', 'ساعة');
-const minsWord = (n) => plural(n, 'دقيقة', 'دقيقتان', 'دقائق', 'دقيقة');
-const secsWord = (n) => plural(n, 'ثانية', 'ثانيتان', 'ثوانٍ', 'ثانية');
-// A length of milliseconds in words: «يومان و٣ ساعات و١٥ دقيقة».
-function spanText(ms, withSeconds) {
+// A length of milliseconds in words: «يومان و٣ ساعات و١٥ دقيقة»; `after`: the words follow «بعد» or
+// «قبل» (يومين, not يومان).
+function spanText(ms, withSeconds, after = false) {
+  const two = (word) => word + (after ? 'ين' : 'ان');
   const total = Math.floor(Math.abs(ms) / 1000);
   const d = Math.floor(total / 86400);
   const h = Math.floor((total % 86400) / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
-  const out = [d && daysWord(d), h && hoursWord(h), m && minsWord(m), withSeconds && s && secsWord(s)].filter(Boolean);
-  return out.length ? out.join(' و') : withSeconds ? secsWord(0).replace('ثانية', 'أقل من ثانية') : 'أقل من دقيقة';
+  const out = [
+    d && daysText(d, after),
+    h && counted(h, 'ساعة', two('ساعت'), 'ساعات', 'ساعة'),
+    m && counted(m, 'دقيقة', two('دقيقت'), 'دقائق', 'دقيقة'),
+    withSeconds && s && counted(s, 'ثانية', two('ثانيت'), 'ثوانٍ', 'ثانية'),
+  ].filter(Boolean);
+  return out.length ? out.join(' و') : total ? 'أقل من دقيقة' : 'لا فرق';
 }
 
 export function render(view) {
@@ -62,6 +69,8 @@ export function render(view) {
       </span>
     </div>`;
 
+  const part = (key, name) => `<label><input inputmode="numeric" maxlength="5" autocomplete="off" data-d="${key}" value="${fieldNum(c[key])}"><small>${name}</small></label>`;
+
   const resultCard = () => {
     if (!result) return '';
     if (result.kind === 'diff') {
@@ -82,7 +91,7 @@ export function render(view) {
       </section>`;
     }
     return `<section class="card tc-out">
-      <small>${result.dir > 0 ? 'الوقت بعد' : 'الوقت قبل'} ${spanText(result.ms, c.precise)}</small>
+      <small>${result.dir > 0 ? 'الوقت بعد' : 'الوقت قبل'} ${spanText(result.ms, c.precise, true)}</small>
       <b>${clockText(result.b, c.precise)}</b>
       <i>${weekday({ y: result.b.getFullYear(), m: result.b.getMonth() + 1, d: result.b.getDate() })} · ${dateText(result.b)}</i>
     </section>`;
@@ -114,9 +123,7 @@ export function render(view) {
               <div class="row tc-dur">
                 <span class="row-label">المدة</span>
                 <span class="tc-fields">
-                  <label><input type="number" min="0" max="999" inputmode="numeric" data-d="h" value="${c.h}"><small>ساعة</small></label>
-                  <label><input type="number" min="0" max="59" inputmode="numeric" data-d="m" value="${c.m}"><small>دقيقة</small></label>
-                  ${c.precise ? `<label><input type="number" min="0" max="59" inputmode="numeric" data-d="s" value="${c.s}"><small>ثانية</small></label>` : ''}
+                  ${part('h', 'ساعة')}${part('m', 'دقيقة')}${c.precise ? part('s', 'ثانية') : ''}
                 </span>
               </div>
               <div class="row"><span class="row-icon">${icon('clock', 20)}</span><span class="row-label">دقيق إلى الثانية</span>${toggle('precise', c.precise)}</div>
@@ -130,7 +137,7 @@ export function render(view) {
              <section class="group list">
                ${c.log
                  .slice(0, 6)
-                 .map((l) => `<div class="row"><span class="row-label">${esc(l.title)}<small>${esc(l.sub)}</small></span><b class="tc-log">${esc(l.out)}</b></div>`)
+                 .map((l) => `<div class="row"><span class="row-label">${esc(l.title)}<small>${esc(num(l.sub))}</small></span><b class="tc-log">${esc(num(l.out))}</b></div>`)
                  .join('')}
              </section>`
           : ''
@@ -150,7 +157,8 @@ export function render(view) {
       remember('الفرق بين وقتين', `${clockText(a, c.precise)} ← ${clockText(b, c.precise)}`, spanText(Math.abs(result.ms), c.precise));
     } else {
       const a = moment(f.baseDate, f.baseTime);
-      const ms = ((c.h || 0) * 3600 + (c.m || 0) * 60 + (c.precise ? c.s || 0 : 0)) * 1000;
+      const ms = Math.round((c.h || 0) * 3600 + (c.m || 0) * 60 + (c.precise ? c.s || 0 : 0)) * 1000;
+      if (!ms) return toast('اكتب المدة');
       const b = new Date(a.getTime() + c.dir * ms);
       result = { kind: 'add', a, b, ms, dir: c.dir };
       remember(c.dir > 0 ? 'إضافة وقت' : 'طرح وقت', `${clockText(a, c.precise)} ${c.dir > 0 ? '+' : '−'} ${spanText(ms, c.precise)}`, clockText(b, c.precise));
@@ -189,8 +197,7 @@ export function render(view) {
     if (field) return void (f[field.dataset.f] = field.value);
     const d = e.target.closest('[data-d]');
     if (d) {
-      const max = d.dataset.d === 'h' ? 999 : 59;
-      c[d.dataset.d] = Math.max(0, Math.min(max, Number(toLatin(d.value)) || 0));
+      c[d.dataset.d] = amount(d.value); // «٩٠ دقيقة» too
       save();
     }
   };

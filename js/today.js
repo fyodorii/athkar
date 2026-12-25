@@ -72,7 +72,7 @@ function adhanNow(prayer, t) {
   return { key: prayer.key, name: prayer.name, since, iqamaIn: wait ? wait - since : null };
 }
 
-// What kind of time it is: sunrise, Duha, the afternoon or a part of the night.
+// What kind of time it is: after Fajr, sunrise, Duha, the afternoon, after Asr or a part of the night.
 function periodNow(times, night, t) {
   const qiyam = { key: 'qiyam', title: 'الثلث الأخير من الليل', sub: 'وقت النزول والاستجابة — قيام ودعاء واستغفار' };
   const after = { key: 'midnight', title: 'بعد منتصف الليل', sub: 'وقت الوتر والقيام، فاجعل آخر صلاتك وتراً' };
@@ -87,6 +87,9 @@ function periodNow(times, night, t) {
   if (t >= times.lastThird.at) return qiyam;
   if (t >= times.midnight.at) return after;
   if (t >= times.maghrib.at) return { key: 'night', title: 'أول الليل', sub: 'وقت مفتوح للنوافل والأذكار قبل النوم' };
+  // The two wide times in which no voluntary prayer is prayed (js/nahy-data.js).
+  if (t < times.sunrise.at) return { key: 'fajr', title: 'بعد الفجر', sub: 'وقت أذكار الصباح، ولا نافلة بعد صلاة الفجر حتى ترتفع الشمس' };
+  if (t >= times.asr.at) return { key: 'asr', title: 'بعد العصر', sub: 'وقت أذكار المساء، ولا نافلة بعد صلاة العصر حتى تغرب الشمس' };
   return { key: 'day', title: 'النهار', sub: 'وقت للعمل والذكر وما تيسّر من النوافل' };
 }
 

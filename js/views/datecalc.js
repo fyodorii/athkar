@@ -1,7 +1,7 @@
 // «حاسبة التاريخ»: the difference between two dates, and a date some days before or after
 // another, each in the Gregorian or the Hijri (Umm al-Qura) calendar.
 
-import { fromHijri, gregText, hijri, HIJRI_MONTHS, hijriMonthLength, hijriText, num, weekday } from '../dates.js';
+import { amount, counted, fieldNum, fromHijri, gregText, hijri, HIJRI_MONTHS, hijriMonthLength, hijriText, num, weekday } from '../dates.js';
 import { icon } from '../icons.js';
 import { addDays, dayKey } from '../prayer.js';
 import { daysBetween } from '../occasions.js';
@@ -9,12 +9,11 @@ import { state } from '../store.js';
 import { today } from '../today.js';
 import { pageHeader } from '../ui.js';
 
-const ui = { tab: 'diff', from: null, to: null, base: null, cal: { from: 'g', to: 'g', base: 'g' }, days: 30, dir: 1 };
+const ui = { day: '', tab: 'diff', from: null, to: null, base: null, cal: { from: 'g', to: 'g', base: 'g' }, days: 30, dir: 1 };
 
-const plural = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${num(n)} ${few}` : `${num(n)} ${many}`);
-const daysWord = (n) => plural(n, 'يوم واحد', 'يومان', 'أيام', 'يوماً');
-const monthsWord = (n) => plural(n, 'شهر واحد', 'شهران', 'أشهر', 'شهراً');
-const yearsWord = (n) => plural(n, 'سنة واحدة', 'سنتان', 'سنوات', 'سنة');
+const daysWord = (n) => counted(n, 'يوم واحد', 'يومان', 'أيام', 'يوماً');
+const monthsWord = (n) => counted(n, 'شهر واحد', 'شهران', 'أشهر', 'شهراً');
+const yearsWord = (n) => counted(n, 'سنة واحدة', 'سنتان', 'سنوات', 'سنة');
 const span = ({ y, m, d }) => [y && yearsWord(y), m && monthsWord(m), (d || (!y && !m)) && daysWord(d)].filter(Boolean).join(' و');
 
 // Whole years, months and days from a to b (a ≤ b) on a calendar given by its month lengths. A day
@@ -33,10 +32,9 @@ const gregLen = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 
 export function render(view) {
   const adj = state.settings.hijriAdjust;
-  const now = today().day;
-  ui.from ??= now;
-  ui.to ??= addDays(now, 30);
-  ui.base ??= now;
+  const { day: now, key } = today();
+  // The dates chosen stay for the day; the next one starts from itself.
+  if (ui.day !== key) Object.assign(ui, { day: key, from: now, to: addDays(now, 30), base: now });
   const H = (day) => {
     const h = hijri(day, adj);
     return { y: h.year, m: h.month, d: h.day };
@@ -82,7 +80,7 @@ export function render(view) {
       ${dateCard('to', 'إلى')}
       <section class="card dc-result">
         <div><small>بالأيام</small><b class="big">${daysWord(n)}</b></div>
-        <div><small>بالأسابيع</small><b>${n >= 7 ? `${plural(Math.floor(n / 7), 'أسبوع واحد', 'أسبوعان', 'أسابيع', 'أسبوعاً')}${n % 7 ? ` و${daysWord(n % 7)}` : ''}` : '—'}</b></div>
+        <div><small>بالأسابيع</small><b>${n >= 7 ? `${counted(Math.floor(n / 7), 'أسبوع واحد', 'أسبوعان', 'أسابيع', 'أسبوعاً')}${n % 7 ? ` و${daysWord(n % 7)}` : ''}` : '—'}</b></div>
         <div><small>بالأشهر</small><b>${span(g)}</b></div>
         <div><small>بالتقويم الهجري</small><b>${span(hj)}</b></div>
       </section>`;
@@ -93,7 +91,7 @@ export function render(view) {
     return `
       ${dateCard('base', 'التاريخ')}
       <div class="dc-days">
-        <label class="field"><span>عدد الأيام</span><input type="number" inputmode="numeric" min="0" max="100000" value="${ui.days}" data-days></label>
+        <label class="field"><span>عدد الأيام</span><input inputmode="numeric" maxlength="7" autocomplete="off" value="${fieldNum(ui.days)}" data-days></label>
         <div class="seg-mini" data-dir>
           <button class="${ui.dir === 1 ? 'on' : ''}" data-v="1">بعد</button>
           <button class="${ui.dir === -1 ? 'on' : ''}" data-v="-1">قبل</button>
@@ -153,7 +151,7 @@ export function render(view) {
   };
   view.oninput = (e) => {
     if (!e.target.matches('[data-days]')) return;
-    ui.days = Math.max(0, Math.min(100000, Math.round(Number(e.target.value) || 0)));
+    ui.days = Math.min(100000, Math.round(amount(e.target.value)));
     const out = addDays(ui.base, ui.dir * ui.days);
     view.querySelector('[data-out]').innerHTML = `<small>${weekday(out)}</small><b class="big">${gregText(out)}</b><span>${hijriText(out, adj)}</span>`;
   };

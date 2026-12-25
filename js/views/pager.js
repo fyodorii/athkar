@@ -64,7 +64,7 @@ export function renderPager(view, set) {
   view.innerHTML = `
     <section class="pg">
       <header class="pg-top">
-        <a class="ct-btn" href="${set.back}" aria-label="رجوع">${icon('back', 22)}</a>
+        <a class="ct-btn" data-back href="${set.back}" aria-label="رجوع">${icon('back', 22)}</a>
         <h1>${esc(set.title)}</h1>
         <button class="ct-btn" data-list aria-label="قائمة الصفحات">${icon('rows', 21)}</button>
       </header>

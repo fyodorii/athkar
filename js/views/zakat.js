@@ -2,7 +2,7 @@
 // Hijri year (الحول) from the day the nisab was reached, and the rulings with their texts. The
 // reckoning itself is in js/zakat.js.
 
-import { amount, counted, daysText, fromHijri, gregText, GREG_MONTHS, hijri, HIJRI_MONTHS, hijriMonthLength, hijriText, money, num, toLatin, weekday } from '../dates.js';
+import { amount, counted, daysText, fieldNum, fromHijri, GREG_MONTHS, gregText, hijri, HIJRI_MONTHS, hijriMonthLength, hijriText, money, num, weekday } from '../dates.js';
 import { icon } from '../icons.js';
 import { dayKey } from '../prayer.js';
 import { quote, QUOTES_NOTE, questions } from '../quotes.js';
@@ -34,7 +34,7 @@ export function render(view) {
 
   const input = (key, label, unit, hint = '') => `<label class="row zk-row">
     <span class="row-label">${label}${hint ? `<small>${hint}</small>` : ''}</span>
-    <span class="zk-in"><input data-k="${key}" inputmode="decimal" dir="ltr" maxlength="18" autocomplete="off" value="${esc(toLatin(z[key]))}" placeholder="0"><i>${unit}</i></span>
+    <span class="zk-in"><input data-k="${key}" inputmode="decimal" dir="ltr" maxlength="18" autocomplete="off" value="${esc(fieldNum(z[key]))}" placeholder="${num(0)}"><i>${unit}</i></span>
   </label>`;
 
   // Always in sight under the header: what is due, or what is missing of the nisab.
@@ -162,7 +162,7 @@ export function render(view) {
         <h4 class="rl-head">${icon('wallet', 18)} ما تملكه</h4>
         ${input('cash', 'النقود', cur(), 'ما عندك وما في البنك')}
         <div class="zk-gold"><span class="row-label">الذهب<small data-out="pure"></small></span>
-          <div>${KARATS.map((k) => `<label><small>عيار ${num(k)}</small><input data-k="g${k}" inputmode="decimal" dir="ltr" maxlength="12" autocomplete="off" value="${esc(toLatin(z[`g${k}`]))}" placeholder="0" aria-label="وزن الذهب عيار ${k} بالغرام"></label>`).join('')}</div></div>
+          <div>${KARATS.map((k) => `<label><small>عيار ${num(k)}</small><input data-k="g${k}" inputmode="decimal" dir="ltr" maxlength="12" autocomplete="off" value="${esc(fieldNum(z[`g${k}`]))}" placeholder="${num(0)}" aria-label="وزن الذهب عيار ${num(k)} بالغرام"></label>`).join('')}</div></div>
         ${input('s', 'الفضة', 'غرام', 'وزن الخالص منها')}
         ${input('trade', 'البضاعة', cur(), 'ما أعددته للبيع، بسعر بيعه اليوم')}
         ${input('lent', 'دين لك', cur(), 'على غني يسدّد إذا طلبته')}

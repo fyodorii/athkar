@@ -40,7 +40,7 @@ export function render(view, n) {
         <span class="ms-num">${num(page)}</span>
       </section>`).join('')}
     </div>
-    <a class="btn ghost wide" href="#/adhkar/sleep">${icon('back', 18)} العودة إلى أذكار النوم</a>`;
+    <a class="btn ghost wide" data-back="here" href="#/adhkar/sleep">${icon('back', 18)} العودة إلى أذكار النوم</a>`;
 
   // The verses' size (as in the settings), by the buttons or two fingers.
   const set = (v) => {

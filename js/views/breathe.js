@@ -57,7 +57,7 @@ export function render(view) {
           <div class="br-text"><b data-word>${start ? '' : 'جاهز؟'}</b><strong data-sec></strong><small data-how>${start ? '' : `${num(ROUNDS)} دورات`}</small></div></div>
         <p class="br-round" data-round>${start ? '' : '&nbsp;'}</p>
         <button class="btn ${start ? 'ghost' : 'primary'} wide" data-go>${start ? 'إيقاف' : `${icon('play', 18)} ابدأ`}</button>
-        <label class="card br-opt"><span>${icon('sound', 20)} صوت عند كل مرحلة<small>مع الاهتزاز: نقرة للشهيق، نقرتان للحبس، ثلاث للزفير</small></span>${toggle('br-sound', sound)}</label>
+        <label class="card br-opt"><span class="br-label">${icon('sound', 20)} صوت عند كل مرحلة<small>مع الاهتزاز: نقرة للشهيق، نقرتان للحبس، ثلاث للزفير</small></span>${toggle('br-sound', sound)}</label>
         <ol class="card br-steps">${PHASES.map(([, w, how, s]) => `<li><b>${w} ${num(s)} ثوانٍ</b><small>${how}</small></li>`).join('')}</ol>
         <p class="hint">جرّبه ${num(ROUNDS)} دورات قبل النوم أو في أثناء القلق. تمرين للاسترخاء، ولا يغني عن استشارة الطبيب ولا عن علاج الضغط.</p>
       </section>`;

@@ -2,7 +2,7 @@
 // with the week at a glance and streaks: the days in a row each one has been kept.
 
 import { CATEGORY_BY_ID } from '../adhkar-data.js';
-import { clock, hijri, num, WEEKDAYS } from '../dates.js';
+import { amount, clock, counted, daysText, fieldNum, hijri, num, WEEKDAYS } from '../dates.js';
 import { icon, PRAYER_ICONS } from '../icons.js';
 import { addDays, dayKey, PRAYER_NAMES } from '../prayer.js';
 import { save, state, uid } from '../store.js';
@@ -24,16 +24,16 @@ const GROUPS = [
       { id: 'morning', name: 'أذكار الصباح', type: 'check', auto: 'morning', icon: 'sunrise', opens: 'fajr', href: '#/adhkar/morning' },
       { id: 'evening', name: 'أذكار المساء', type: 'check', auto: 'evening', icon: 'sunset', opens: 'asr', href: '#/adhkar/evening' },
       { id: 'sleep', name: 'أذكار النوم', type: 'check', auto: 'sleep', icon: 'moon', opens: 'isha', href: '#/adhkar/sleep' },
-      { id: 'istighfar', name: 'الاستغفار', type: 'count', goal: 0, step: 1, unit: 'مرة', open: true, icon: 'beads' },
+      { id: 'istighfar', name: 'الاستغفار', type: 'count', goal: 0, step: 1, open: true, icon: 'beads' },
     ],
   },
   {
     id: 'quran',
     title: 'القرآن الكريم',
     items: [
-      { id: 'quran', name: 'ورد التلاوة', sub: 'ورد يومي من القرآن الكريم', type: 'count', goal: 'quranGoal', step: 1, unit: 'صفحة', icon: 'quran' },
+      { id: 'quran', name: 'ورد التلاوة', sub: 'ورد يومي من القرآن الكريم', type: 'count', goal: 'quranGoal', step: 1, unit: 'صفحة', few: 'صفحات', icon: 'quran' },
       { id: 'hifz', name: 'ورد الحفظ', sub: 'حفظ جديد أو مراجعة', type: 'check', icon: 'bookmark' },
-      { id: 'baqarah', name: 'سورة البقرة', type: 'count', goal: 1, step: 1, unit: 'مرة', icon: 'book' },
+      { id: 'baqarah', name: 'سورة البقرة', type: 'count', goal: 1, step: 1, unit: 'مرة', few: 'مرات', icon: 'book' },
       { id: 'kahf', name: 'سورة الكهف', sub: 'يوم الجمعة', type: 'check', icon: 'book', friday: true },
       { id: 'mulk', name: 'سورة الملك', sub: 'قبل النوم', type: 'check', icon: 'book' },
     ],
@@ -162,7 +162,6 @@ function streak(day, kept, belongs = () => true) {
   }
   return n;
 }
-const daysWord = (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومان' : n <= 10 ? `${num(n)} أيام` : `${num(n)} يوماً`);
 
 let selected = null; // dayKey shown in the tracker
 let seenDay = null; // the day it was when the tracker was last drawn
@@ -188,10 +187,10 @@ export function render(view) {
       <div class="w-day-top">
         <div>
           <b>${weekdayOf(sel)}</b>
-          <em class="w-streak ${days ? 'on' : ''}">${icon('flame', 16)} ${days ? `سلسلة ${daysWord(days)}` : 'ابدأ سلسلتك اليوم'}</em>
+          <em class="w-streak ${days ? 'on' : ''}">${icon('flame', 16)} ${days ? `سلسلة ${daysText(days, true)}` : 'ابدأ سلسلتك اليوم'}</em>
           <small>${icon('calendar', 15)} <span dir="ltr">${num(`${h.year}-${pad(h.month)}-${pad(h.day)}`)}</span> · <span dir="ltr">${num(`${sel.y}-${pad(sel.m)}-${pad(sel.d)}`)}</span></small>
         </div>
-        <span class="w-day-ring">${ring(score.fraction, 64, 5)}<b>${num(Math.round(score.fraction * 100))}%</b></span>
+        <span class="w-day-ring">${ring(score.fraction, 64, 5)}<b>${num(Math.round(score.fraction * 100))}٪</b></span>
       </div>
       <div class="w-week">
         ${week
@@ -247,7 +246,7 @@ export function render(view) {
     if (x.type === 'count') {
       const goal = goalOf(x);
       return `<div class="w-item">${ic}
-        <span class="w-text"><b>${esc(x.name)}${flame(x)}</b><small>${num(v)} / ${num(goal)} ${x.unit}${x.id === 'quran' ? ' — <a href="#" data-goal>الهدف</a> • <a href="#/khatma">ختماتي</a>' : ''}</small></span>
+        <span class="w-text"><b>${esc(x.name)}${flame(x)}</b><small>${num(v)} / ${num(goal)} ${goal >= 3 && goal <= 10 ? x.few : x.unit}${x.id === 'quran' ? ' — <a href="#" data-goal>الهدف</a> • <a href="#/khatma">ختماتي</a>' : ''}</small></span>
         <div class="stepper ${done ? 'done' : ''}" data-count="${x.id}" data-step="${x.step}"><button data-d="-1">−</button><b>${num(v)}</b><button data-d="1">+</button></div></div>`;
     }
     const share = x.auto ? Math.max(done ? 1 : 0, autoShare(x, selected)) : done ? 1 : 0;
@@ -259,7 +258,7 @@ export function render(view) {
           ? `<span class="icon-btn ghost sm" data-del="${x.id}" role="button" aria-label="حذف">${icon('trash', 17)}</span><span class="tick-box ${done ? 'p1' : ''}">${done ? icon('check', 18) : ''}</span>`
           : `<span class="tick-box ${done ? 'p1' : ''}">${done ? icon('check', 18) : ''}</span>`;
     return `<button class="w-item ${lock ? 'locked' : ''} ${done ? 'done' : ''}" data-check="${x.id}">${ic}
-      <span class="w-text"><b>${esc(x.name)}${flame(x)}</b>${x.href && !done ? `<small><a href="${x.href}">اقرأها الآن</a></small>` : x.subFor ? `<small class="${fastNote(selected).sunnah ? 'w-sunnah' : ''}">${esc(x.subFor(selected))}</small>` : x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span>${end}</button>`;
+      <span class="w-text"><b>${esc(x.name)}${flame(x)}</b>${x.href && !done && selected === t.key ? `<small>${lock ? `بعد ${PRAYER_NAMES[x.opens]}` : `<a href="${x.href}">اقرأها الآن</a>`}</small>` : x.subFor ? `<small class="${fastNote(selected).sunnah ? 'w-sunnah' : ''}">${esc(x.subFor(selected))}</small>` : x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span>${end}</button>`;
   };
 
   const section = (g, items = groupItems(g, selected), extra = '') =>
@@ -329,7 +328,14 @@ export function render(view) {
     }
     if (e.target.closest('[data-add-habit]')) addHabit(draw);
   };
+  // What waits for its time opens with it, while the page is on the screen: drawn again at each prayer and at Duha.
+  const stage = () => {
+    const n = today();
+    return `${n.key} ${n.lastPrayer.at} ${Date.now() >= n.times.duha.at}`;
+  };
+  const drawnAt = stage();
   return {
+    tick: () => (stage() === drawnAt ? undefined : 'rerender'),
     destroy() {
       view.onclick = null;
     },
@@ -337,7 +343,7 @@ export function render(view) {
 }
 
 const OPEN_MAX = 1000000;
-const timesText = (v) => (v === 0 ? 'لم تبدأ' : v === 1 ? 'مرة واحدة' : v === 2 ? 'مرتان' : v <= 10 ? `${num(v)} مرات` : `${num(v)} مرة`);
+const timesText = (v) => (v === 0 ? 'لم تبدأ' : counted(v, 'مرة واحدة', 'مرتان', 'مرات', 'مرة'));
 
 // Types the day's count of an open-count item (istighfar), or adds to it in big steps.
 function enterCount(key, id, redraw) {
@@ -345,7 +351,7 @@ function enterCount(key, id, redraw) {
   const adds = [10, 33, 100, 1000];
   openSheet(
     `<form class="form">
-       <label class="field"><span>العدد</span><input name="n" type="number" inputmode="numeric" min="0" max="${OPEN_MAX}" value="${r[id] || 0}"></label>
+       <label class="field"><span>العدد</span><input name="n" inputmode="numeric" dir="ltr" maxlength="9" autocomplete="off" value="${fieldNum(r[id] || 0)}"></label>
        <div class="chips centered">${adds.map((n) => `<button type="button" class="chip-opt" data-add="${n}">+${num(n)}</button>`).join('')}</div>
        <div class="sheet-actions"><button class="btn primary" type="submit">حفظ</button><button class="btn ghost" type="button" data-close>إلغاء</button></div>
      </form>`,
@@ -353,11 +359,11 @@ function enterCount(key, id, redraw) {
       const form = el.querySelector('form');
       form.addEventListener('click', (e) => {
         const b = e.target.closest('[data-add]');
-        if (b) form.n.value = (Number(form.n.value) || 0) + Number(b.dataset.add);
+        if (b) form.n.value = num(Math.round(amount(form.n.value)) + Number(b.dataset.add));
       });
       form.addEventListener('submit', (e) => {
         e.preventDefault();
-        r[id] = Math.max(0, Math.min(OPEN_MAX, Math.round(Number(form.n.value) || 0)));
+        r[id] = Math.min(OPEN_MAX, Math.round(amount(form.n.value)));
         save();
         close();
         redraw();
@@ -370,7 +376,7 @@ function enterCount(key, id, redraw) {
 function quranGoal(redraw) {
   const goals = [1, 2, 5, 10, 20];
   openSheet(
-    `<div class="chips centered">${goals.map((g) => `<button class="chip-opt ${state.settings.quranGoal === g ? 'on' : ''}" data-g="${g}">${num(g)} ${g === 1 ? 'صفحة' : g === 2 ? 'صفحتان' : g === 20 ? 'صفحة (جزء)' : 'صفحات'}</button>`).join('')}</div>
+    `<div class="chips centered">${goals.map((g) => `<button class="chip-opt ${(state.settings.quranGoal || 5) === g ? 'on' : ''}" data-g="${g}">${counted(g, 'صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة')}${g === 20 ? ' (جزء)' : ''}</button>`).join('')}</div>
      <p class="hint center">ختمة كل شهر تقريباً = ٢٠ صفحة في اليوم.</p>`,
     (el, close) =>
       el.addEventListener('click', (e) => {

@@ -3,7 +3,7 @@
 import { CATEGORIES } from '../adhkar-data.js';
 import { icon } from '../icons.js';
 import { state } from '../store.js';
-import { esc, pageHeader } from '../ui.js';
+import { esc, norm, pageHeader } from '../ui.js';
 import { TOOLS } from './tools.js';
 
 const SECTIONS = [
@@ -35,7 +35,6 @@ const SECTIONS = [
   ['#/settings/location', 'الموقع', 'pin'],
 ];
 
-const norm = (s) => String(s).replace(/[ً-ٰٟـۖ-ۭ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 // A few words around the match. The match is found without the harakat, so its place is
 // counted back in the text as written.
 const snip = (text, q) => {
@@ -83,6 +82,11 @@ export function render(view) {
   };
   input.addEventListener('input', run);
   run();
-  setTimeout(() => input.focus(), 50);
-  return null;
+  if (!query) setTimeout(() => input.focus(), 50);
+  return {
+    // The words stay while a result is looked at, and go with the page.
+    destroy() {
+      if (location.hash === '#/home') query = '';
+    },
+  };
 }

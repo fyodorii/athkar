@@ -48,6 +48,9 @@ import { today } from './today.js';
 import { anyTimerRunning, checkTimers, keepAwake } from './timers.js';
 import { onRadio, radioStatus, stop as stopRadio, toggle as toggleRadio } from './radio.js';
 
+// What «الأرقام: 123» changes in a page's text (fixDigits below, called from the first drawing on).
+const ARABIC = /[٠-٩٪]/;
+
 // [pattern, tab, view(viewEl, ...params)]
 const ruqyah = (v, back) => renderPager(v, { id: 'ruqyah', title: 'الرقية الشرعية', back, done: 'أتممت الرقية، تقبّل الله منك وشفاك', items: CATEGORY_BY_ID.ruqyah.items });
 const ROUTES = [
@@ -120,6 +123,31 @@ const view = $('#view');
 let current = null;
 let currentHash = '';
 let shownDay = ''; // the day the screen was drawn for
+
+// The way here: the pages gone through since home, each with how far it was scrolled. A back button
+// returns along it, to the page this one was opened from and to its place there. Its own address is for
+// when there is no way back to follow: the app opened on this page, or it came from the side menu.
+const trail = [];
+let move = ''; // how the next page is opened: 'link', 'back', 'tab' (in this one's place), 'menu', or '' by the code
+let stayed = true; // false for a page that sent the user on at once (what it was to show is gone)
+// «دفتري» is one page at three addresses, and the tasbeeh at one for each list it counts.
+const pageOf = (h) => h.replace(/^#\/(?:mine|notebook)\b.*/, '#/mine').replace(/^#\/tasbeeh\b.*/, '#/tasbeeh');
+// Not gone back to: a form that is done with, a dhikr counted for another page.
+const PASSING = /^#\/(?:subs|tasbeeh)\/./;
+// Notes the page being left, and gives how far down to open the next one.
+function follow(to) {
+  const i = move === 'menu' ? -1 : trail.findIndex((p) => pageOf(p.hash) === pageOf(to));
+  let y = 0;
+  if (i >= 0) {
+    if (move !== 'link') y = trail[i].y;
+    trail.length = i;
+  } else if (move === 'link' || !move) {
+    if (stayed && !PASSING.test(currentHash) && pageOf(currentHash) !== pageOf(to)) trail.push({ hash: currentHash, y: window.scrollY });
+  }
+  if (move === 'menu' || to === '#/home') trail.length = 0;
+  move = '';
+  return y;
+}
 // Screens whose content depends on the day: drawn again when it changes while they are open.
 const DAY_PAGES = /^#\/(mine|notebook|adhkar|mathur|ruqyah|karb|masjid|worship|prayers|ends|calendar|khatma|debts|subs$|ahzab|baqarah|rawatib|qailulah|nahy|tasbeeh|ramadan|khuff|zakat|safar)\b/;
 
@@ -137,7 +165,12 @@ function route() {
     return;
   }
   const [m, tab, fn] = match;
-  current?.destroy?.();
+  const y = currentHash && hash !== currentHash ? follow(hash) : 0; // before the page is emptied, and its scroll with it
+  try {
+    current?.destroy?.();
+  } catch (err) {
+    console.error(err); // a page that fails to clean up must not keep the next one from opening
+  }
   // Whatever handlers the last page set on the view go with it, even if it did not remove them.
   view.onclick = view.onchange = view.oninput = view.onsubmit = view.onkeydown = null;
   view.innerHTML = '';
@@ -154,6 +187,7 @@ function route() {
     current = null;
     showError(err);
   }
+  stayed = (location.hash || '#/home') === hash;
   // What sticks under the header (the adhkar progress line) needs its height.
   view.style.setProperty('--head-h', `${view.querySelector('.page-head')?.offsetHeight || 0}px`);
   for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.tab === tab);
@@ -163,7 +197,10 @@ function route() {
   view.classList.remove('enter');
   void view.offsetWidth;
   view.classList.add('enter');
+  if (y) window.scrollTo(0, y);
 }
+// A page that changed its own address without a move («دفتري» between its two tabs).
+window.addEventListener('app:hash', () => (currentHash = location.hash));
 
 // ---- When something fails: the error on the screen, with ways out ----
 
@@ -444,13 +481,17 @@ const flushPush = () => {
 window.addEventListener('pagehide', flushPush);
 
 // Moving between screens replaces the page in the history instead of adding to it, so the
-// iPhone's swipe from the edge does not go back to the screen before; the back buttons of each
-// screen lead where they should.
+// iPhone's swipe from the edge does not go back to the screen before; the back buttons lead along the
+// trail above. `data-back` marks one of them; with a value («here») it goes to its own address.
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#/"]');
   if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || a.target) return;
   e.preventDefault();
-  if (a.getAttribute('href') !== location.hash) location.replace(a.getAttribute('href'));
+  let to = a.getAttribute('href');
+  if (a.dataset.back === '') to = trail.at(-1)?.hash || to;
+  if (to === location.hash) return;
+  move = a.dataset.back !== undefined ? 'back' : a.closest('#tabs') ? 'menu' : a.getAttribute('role') === 'tab' ? 'tab' : 'link';
+  location.replace(to);
 });
 
 // Pull down from the top of the home screen to refresh it (and take a new release, if any).
@@ -533,16 +574,16 @@ function editable(n) {
 function fixDigits(root) {
   if (!latinDigits() || !root) return;
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) if (/[٠-٩]/.test(n.nodeValue) && !editable(n)) n.nodeValue = toLatin(n.nodeValue);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) if (ARABIC.test(n.nodeValue) && !editable(n)) n.nodeValue = toLatin(n.nodeValue);
   for (const el of root.querySelectorAll?.('input[placeholder], [aria-label]') || []) {
-    if (el.placeholder && /[٠-٩]/.test(el.placeholder)) el.placeholder = toLatin(el.placeholder);
+    if (el.placeholder && ARABIC.test(el.placeholder)) el.placeholder = toLatin(el.placeholder);
   }
 }
 new MutationObserver((list) => {
   if (!latinDigits()) return;
   for (const m of list) {
     if (m.type === 'characterData') {
-      if (/[٠-٩]/.test(m.target.nodeValue) && !editable(m.target)) m.target.nodeValue = toLatin(m.target.nodeValue);
-    } else for (const n of m.addedNodes) n.nodeType === 3 ? /[٠-٩]/.test(n.nodeValue) && !editable(n) && (n.nodeValue = toLatin(n.nodeValue)) : fixDigits(n);
+      if (ARABIC.test(m.target.nodeValue) && !editable(m.target)) m.target.nodeValue = toLatin(m.target.nodeValue);
+    } else for (const n of m.addedNodes) n.nodeType === 3 ? ARABIC.test(n.nodeValue) && !editable(n) && (n.nodeValue = toLatin(n.nodeValue)) : fixDigits(n);
   }
 }).observe(document.body, { childList: true, subtree: true, characterData: true });

@@ -103,6 +103,9 @@ export const WEIGHTS = [
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+// Text as it is searched: without its marks, and with one shape for the letters written in several.
+export const norm = (s) => String(s).replace(/[ً-ٰٟـۖ-ۭ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -280,7 +283,7 @@ export const NAV_BUTTON = `<button class="icon-btn ghost nav-btn" data-nav aria-
 
 export function pageHeader(title, { back, actions = '', sub = '' } = {}) {
   return `<header class="page-head ${back ? 'with-back' : ''}">
-    ${back ? `<a class="icon-btn ghost back" href="${back}" aria-label="رجوع">${icon('back', 24)}</a>` : NAV_BUTTON}
+    ${back ? `<a class="icon-btn ghost back" data-back href="${back}" aria-label="رجوع">${icon('back', 24)}</a>` : NAV_BUTTON}
     <div class="page-title"><h1>${esc(title)}</h1>${sub ? `<p>${sub}</p>` : ''}</div>
     <div class="page-actions">${actions}${back ? NAV_BUTTON : ''}</div>
   </header>`;

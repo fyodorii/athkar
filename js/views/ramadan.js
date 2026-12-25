@@ -131,7 +131,7 @@ export function render(view) {
   };
 
   draw();
-  view.onclick = (e) => duaTap(e, [...RAMADAN_DUAS, EID_TAKBIR]);
+  view.onclick = (e) => void duaTap(e, [...RAMADAN_DUAS, EID_TAKBIR]); // its «false» would stop the page's links
   return {
     tick() {
       info = today();
