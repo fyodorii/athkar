@@ -3,7 +3,7 @@
 
 import { CATEGORY_BY_ID, DAILY } from '../adhkar-data.js';
 import { wirdDone } from './adhkar.js';
-import { dailyFor } from '../daily-data.js';
+import { ADVICE, AYAT, HADITH } from '../daily-data.js';
 import { clock, clockText, countdown, counted, GREG_MONTHS, HIJRI_MONTHS, hijri, hijriText, lengthText, minutesText, num, weekday } from '../dates.js';
 import { icon, PRAYER_ICONS } from '../icons.js';
 import { addDays, dayKey, dayTimes, DUHA_END, DUHA_START } from '../prayer.js';
@@ -431,7 +431,7 @@ function worshipCard(info) {
 }
 
 // «زاد اليوم»: four cards that move on every three minutes.
-const CARDS = [
+export const CARDS = [
   ['ayah', 'آية', 'quran'],
   ['hadith', 'حديث', 'quote'],
   ['advice', 'نصيحة', 'heart'],
@@ -440,25 +440,34 @@ const CARDS = [
 const CARD_MS = 3 * 60 * 1000;
 const cardSlot = () => Math.floor(Date.now() / CARD_MS);
 
-// Each card's content, its source line, and the text to copy or share.
-function cardsAt(slot) {
-  const d = dailyFor(slot);
-  const dhikr = DAILY[slot % DAILY.length];
-  const verse = (text) => `<span class="hafs ayah"><span class="ayah-br">﴿</span>${esc(text)}<span class="ayah-br">﴾</span></span>`;
-  const [dref, ...extra] = dhikr.note.split(' — ');
-  const h = d.hadith;
-  return {
-    ayah: { html: verse(d.ayah.text), ref: d.ayah.ref, text: `﴿${d.ayah.text}﴾ [${d.ayah.ref}]` },
+const cardVerse = (text) => `<span class="hafs ayah"><span class="ayah-br">﴿</span>${esc(text)}<span class="ayah-br">﴾</span></span>`;
+// The entry `i` of a card's list: its content, its source line, and the text to copy or share.
+const ENTRY = {
+  ayah(i) {
+    const [text, , ref] = AYAT[i];
+    return { html: cardVerse(text), ref, text: `﴿${text}﴾ [${ref}]` };
+  },
+  hadith(i) {
+    const [text, ref] = HADITH[i];
     // Only the Prophet's own words take «قال رسول الله ﷺ»; the others name their speaker.
-    hadith: { html: esc(h.text), ref: h.ref, text: `${h.text.startsWith('«') ? 'قال رسول الله ﷺ: ' : ''}${h.text} ${h.ref}` },
-    advice: { html: esc(d.advice.text), ref: '', text: d.advice.text },
-    dhikr: {
-      html: dhikr.quran ? verse(dhikr.text) : esc(dhikr.text),
-      ref: dhikr.note,
-      text: dhikr.quran ? [`﴿${dhikr.text}﴾ [${dref}]`, ...extra].join(' — ') : `${dhikr.text} — ${dhikr.note}`,
-    },
-  };
-}
+    return { html: esc(text), ref, text: `${text.startsWith('«') ? 'قال رسول الله ﷺ: ' : ''}${text} ${ref}` };
+  },
+  advice: (i) => ({ html: esc(ADVICE[i]), ref: '', text: ADVICE[i] }),
+  dhikr(i) {
+    const { quran, text, note } = DAILY[i];
+    const [ref, ...extra] = note.split(' — ');
+    return { html: quran ? cardVerse(text) : esc(text), ref: note, text: quran ? [`﴿${text}﴾ [${ref}]`, ...extra].join(' — ') : `${text} — ${note}` };
+  },
+};
+export const cardEntry = (kind, i) => ENTRY[kind](i);
+
+// The four of a slot. Each list moves on by one, so everyone sees the same ones at the same moment.
+const cardsAt = (slot) => ({
+  ayah: ENTRY.ayah(slot % AYAT.length),
+  hadith: ENTRY.hadith((slot + 7) % HADITH.length),
+  advice: ENTRY.advice((slot + 13) % ADVICE.length),
+  dhikr: ENTRY.dhikr(slot % DAILY.length),
+});
 
 function todayCard(kind, label, ic, html, ref) {
   return `<article class="today-card tc-${kind}">

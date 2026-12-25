@@ -1,9 +1,10 @@
 // «أدعيتي»: the user's own supplications — the second tab of «دفتري» (adhkar.js renderMine).
 
 import { num } from '../dates.js';
+import { finder } from '../find.js';
 import { icon } from '../icons.js';
 import { save, state, uid } from '../store.js';
-import { $, confirmSheet, copyText, esc, norm, openSheet, script, shareText, toast } from '../ui.js';
+import { $, confirmSheet, copyText, esc, openSheet, script, shareText, toast } from '../ui.js';
 import { editCustom } from './adhkar.js';
 
 // The list and its words.
@@ -12,8 +13,6 @@ const KINDS = {
 };
 
 let query = '';
-
-const matches = (text) => !query || norm(text).includes(norm(query));
 
 // Drawn into `view`, a part of «دفتري» (its header and add button are the page's).
 export function render(view) {
@@ -29,8 +28,9 @@ export function render(view) {
   };
 
   const drawList = () => {
+    const find = finder(query);
     const items = list()
-      .filter((n) => matches(n.title + ' ' + n.text))
+      .filter((n) => !find || find(`${n.title} ${n.text}`))
       .sort((a, b) => b.pinned - a.pinned || b.updated - a.updated);
     $('[data-list]', view).innerHTML = items.length
       ? `<section class="notes">${items.map(noteCard).join('')}</section>`
@@ -81,7 +81,7 @@ function dateLabel(ms) {
   return num(`${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`);
 }
 
-function openNote(kind, n, redraw) {
+export function openNote(kind, n, redraw) {
   const K = KINDS[kind];
   openSheet(
     `<article class="note-full">

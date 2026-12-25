@@ -198,6 +198,7 @@ function route() {
   void view.offsetWidth;
   view.classList.add('enter');
   if (y) window.scrollTo(0, y);
+  search.arrive(view); // a page opened from the search, at what was found in it
 }
 // A page that changed its own address without a move («دفتري» between its two tabs).
 window.addEventListener('app:hash', () => (currentHash = location.hash));
