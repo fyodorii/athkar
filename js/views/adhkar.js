@@ -7,7 +7,7 @@ import { icon } from '../icons.js';
 import { newDay, onChange, save, state, uid } from '../store.js';
 import { today } from '../today.js';
 import { chime, tick, unlockAudio } from '../timers.js';
-import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwitch, isUthmani, joined, openSheet, pageHeader, pinchZoom, ring, script, segmented, shareText, shorten, toast, toggle } from '../ui.js';
+import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwitch, isUthmani, joined, openSheet, pageHeader, pinchZoom, ring, script, segmented, shareText, shorten, showAt, toast, toggle } from '../ui.js';
 import * as notebook from './notebook.js';
 import { qcfRuns, qcfVerse } from '../qcf.js';
 
@@ -279,10 +279,7 @@ export function renderMine(view, focusId, tab) {
         </div>`;
     if (focusId) {
       const el = $(`[data-id="${CSS.escape(focusId)}"]`, view);
-      if (el) {
-        el.classList.add('flash');
-        setTimeout(() => el.scrollIntoView({ block: 'center' }), 50);
-      }
+      if (el) showAt(el);
       focusId = null;
     }
   };

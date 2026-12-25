@@ -1,7 +1,7 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v149'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v150'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 
 // Every file of the app with the start of its SHA-256, written by `node scripts/offline.mjs` (the
 // deployment runs it too). The print names the file's content: what a phone already has is not fetched
@@ -171,11 +171,11 @@ const FILES = {
   'js/away.js': 'd9364f3a9d10',
   'js/cities.js': 'afc6a52be69a',
   'js/clean.js': 'b6c843803f25',
-  'js/config.js': '2c89e9d7c366',
+  'js/config.js': '818c4311cf31',
   'js/daily-data.js': '6fcab6d5ab7e',
   'js/dates.js': '2c35e043de7a',
   'js/ends.js': '765c0721d695',
-  'js/find.js': '202efa732305',
+  'js/find.js': 'a2a5badc0640',
   'js/google.js': '6eb88f569ea3',
   'js/icons-fluent.js': '0d669fce3303',
   'js/icons.js': '855938931958',
@@ -205,9 +205,9 @@ const FILES = {
   'js/tajweed.js': '7c13053a8fb2',
   'js/timers.js': '0f0aa219d38d',
   'js/today.js': '663306d62868',
-  'js/ui.js': 'ec6ee67ead12',
+  'js/ui.js': 'b64f2b70811c',
   'js/views/account.js': 'e98e3ebb3ad7',
-  'js/views/adhkar.js': 'd33d6c8c7f51',
+  'js/views/adhkar.js': '6da4d29218d7',
   'js/views/audio.js': '9e0bb535c75c',
   'js/views/baqarah.js': '14979f4e9ae7',
   'js/views/breathe.js': 'ab7219552848',
@@ -229,7 +229,7 @@ const FILES = {
   'js/views/ramadan.js': '00c3ad7203b6',
   'js/views/rawatib.js': 'b77e9dd245c5',
   'js/views/safar.js': 'cdaaecec5fd2',
-  'js/views/search.js': '847067f870f0',
+  'js/views/search.js': '9b6d5835752d',
   'js/views/settings.js': 'e6e55ce428d4',
   'js/views/subs.js': 'bdd20391d6a3',
   'js/views/surah.js': 'a17161c28b38',
