@@ -3351,3 +3351,58 @@ body[data-tab='pager'] #tabs { display: none; }
 .uthmani, .field textarea.uthmani { font-family: var(--font-quran, 'KFGQPC Hafs', 'Amiri', serif) !important; font-weight: var(--quran-weight, 400) !important; }
 .ct-row span.pick-q, .pg-item > span > span.pick-q, .grp-item span.uthmani, .sheet-preview.uthmani { padding-top: 10px; margin-top: -10px; line-height: 2.25; } /* the waqf signs stand higher still */
 .search-hit b.uthmani { line-height: 2; }
+
+/* ---------- Release 152: أعمال اليوم والليلة، ساعات الجمعة ---------- */
+.dd-top { display: grid; gap: 12px; }
+.dd-status { display: flex; align-items: flex-start; gap: 10px; }
+.dd-status .pill { flex: none; margin-top: 3px; }
+.dd-status > div > b { font-size: 16.5px; line-height: 1.9; }
+.dd-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.dd-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 12px; border-radius: 99px; font-size: 14px; font-weight: 700; color: var(--ink); background: var(--tone-soft); }
+.dd-next { display: flex; align-items: center; gap: 6px; margin: 0; padding-top: 11px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+.dd-next .ic { flex: none; color: var(--ink-3); }
+.dd-title small { margin-inline-start: auto; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.dd-list { display: grid; gap: 12px; }
+.dd { display: grid; gap: 8px; margin: 0; }
+.dd.on { box-shadow: 0 0 0 2px var(--tone); }
+.dd-head { display: flex; align-items: center; gap: 12px; color: inherit; }
+.dd-ic { flex: none; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: var(--tone-soft); }
+.dd-name { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.dd-name b { font-size: 17px; line-height: 1.5; color: color-mix(in srgb, var(--tone) 82%, var(--ink)); }
+.dd-name small { font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+.dd-head > .ic { flex: none; }
+.dd-now { flex: none; padding: 2px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 700; color: #fff; background: color-mix(in srgb, var(--tone) 86%, #000); }
+[data-theme='dark'] .dd-now { color: #0a1220; background: var(--tone); }
+.dd-clock { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; margin: 0; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.dd-clock > span { display: inline-flex; align-items: center; gap: 5px; }
+.dd-clock .ic { flex: none; color: var(--ink-3); }
+.dd-done, .dd-done .ic { color: var(--ok-ink); }
+.dd .q blockquote { font-size: 17px; line-height: 1.95; }
+.dd .q mark { color: color-mix(in srgb, var(--tone) 82%, var(--ink)); background: none; font-weight: 700; }
+.dd-note { margin: 0; font-size: 13px; line-height: 1.7; color: var(--ink-2); }
+a.hx-now > .ic { flex: none; }
+
+.jm-card { display: grid; gap: 12px; margin: 14px 0 0; color: inherit; }
+.jm-head { display: flex; align-items: center; gap: 9px; }
+.jm-head b { flex: 1; font-size: 17px; }
+.jm-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.jm-cols > span { display: grid; gap: 2px; padding: 8px 2px; border-radius: 14px; text-align: center; background: var(--bg-2); }
+.jm-cols small { font-size: 12.5px; color: var(--ink-2); }
+.jm-cols b { font-size: 15px; white-space: nowrap; }
+.jm-cols > .on { background: var(--primary); color: var(--primary-ink); }
+.jm-cols > .on small { color: inherit; }
+.jm-line { font-size: 13.5px; line-height: 1.7; color: var(--ink-2); }
+.jm-list { display: grid; gap: 4px; }
+.jm-list .hint { margin: 8px 0 0; }
+.jm-row { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+.jm-row:last-of-type { border-bottom: 0; }
+.jm-n { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: var(--primary); background: var(--primary-soft); }
+.jm-text { flex: 1; min-width: 0; display: grid; }
+.jm-text b { font-size: 15.5px; }
+.jm-text small { font-size: 13px; color: var(--ink-2); }
+.jm-time { display: grid; text-align: left; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.jm-time small { font-size: 12.5px; font-weight: 400; color: var(--ink-2); }
+.jm-row.on { padding-inline: 10px; border-radius: 14px; border-bottom-color: transparent; background: var(--primary-soft); }
+.jm-row.on .jm-n { color: var(--primary-ink); background: var(--primary); }
+.jm-row.past { opacity: 0.6; }
+@media (max-width: 340px) { .jm-cols small { font-size: 11.5px; } .jm-cols b { font-size: 14px; } }

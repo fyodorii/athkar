@@ -3,6 +3,7 @@
 import { CATEGORIES, DAILY } from '../adhkar-data.js';
 import { FATIHA_QIRAAT, NASHEEDS, POEMS } from '../audio-data.js';
 import { ADVICE, AYAT, HADITH } from '../daily-data.js';
+import { DEEDS, JUMUAH_HADITH } from '../day-data.js';
 import { num } from '../dates.js';
 import { finder, nearest } from '../find.js';
 import { icon } from '../icons.js';
@@ -57,6 +58,8 @@ const PAGES = [
 ];
 // The same for the tools that are not among the pages, and for the sets of adhkar.
 const ALSO = {
+  '#/day': 'من أعمال اليوم والليلة عمل اليوم جدول السنن وقت نهي',
+  '#/jumuah': 'ساعة الجمعة يوم الجمعة الساعة الأولى البدنة التبكير',
   '#/zakat': 'حساب النصاب',
   '#/vat': 'القيمة المضافة VAT',
   '#/stopwatch': 'المؤقّت العدّ التنازلي تايمر',
@@ -104,8 +107,9 @@ function build() {
   // The ruqyah is a page of its own above.
   for (const c of sets) if (c.id !== 'ruqyah') out.push(page(c.href, c.ic, c.title, 'أذكار', c.subtitle, ALSO[c.id]));
   for (const c of sets) c.items.forEach((x, i) => out.push({ href: c.href, ic: c.ic, title: x.title, sub: c.title, texts: [x.text], at: `.dhikr[data-id="${x.id}"]`, turn: c.id === 'ruqyah' ? i : undefined }));
+  for (const d of DEEDS) out.push({ href: '#/day', ic: d.icon, title: d.title, name: d.title, sub: tool.get('#/day')[1], texts: [d.q.text], at: `[data-deed="${d.id}"]` });
   const eid = ramadanNow().phase === 'eid'; // the page of Ramadan is another on that day
-  const duas = [['#/safar', SAFAR_DUAS], ['#/ramadan', eid ? [EID_TAKBIR] : RAMADAN_DUAS]];
+  const duas = [['#/safar', SAFAR_DUAS], ['#/jumuah', [JUMUAH_HADITH]], ['#/ramadan', eid ? [EID_TAKBIR] : RAMADAN_DUAS]];
   for (const [href, list] of duas) for (const d of list) out.push({ href, ic: 'dua', title: d.title, sub: tool.get(href)[1], texts: [[d.text, d.ayah, d.after].filter(Boolean).join(' ')], at: `[data-dua="${d.id}"]` });
   const rulings = [['#/sahw', SAHW_CASES], ['#/nahy', NAHY_RULINGS], ['#/khuff', KHUFF_QUESTIONS], ['#/safar', SAFAR_QUESTIONS], ['#/ramadan', eid ? EID_QUESTIONS : RAMADAN_QUESTIONS], ['#/zakat', ZAKAT_QUESTIONS]];
   for (const [href, list] of rulings) for (const q of list) out.push({ href, ic: 'question', title: q.title, name: q.title, sub: tool.get(href)[1], texts: [q.answer || q.text || ''], at: `[data-q=${CSS.escape(joined(q.title))}]` });

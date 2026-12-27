@@ -13,6 +13,8 @@ import { hoursAt, today } from '../today.js';
 import { juzOf, khatmaInfo } from '../khatma.js';
 import { $, copyText, esc, haptic, shareText } from '../ui.js';
 import { dayScore } from './worship.js';
+import { jumuahCard, jumuahKey } from './day.js';
+import { jumuahSoon } from '../jumuah.js';
 import { endLabel, endNow } from '../ends.js';
 import { DAY, khuffNow, momentText } from '../khuff.js';
 import { ramadanLeft, ramadanNow, ramadanPart, ramadanTitle } from '../ramadan.js';
@@ -130,6 +132,7 @@ export function render(view) {
   </section>
 
   ${info.isFriday ? `<div class="banner gold">${icon('stars', 22)}<div><b>جمعة مباركة</b><span>الإكثار من الصلاة على النبي ﷺ، وتحرّي ساعة الإجابة</span></div></div>` : ''}
+  ${jumuahCard(jumuahSoon(info))}
   ${ramadanCard(info)}
 
   <div class="hx-body">
@@ -162,6 +165,7 @@ export function render(view) {
         lastLeave = leaveLabel(info2);
         leave.innerHTML = leaveText(info2);
       } else if (end) $('b', leave).textContent = countdown(end.at - Date.now());
+      if (jumuahKey(jumuahSoon(info2)) !== ($('[data-jumuah]', view)?.dataset.jumuah || '')) return 'rerender';
       const rm = $('[data-ramadan]', view);
       if (rm) {
         const r = ramadanNow(info2);
@@ -284,7 +288,7 @@ function ramadanCard(info) {
   </a>`;
 }
 
-// The time now (wide: its name, or around a prayer its adhan and iqama), then two squares: the
+// The time now (wide: its name, or around a prayer its adhan and iqama; it opens the day's deeds), then two squares: the
 // adhkar of this time, and the moment coming.
 function nowTile(info) {
   const a = info.adhan;
@@ -292,11 +296,11 @@ function nowTile(info) {
   if (a) {
     const since = a.since === 0 ? `حان الآن أذان ${esc(a.name)}` : `مضى على أذان ${esc(a.name)} ${counted(a.since, 'دقيقة', 'دقيقتان', 'دقائق', 'دقيقة')}`;
     const iq = a.iqamaIn === null ? '' : a.iqamaIn > 0 ? `الإقامة بعد ${minutesText(a.iqamaIn)}` : a.iqamaIn === 0 ? 'حان وقت الإقامة' : `أُقيمت الصلاة منذ ${minutesText(-a.iqamaIn)}`;
-    wide = `<div class="hx-now"><span class="hx-now-ic">${icon('mosque', 24)}</span><span class="hx-now-text"><b>${since}</b>${iq ? `<small>${iq}</small>` : ''}</span></div>`;
+    wide = `<a class="hx-now" href="#/day"><span class="hx-now-ic">${icon('mosque', 24)}</span><span class="hx-now-text"><b>${since}</b>${iq ? `<small>${iq}</small>` : ''}</span>${icon('chevron', 17, 'muted')}</a>`;
   } else {
     const p = info.period;
-    wide = `<div class="hx-now"><span class="hx-now-ic">${icon(PERIOD_ICONS[p.key] || 'stars', 24)}</span>
-      <span class="hx-now-text"><b>${esc(p.title)} <em>· الآن</em></b><small>${esc(p.sub)}</small></span></div>`;
+    wide = `<a class="hx-now" href="#/day"><span class="hx-now-ic">${icon(PERIOD_ICONS[p.key] || 'stars', 24)}</span>
+      <span class="hx-now-text"><b>${esc(p.title)} <em>· الآن</em></b><small>${esc(p.sub)}</small></span>${icon('chevron', 17, 'muted')}</a>`;
   }
   const now = Date.now();
   const t = info.times;
