@@ -217,10 +217,11 @@ async function googleToken(env, params) {
 const keyOk = (k) => typeof k === 'string' && /^[0-9a-f]{64}$/.test(k);
 
 // The sign-in's one-time code → an hour's token now, and a key for the hours after.
+// It serves the owner's apps on this site: /athkar/ and /hufiz/ (Google itself checks the exact address).
 async function googleExchange(req, env) {
   if (!googleReady(env)) return reply(req, 503, { error: 'not set up' });
   const body = await read(req);
-  if (typeof body?.code !== 'string' || typeof body.redirect_uri !== 'string' || !body.redirect_uri.startsWith(SUBJECT)) return reply(req, 400, { error: 'code' });
+  if (typeof body?.code !== 'string' || typeof body.redirect_uri !== 'string' || !body.redirect_uri.startsWith('https://fyodorii.github.io/')) return reply(req, 400, { error: 'code' });
   const { status, data } = await googleToken(env, { grant_type: 'authorization_code', code: body.code, redirect_uri: body.redirect_uri });
   if (status !== 200 || !data.access_token) return reply(req, 400, { error: data.error || 'exchange' });
   let key = null;
