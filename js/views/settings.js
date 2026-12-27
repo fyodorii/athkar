@@ -11,8 +11,7 @@ import { keepTajweed, qcfHtml, qcfOn, tajweedKept, tajweedOn } from '../qcf.js';
 import { checkForUpdate, offlineFiles } from '../push.js';
 import { QCF_SAMPLE, QCF_SAMPLE_SHORT } from '../qcf-verses.js';
 import { legend as tajweedLegend } from '../tajweed.js';
-import { today } from '../today.js';
-import { PRAYERS } from '../today.js';
+import { PRAYERS, today } from '../today.js';
 import { anyTimerRunning, keepAwake } from '../timers.js';
 import { $, ACCENTS, confirmSheet, copyText, esc, FONT_NAMES, FONTS, haptic, norm, openSheet, pageHeader, QURAN_COLORS, QURAN_FONTS, QURAN_WEIGHTS, TEXT_COLORS, toast, toggle, WEIGHTS } from '../ui.js';
 
@@ -201,8 +200,6 @@ async function exportBackup() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-
-// ---- Location ----
 
 // «العمل دون إنترنت»: how much of the app and of the mushaf's colours is on the device, and fetching the rest.
 async function offlineShow(view, get = false) {
@@ -643,9 +640,7 @@ export function renderFonts(view, tab) {
   };
 }
 
-// ---- Reminders and the iqama ----
-
-// Loaded when the notifications page opens, so a blocked file does not stop the settings.
+// ---- The iqama ----
 
 // «الإقامة»: the minutes between each adhan and its iqama, shown on the home screen after the adhan.
 export function renderNotify(view) {
@@ -676,7 +671,7 @@ export function renderNotify(view) {
   return { destroy: () => (view.onclick = null) };
 }
 
-// «ترتيب الرئيسية والأدوات»: three tabs (the home's sections, its shortcuts, the tools). Each item
+// «الترتيب والتخصيص»: three tabs (the home's sections, its shortcuts, the tools). Each item
 // is dragged by its handle to a new place, or hidden with the eye and shown again from below.
 let orderTab = 'sections';
 

@@ -3,8 +3,7 @@
 
 import { amount, counted, fieldNum, fromHijri, gregText, hijri, HIJRI_MONTHS, hijriMonthLength, hijriText, num, weekday } from '../dates.js';
 import { icon } from '../icons.js';
-import { addDays, dayKey } from '../prayer.js';
-import { daysBetween } from '../occasions.js';
+import { addDays, dayKey, daysBetween } from '../prayer.js';
 import { state } from '../store.js';
 import { today } from '../today.js';
 import { pageHeader } from '../ui.js';

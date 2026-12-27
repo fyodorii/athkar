@@ -6,7 +6,7 @@
 // on all of it. A metal whose price was not typed is reckoned in grams.
 
 import { amount, fromHijri, hijri, hijriMonthLength } from './dates.js';
-import { daysBetween } from './occasions.js';
+import { daysBetween } from './prayer.js';
 
 export const NISAB = { gold: 85, silver: 595 };
 export const RATE = 0.025;

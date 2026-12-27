@@ -79,11 +79,13 @@ export function render(view) {
     off = d === 0 ? 0 : off + d;
     draw();
   };
-  let lastNext = today().nextPrayer.at;
+  // Drawn again as each moment passes (sunrise and the middle of the night too), and on a new day.
+  const moment = (i) => `${i.key} ${i.next.at} ${i.nextPrayer.at}`;
+  let shown = moment(today());
   return ticking(view, () => {
     const info = today();
-    if (info.nextPrayer.at !== lastNext) {
-      lastNext = info.nextPrayer.at;
+    if (moment(info) !== shown) {
+      shown = moment(info);
       return draw();
     }
     const now = Date.now();

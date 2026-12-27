@@ -1,7 +1,7 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v154'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v155'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 
 // Every file of the app with the start of its SHA-256, written by `node scripts/offline.mjs` (the
 // deployment runs it too). The print names the file's content: what a phone already has is not fetched
@@ -10,8 +10,8 @@ const VERSION = 'v154'; // raise on every release (with APP_VERSION in js/config
 const FILES = {
   'index.html': '3dcdfa1b1974',
   'manifest.webmanifest': 'd3dc3d15f1e6',
-  'privacy.html': '500b1e0b180b',
-  'css/app.css': '839dbc315153',
+  'privacy.html': 'b09b2087dcf2',
+  'css/app.css': '12216cf2960e',
   'fonts/amiri-bold.woff2': 'e0bbd3153015',
   'fonts/amiri-regular.woff2': '92c7723d893c',
   'fonts/cairo-arabic.woff2': '748022f50c42',
@@ -168,13 +168,13 @@ const FILES = {
   'icons/meteo/sun-hot.svg': '1ac2d84cf72b',
   'icons/meteo/sunrise.svg': 'e5bee6d88452',
   'icons/meteo/sunset.svg': '42911f300a9d',
-  'js/adhkar-data.js': 'b01b2e15470a',
-  'js/app.js': 'bc4c90d0409d',
+  'js/adhkar-data.js': '39737c554bc3',
+  'js/app.js': '40e9a4187c85',
   'js/audio-data.js': 'abc82c0b4457',
-  'js/away.js': 'd9364f3a9d10',
+  'js/away.js': 'c4c0a16a9818',
   'js/cities.js': 'afc6a52be69a',
-  'js/clean.js': 'b6c843803f25',
-  'js/config.js': '53daddb059d4',
+  'js/clean.js': 'b82fdc9648ea',
+  'js/config.js': 'a8f9827369cf',
   'js/daily-data.js': '6fcab6d5ab7e',
   'js/dates.js': '2c35e043de7a',
   'js/day-data.js': '8fbc02a39b7b',
@@ -184,35 +184,33 @@ const FILES = {
   'js/icons-fluent.js': '0d669fce3303',
   'js/icons.js': '4065bfb95039',
   'js/jumuah.js': 'a7a4c228c1ea',
-  'js/khatma.js': '9d4c06f97ef1',
+  'js/khatma.js': 'fac48f23b9c9',
   'js/khuff-data.js': '78e0acd51e60',
   'js/khuff.js': 'dd57d3b11bd3',
   'js/menu.js': '9ec516d3878e',
   'js/mushaf-data.js': '1d496d4a7c10',
   'js/nahy-data.js': '2af1f1700c66',
-  'js/notify.js': '79fa31d88ec3',
-  'js/occasions.js': '38bb03fcf1a0',
   'js/order.js': '26ca9e266132',
-  'js/prayer.js': '5b4fcfdc82d7',
+  'js/prayer.js': 'fb17bc678a4e',
   'js/push.js': '957075de7f31',
   'js/qailulah-data.js': '451dff780b41',
   'js/qcf-data.js': '049dcc613eab',
   'js/qcf-verses.js': 'fb83e3953c38',
   'js/qcf.js': '6fc193296118',
   'js/quotes.js': 'e60a419885d6',
-  'js/quran-data.js': '1b583fcd39e3',
+  'js/quran-data.js': 'b3b90a719c4c',
   'js/radio.js': 'cf3a3d95cc01',
   'js/ramadan-data.js': '78cfc9f979ec',
-  'js/ramadan.js': '549ff22f3811',
+  'js/ramadan.js': '3cce280be2ed',
   'js/safar-data.js': 'd27538a3d99b',
   'js/sahw-data.js': 'b2f63de453b7',
-  'js/store.js': '3b1bef9aa5bf',
+  'js/store.js': '0bf1f4f1a73e',
   'js/tajweed.js': '7c13053a8fb2',
   'js/timers.js': '0f0aa219d38d',
   'js/today.js': 'f8176e9fe185',
   'js/ui.js': 'b64f2b70811c',
-  'js/views/account.js': 'e98e3ebb3ad7',
-  'js/views/adhkar.js': 'b886c63614cd',
+  'js/views/account.js': '7ba564590976',
+  'js/views/adhkar.js': '5caf622cebc1',
   'js/views/audio.js': '9e0bb535c75c',
   'js/views/baqarah.js': '14979f4e9ae7',
   'js/views/breathe.js': 'ab7219552848',
@@ -221,32 +219,32 @@ const FILES = {
   'js/views/clock.js': '1b72b7527053',
   'js/views/convert.js': '718f0ef5e1f7',
   'js/views/counter.js': 'a27197845478',
-  'js/views/datecalc.js': '610a6aa7b03e',
+  'js/views/datecalc.js': '80a1f1b834b5',
   'js/views/day.js': '85d77f232ddd',
-  'js/views/debts.js': '5774c610092a',
-  'js/views/home.js': 'bb132f58b705',
-  'js/views/khatma.js': '8c38f47f6666',
+  'js/views/debts.js': 'f452a0851ef7',
+  'js/views/home.js': '79bbd4f331a9',
+  'js/views/khatma.js': 'a5aac660cf11',
   'js/views/khuff.js': '9fd1d291e694',
   'js/views/notebook.js': '5af563b90af9',
   'js/views/pager.js': '0e3cbcba3f1a',
   'js/views/pomodoro.js': 'b6068f1f20d3',
-  'js/views/prayers.js': '5c4a0818be6f',
+  'js/views/prayers.js': '616f75871b4b',
   'js/views/radio.js': '866da8fcbb94',
-  'js/views/ramadan.js': '00c3ad7203b6',
+  'js/views/ramadan.js': '6cae19e3989d',
   'js/views/rawatib.js': 'b77e9dd245c5',
   'js/views/safar.js': 'cdaaecec5fd2',
   'js/views/search.js': '8c9c6abb26dd',
-  'js/views/settings.js': '9ad0f94182dc',
-  'js/views/subs.js': 'e76a4e81b0b9',
+  'js/views/settings.js': 'f927f8fa6a83',
+  'js/views/subs.js': '7dbdb7a30a47',
   'js/views/surah.js': 'a17161c28b38',
   'js/views/timecalc.js': '54ece4a53dd8',
   'js/views/tip.js': 'f368a9429c3e',
-  'js/views/tools.js': 'be53fc0a1563',
-  'js/views/worship.js': '0e6ffbc1f50a',
+  'js/views/tools.js': '0e009caad7bf',
+  'js/views/worship.js': '07b71290ff47',
   'js/views/zakat.js': '92f504a3d49c',
   'js/wird-data.js': 'dad06be7ef99',
   'js/zakat-data.js': '8f340a3360a6',
-  'js/zakat.js': 'd4f20c9886e9',
+  'js/zakat.js': '83f745776264',
 };
 // </files>
 // The app opens without these (it loads them on their own and copes when they are missing: a
@@ -426,7 +424,8 @@ async function colourFont(request) {
   }
 }
 
-// A reminder sent by the push server while the app is closed (js/away.js, push/worker.js).
+// A reminder sent by the push server while the app is closed (push/worker.js), to a phone still
+// subscribed from before they were removed.
 self.addEventListener('push', (event) => {
   let d = {};
   try {

@@ -20,8 +20,7 @@ import { DAY, khuffNow, momentText } from '../khuff.js';
 import { ramadanLeft, ramadanNow, ramadanPart, ramadanTitle } from '../ramadan.js';
 import { ordered } from '../order.js';
 
-// Shortcuts: two columns of pills, each with its round icon.
-// The home's sections, in the order the user can change (settings → «ترتيب الرئيسية والأدوات»).
+// The home's sections, in the order the user can change (settings → «الترتيب والتخصيص»).
 export const SECTIONS = [
   ['now', 'الوقت الآن', 'f-clock'],
   ['wudu', 'الوضوء', 'drop'],
@@ -38,6 +37,7 @@ const nowClock = () => {
   return clockText(c.h + c.m / 60, state.settings.clock24);
 };
 
+// The shortcuts, each with its icon.
 export const QUICK = [
   ['#/adhkar/morning', 'أذكار الصباح', 'm-sunrise'],
   ['#/adhkar/evening', 'أذكار المساء', 'm-maghrib'],
@@ -65,6 +65,7 @@ const DAY_HAND = ['الأَحَـــد', 'الاثْنَـــيْن', 'الث�
 const HIJRI_HAND = ['مُحَرَّم', 'صَفَر', 'رَبِيعٌ الأَوَّل', 'رَبِيعٌ الآخِر', 'جُمَادَىٰ الأُولَىٰ', `جُمَادَىٰ الآخِرَ${TEH_ALONE}`, 'رَجَب', 'شَعْبَان', 'رَمَضَان', 'شَوَّال', `ذُو القَعْدَ${TEH_ALONE}`, `ذُو الحِجَّ${TEH}`];
 const GREG_HAND = ['يَنَايِـر', 'فِبرَايِـر', 'مَـارِس', 'أَبرِيـل', 'مَـايُو', 'يُونيُـو', 'يُوليُـو', 'أَغُسطُـس', 'سِبتَمبَـر', 'أُكتُوبَـر', 'نُوفَمبَـر', 'دِيسَمبَـر'];
 
+let cardAt = 0; // the card «زاد اليوم» is at, kept when the screen is drawn again
 let dayOffset = 0; // the day shown in the times card: 0 today, -1 yesterday, 1 tomorrow…
 let offsetDay = ''; // the day it was picked on: a new day shows its own times
 
@@ -145,9 +146,11 @@ export function render(view) {
   view.addEventListener('click', onClick);
   const cards = $('[data-cards]', view);
   cards?.addEventListener('scroll', () => {
-    const i = Math.round(Math.abs(cards.scrollLeft) / cards.clientWidth);
-    [...$('[data-dots]', view).children].forEach((dot, j) => dot.classList.toggle('on', i === j));
+    cardAt = Math.round(Math.abs(cards.scrollLeft) / cards.clientWidth);
+    [...$('[data-dots]', view).children].forEach((dot, j) => dot.classList.toggle('on', cardAt === j));
   }, { passive: true });
+  // Right to left: the next cards are at negative places.
+  if (cards && cardAt) cards.scrollTo({ left: -cardAt * cards.clientWidth, behavior: 'instant' });
   return {
     tick() {
       const info2 = today();
@@ -198,7 +201,7 @@ export function render(view) {
     },
     destroy() {
       view.removeEventListener('click', onClick);
-      if (location.hash && location.hash !== '#/home') dayOffset = 0; // left for another page: it opens on today again
+      if (location.hash && location.hash !== '#/home') dayOffset = cardAt = 0; // left for another page: it opens on today again, at the first card
     },
   };
 

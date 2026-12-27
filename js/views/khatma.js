@@ -4,7 +4,7 @@
 
 import { amount, counted, fieldNum, gregText, hijri, HIJRI_MONTHS, num, WEEKDAYS } from '../dates.js';
 import { icon } from '../icons.js';
-import { ALL_WEEK, commitment, juzOf, KHATMA_COLORS, khatmaInfo } from '../khatma.js';
+import { ALL_WEEK, commitment, juzOf, KHATMA_COLOR_NAMES, KHATMA_COLORS, khatmaInfo } from '../khatma.js';
 import { dayKey } from '../prayer.js';
 import { JUZ, pageEnd, PAGES, pageStart, SURAH_END, SURAHS } from '../quran-data.js';
 import { save, state, uid } from '../store.js';
@@ -25,7 +25,7 @@ const weekWord = (week) => (week.length === 7 ? 'كل يوم' : week.map((d) => 
 export function render(view) {
   const find = (id) => state.khatmas.find((k) => k.id === id);
 
-  const verse = (x) => `${x.name}: ${num(x.ayah)}`;
+  const verse = (x) => `${x.name}:\u00a0${num(x.ayah)}`; // never parted at a line's end
 
   // A khatma made before plans were kept is taken to be on schedule from here on.
   const madeAt = (k) => {
@@ -175,7 +175,7 @@ export function render(view) {
           const [ja, jb] = juzRange();
           form.innerHTML = `
             <div class="kh-colors" data-colors>
-              ${Object.entries(KHATMA_COLORS).map(([id, c]) => `<button type="button" class="${f.color === id ? 'on' : ''}" data-c="${id}" style="--kc:${c}" aria-label="${id}">${icon(f.color === id ? 'bookmarkOn' : 'bookmark', 30)}</button>`).join('')}
+              ${Object.entries(KHATMA_COLORS).map(([id, c]) => `<button type="button" class="${f.color === id ? 'on' : ''}" data-c="${id}" style="--kc:${c}" aria-label="${KHATMA_COLOR_NAMES[id]}" aria-pressed="${f.color === id}">${icon(f.color === id ? 'bookmarkOn' : 'bookmark', 30)}</button>`).join('')}
             </div>
             <label class="field"><input name="name" maxlength="40" required value="${esc(f.name)}" aria-label="اسم الختمة"></label>
             <div class="field"><span>${icon('quran', 18)} نطاق الختمة</span>
@@ -195,7 +195,7 @@ export function render(view) {
               <small class="kh-sum">${pagesWord(total)}: من صفحة ${num(f.from)} إلى ${num(f.to)}</small>
             </div>
             <div class="row"><span class="row-icon">${icon('clock', 20)}</span><span class="row-label">المدة (الأيام)</span>
-              <div class="stepper" data-span><button type="button" data-d="-1">−</button><b>${num(f.span)}</b><button type="button" data-d="1">+</button></div></div>
+              <div class="stepper" data-span><button type="button" data-d="-1" aria-label="إنقاص">−</button><b>${num(f.span)}</b><button type="button" data-d="1" aria-label="زيادة">+</button></div></div>
             <div class="row"><span class="row-icon">${icon('calendar', 20)}</span><span class="row-label">أيام القراءة<small>${weekWord(f.week)}</small></span></div>
             <div class="chips kh-week" data-week>${ALL_WEEK.map((d) => `<button type="button" class="chip-opt ${f.week.includes(d) ? 'on' : ''}" data-w="${d}">${WEEKDAYS[d].replace('ال', '')}</button>`).join('')}</div>
             <div class="row"><span class="row-icon">${icon('bookOpen', 20)}</span><span class="row-label">كمية الوِرد (الجلسة)</span><span class="row-value kh-per">${wirdWord(plan)}</span></div>
@@ -268,6 +268,7 @@ export function render(view) {
           e.preventDefault();
           const name = f.name.trim();
           if (!name) return;
+          const isNew = !k;
           const data = { name, color: f.color, from: f.from, to: f.to, span: f.span, week: f.week, remind: '' };
           if (k) {
             Object.assign(k, data);
@@ -278,7 +279,7 @@ export function render(view) {
           save();
           close();
           draw();
-          toast(`${icon('check', 18)} ${k ? 'حُفظت الختمة' : 'أُنشئت الختمة'}`);
+          toast(`${icon('check', 18)} ${isNew ? 'أُنشئت الختمة' : 'حُفظت الختمة'}`);
         });
       },
       { title: k ? 'تعديل الختمة' : 'إنشاء ختمة' }

@@ -6,6 +6,7 @@
 import { JUZ, PAGES } from './quran-data.js';
 
 export const KHATMA_COLORS = { teal: '#2f9e8f', red: '#e0483c', brown: '#7a6652', orange: '#f0a23b', blue: '#3f8ef0' };
+export const KHATMA_COLOR_NAMES = { teal: 'أخضر', red: 'أحمر', brown: 'بني', orange: 'برتقالي', blue: 'أزرق' };
 // The same colours deep enough for words on a light card, and for a ground under white words.
 const DEEP = { teal: '#1b7065', red: '#b8322a', brown: '#6a5745', orange: '#8c560a', blue: '#1f62ba' };
 export const ALL_WEEK = [0, 1, 2, 3, 4, 5, 6];
