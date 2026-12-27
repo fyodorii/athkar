@@ -49,7 +49,7 @@ export const TOOLS = [
   ['#/breathe', 'تمارين التنفّس', '٥-٣-٧ و٤-٧-٨ للاسترخاء والنوم', 'f-breath', 'teal'],
   ['#/prayers', 'مواقيت الصلاة', 'مواقيت اليوم والأيام القادمة، والإقامة', 'f-mosque', 'indigo'],
   ['#/ends', 'خروج الصلوات', 'متى ينتهي وقت كل صلاة، بأدلته', 'f-clock_alarm', 'amber'],
-  ['#/khatma', 'ختماتي', 'موضعك في كل ختمة وورد اليوم', 'f-book_open', 'indigo'],
+  ['#/khatma', 'الختمات', 'موضعك في كل ختمة وورد اليوم', 'f-book_open', 'indigo'],
   ['#/day', 'أعمال اليوم والليلة', 'السنن والأذكار على ساعات يومك', 'f-clipboard_task', 'emerald'],
   ['#/jumuah', 'ساعات الجمعة', 'الساعات الخمس للتبكير في موقعك', 'f-calendar_clock', 'sky'],
   ['#/rawatib', 'النوافل', 'ثنتا عشرة ركعة قبل الفرائض وبعدها', 'f-ribbon_star', 'teal'],
@@ -82,6 +82,9 @@ export function renderTools(view) {
   const groups = TOOL_GROUPS.map(([title, ic, hrefs]) => [title, ic, list.filter((t) => hrefs.includes(t[0]))]).filter((g) => g[2].length);
   const rest = list.filter((t) => !TOOL_GROUPS.some((g) => g[2].includes(t[0])));
   if (rest.length) groups.push(['أخرى', 'f-toolbox', rest]);
+  // A group named after two tools, when one of them is hidden.
+  const first = groups.find((g) => g[0] === TOOL_GROUPS[0][0]);
+  if (first?.[2].length === 1) first[0] = first[2][0][0] === '#/search' ? 'البحث' : 'الأذكار';
   view.innerHTML = `
     ${pageHeader('الأدوات', { back: '#/home', actions: `<a class="icon-btn ghost" href="#/settings/order" aria-label="ترتيب الأدوات">${icon('grid', 21)}</a>` })}
     ${groups

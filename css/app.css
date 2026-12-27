@@ -366,7 +366,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .seg-mini.wide { margin: 4px 0; }
 .seg-mini.wide button { flex: 1; padding: 9px 6px; }
 
-input[type='range'] { accent-color: var(--primary); width: 42%; margin: 0; }
+input[type='range'] { accent-color: var(--primary); width: 42%; height: 32px; margin: 0; }
 select, input[type='time'] {
   appearance: none;
   -webkit-appearance: none;
@@ -1273,7 +1273,7 @@ body::before {
 .w-prayer.now { box-shadow: var(--shadow), inset 0 0 0 1.5px var(--primary); }
 .w-prayer.done { background: var(--primary); box-shadow: 0 12px 22px -14px var(--primary); }
 .w-prayer.done b, .w-prayer.done .ic, .w-prayer.done span { color: var(--primary-ink); }
-.w-prayer.locked { opacity: 0.55; }
+.w-prayer.locked { opacity: 0.72; }
 .w-list { display: grid; gap: 10px; }
 .w-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 12px 16px; border-radius: 24px; background: var(--card); box-shadow: var(--shadow); text-align: right; transition: transform 0.15s; }
 button.w-item:active { transform: scale(0.985); }
@@ -1284,7 +1284,7 @@ button.w-item:active { transform: scale(0.985); }
 .w-text b { font-size: 17.5px; font-weight: 700; }
 .w-text small { font-size: 13.5px; color: var(--ink-2); }
 .w-text small a { color: var(--primary); font-weight: 600; }
-.w-item.locked { opacity: 0.6; }
+.w-item.locked { opacity: 0.75; }
 .w-lock { color: var(--ink-3); padding: 0 8px; }
 .w-ring { position: relative; width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0; color: var(--primary); }
 .w-ring.done { color: var(--ok-ink); }
@@ -1317,7 +1317,7 @@ input.kh-range { width: 100%; height: 34px; direction: rtl; }
 .db-sum div { display: grid; justify-items: center; gap: 2px; padding: 14px 10px; border-radius: 22px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
 .db-sum small { font-size: 15px; color: var(--ink); }
 .db-sum b { font-size: 22px; font-variant-numeric: tabular-nums; }
-.db-sum i, .db-amt i { font-style: normal; font-size: 0.6em; font-weight: 600; }
+.db-sum i, .db-amt i { font-style: normal; font-size: max(11.5px, 0.6em); font-weight: 600; }
 .db-sum .owe { background: rgba(224, 160, 40, 0.2); }
 .db-sum .owe b { color: #845608; }
 .db-sum .lent { background: rgba(47, 158, 107, 0.22); }
@@ -2598,7 +2598,7 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 .ord-hint { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 0 4px 10px; }
 .ord-list { padding: 4px 6px; }
 .ord { position: relative; display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 4px 4px; border-radius: 14px; background: var(--card); }
-.ord + .ord { box-shadow: 0 -1px 0 var(--line); }
+.ord + .ord:not(.dragging)::before { content: ''; position: absolute; top: 0; inset-inline: 10px; height: 1px; background: var(--line); }
 .ord b { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 600; line-height: 1.35; }
 .ord-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--bg-2); }
 .ord-grip { width: 38px; height: 44px; display: grid; place-items: center; color: var(--ink-3); touch-action: none; cursor: grab; }
@@ -2904,7 +2904,7 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 }
 .sb-hero > small { font-size: 14px; opacity: 0.75; }
 .sb-total { display: block; font-size: 44px; font-weight: 800; line-height: 1.15; margin: 2px 0 4px; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
-.sb-total i, .sb-hero b i, .sb-amt b i { font-style: normal; font-size: 0.55em; font-weight: 700; opacity: 0.85; margin-inline-start: 2px; }
+.sb-total i, .sb-hero b i, .sb-amt b i { font-style: normal; font-size: max(11.5px, 0.55em); font-weight: 700; opacity: 0.85; margin-inline-start: 2px; }
 .sb-more { margin: -2px 0 6px; font-size: 14px; opacity: 0.8; }
 .sb-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .sb-stats div, .sb-next { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; padding: 11px 12px; border-radius: 18px; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
@@ -2996,7 +2996,7 @@ img.ic.fluent { object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1
 .tc-row .tc-fields { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
 .kh-btns .btn { white-space: nowrap; }
 @media (max-width: 360px) {
-  .w-week small { font-size: 10.5px; }
+  .w-week small { font-size: 11px; }
   .kh-btns .btn { font-size: 13.5px; padding: 0 6px; }
 }
 /* A long name, note or amount in «الديون»: the amount moves under the name instead of squeezing it. */
@@ -3404,5 +3404,21 @@ a.hx-now > .ic { flex: none; }
 .jm-time small { font-size: 12.5px; font-weight: 400; color: var(--ink-2); }
 .jm-row.on { padding-inline: 10px; border-radius: 14px; border-bottom-color: transparent; background: var(--primary-soft); }
 .jm-row.on .jm-n { color: var(--primary-ink); background: var(--primary); }
-.jm-row.past { opacity: 0.6; }
+.jm-row.past { opacity: 0.78; }
 @media (max-width: 340px) { .jm-cols small { font-size: 11.5px; } .jm-cols b { font-size: 14px; } }
+
+/* ---------- Release 153: review ---------- */
+/* What is smaller than a finger answers a little around it too. */
+.stepper button, .seg-mini button, .link, .w-text small a, .ahzab-n, .sb-colors button, .hx-day a, .hint a, .dd-chip { position: relative; }
+.stepper button::after, .seg-mini button::after, .link::after, .w-text small a::after, .ahzab-n::after, .sb-colors button::after, .hx-day a::after, .hint a::after, .dd-chip::after { content: ''; position: absolute; inset: -7px -3px; }
+.link::after, .hx-day a::after { inset: -11px -8px; }
+.w-text small a::after, .hint a::after { inset: -13px -4px; }
+.sb-colors button::after { inset: -4.5px; }
+.dd-chip::after { inset: -4px; }
+/* The month's day names stay apart on the narrowest phones, in the wider fonts too. */
+@media (max-width: 340px) { .cl-wds span { font-size: 11px; } .cl-wds { padding-inline: 2px; } }
+.zk-table td { overflow-wrap: anywhere; }
+/* The ring of the first and last colour in a sheet is not cut at its edge. */
+.sheet .swatches { padding: 0 5px; }
+.icon-btn.sm { position: relative; }
+.icon-btn.sm::after { content: ''; position: absolute; inset: -4px; }

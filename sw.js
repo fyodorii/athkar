@@ -1,7 +1,7 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v152'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v153'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 
 // Every file of the app with the start of its SHA-256, written by `node scripts/offline.mjs` (the
 // deployment runs it too). The print names the file's content: what a phone already has is not fetched
@@ -10,8 +10,8 @@ const VERSION = 'v152'; // raise on every release (with APP_VERSION in js/config
 const FILES = {
   'index.html': '3dcdfa1b1974',
   'manifest.webmanifest': 'd3dc3d15f1e6',
-  'privacy.html': 'c531792e39e9',
-  'css/app.css': '3e7cad9c4dc5',
+  'privacy.html': '500b1e0b180b',
+  'css/app.css': 'a4ec661971ad',
   'fonts/amiri-bold.woff2': 'e0bbd3153015',
   'fonts/amiri-regular.woff2': '92c7723d893c',
   'fonts/cairo-arabic.woff2': '748022f50c42',
@@ -174,7 +174,7 @@ const FILES = {
   'js/away.js': 'd9364f3a9d10',
   'js/cities.js': 'afc6a52be69a',
   'js/clean.js': 'b6c843803f25',
-  'js/config.js': '69d71d9d07a6',
+  'js/config.js': 'c9fab25dbc52',
   'js/daily-data.js': '6fcab6d5ab7e',
   'js/dates.js': '2c35e043de7a',
   'js/day-data.js': '8fbc02a39b7b',
@@ -222,7 +222,7 @@ const FILES = {
   'js/views/convert.js': '718f0ef5e1f7',
   'js/views/counter.js': 'a27197845478',
   'js/views/datecalc.js': '610a6aa7b03e',
-  'js/views/day.js': '4cbea1c4ca8f',
+  'js/views/day.js': '85d77f232ddd',
   'js/views/debts.js': '5774c610092a',
   'js/views/home.js': 'bb132f58b705',
   'js/views/khatma.js': '50dc7297ee91',
@@ -235,13 +235,13 @@ const FILES = {
   'js/views/ramadan.js': '00c3ad7203b6',
   'js/views/rawatib.js': 'b77e9dd245c5',
   'js/views/safar.js': 'cdaaecec5fd2',
-  'js/views/search.js': '413643a1a3c7',
+  'js/views/search.js': '8c9c6abb26dd',
   'js/views/settings.js': 'e6e55ce428d4',
   'js/views/subs.js': 'bdd20391d6a3',
   'js/views/surah.js': 'a17161c28b38',
   'js/views/timecalc.js': '54ece4a53dd8',
   'js/views/tip.js': 'f368a9429c3e',
-  'js/views/tools.js': '6c78a15a226a',
+  'js/views/tools.js': 'be53fc0a1563',
   'js/views/worship.js': '3f1a001586c9',
   'js/views/zakat.js': '92f504a3d49c',
   'js/wird-data.js': 'dad06be7ef99',

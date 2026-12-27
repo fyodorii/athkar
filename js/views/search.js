@@ -46,7 +46,7 @@ const PAGES = [
   ['#/datecalc', 'حاسبة التاريخ', '', ''],
   ['#/tools', 'الأدوات', 'f-toolbox', ''],
   ['#/sahw', 'سجود السهو', '', ''],
-  ['#/nahy', 'أوقات النهي', '', 'النهي عن الصلاة الكراهة'],
+  ['#/nahy', 'أوقات النهي', '', 'وقت نهي وقت النهي عن الصلاة الكراهة'],
   ['#/settings', 'الإعدادات', 'f-settings', 'المظهر الوضع الداكن الليلي الفاتح تصميم مسطّح الأرقام نظام ٢٤ ساعة التاريخ الهجري الاهتزاز إبقاء الشاشة مضاءة العمل دون إنترنت بدون نت نسخة احتياطية نسخ احتياطي استعادة تصدير استيراد مشاركة التطبيق رقم الإصدار'],
   ['#/settings/notify', 'الإقامة', 'clock', 'بعد الأذان بالدقائق'],
   ['#/settings/fonts', 'الخطوط والألوان', 'type', 'حجم الخط نوع الخط كبير صغير لون التطبيق'],
@@ -107,7 +107,13 @@ function build() {
   // The ruqyah is a page of its own above.
   for (const c of sets) if (c.id !== 'ruqyah') out.push(page(c.href, c.ic, c.title, 'أذكار', c.subtitle, ALSO[c.id]));
   for (const c of sets) c.items.forEach((x, i) => out.push({ href: c.href, ic: c.ic, title: x.title, sub: c.title, texts: [x.text], at: `.dhikr[data-id="${x.id}"]`, turn: c.id === 'ruqyah' ? i : undefined }));
-  for (const d of DEEDS) out.push({ href: '#/day', ic: d.icon, title: d.title, name: d.title, sub: tool.get('#/day')[1], texts: [d.q.text], at: `[data-deed="${d.id}"]` });
+  // The deeds of every day: one text goes with several of them, and counts for the first; the forbidden times have a page.
+  const told = new Set();
+  for (const d of DEEDS) {
+    if (d.friday || d.href === '#/nahy') continue;
+    out.push({ href: '#/day', ic: d.icon, title: d.title, name: d.title, sub: tool.get('#/day')[1], texts: told.has(d.q) ? [] : [d.q.text], at: `[data-deed="${d.id}"]` });
+    told.add(d.q);
+  }
   const eid = ramadanNow().phase === 'eid'; // the page of Ramadan is another on that day
   const duas = [['#/safar', SAFAR_DUAS], ['#/jumuah', [JUMUAH_HADITH]], ['#/ramadan', eid ? [EID_TAKBIR] : RAMADAN_DUAS]];
   for (const [href, list] of duas) for (const d of list) out.push({ href, ic: 'dua', title: d.title, sub: tool.get(href)[1], texts: [[d.text, d.ayah, d.after].filter(Boolean).join(' ')], at: `[data-dua="${d.id}"]` });
