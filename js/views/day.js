@@ -35,6 +35,8 @@ function deeds(info = today()) {
   const before = (k) => ({ when: `قبل صلاة ${PRAYER_NAMES[k]}`, clock: `الأذان ${T(t[k])}`, from: t[k].at, to: prayed(t[k]) });
   const after = (k, end) => ({ when: `بعد صلاة ${PRAYER_NAMES[k]}`, clock: until(end), from: prayed(t[k]), to: end.at });
   const inNight = { from: prayed(isha), to: dawn.at };
+  // Far to the north in summer Isha comes after the middle of the night: then until Fajr.
+  const half = night.midnight.at > prayed(isha) ? night.midnight : dawn;
   const TIMES = {
     fajr2: before('fajr'),
     morning: after('fajr', t.sunrise),
@@ -49,7 +51,7 @@ function deeds(info = today()) {
     evening: after('asr', t.maghrib),
     nahy3: { ...after('asr', t.maghrib), when: 'بعد صلاة العصر إلى غروب الشمس' },
     maghrib2: after('maghrib', t.isha),
-    isha2: { when: 'بعد صلاة العشاء', clock: until(night.midnight), from: inNight.from, to: night.midnight.at },
+    isha2: { when: 'بعد صلاة العشاء', clock: until(half), from: inNight.from, to: half.at },
     sleep: { when: 'قبل النوم', clock: '', ...inNight },
     qiyam: { when: 'بعد صلاة العشاء إلى الفجر', clock: `الثلث الأخير ${T(night.lastThird)}`, ...inNight },
     witr: { when: 'بعد صلاة العشاء إلى الفجر', clock: until(dawn), ...inNight },
@@ -98,22 +100,22 @@ function status(info, list) {
 }
 
 export function render(view) {
-  const draw = () => {
+  view.innerHTML = `
+    ${pageHeader('أعمال اليوم والليلة', { back: '#/tools', sub: 'السنن والأذكار مرتّبة على ساعات يومك في موقعك' })}
+    <section class="card dd-top" data-part></section>
+    ${PARTS.map(() => '<div data-part></div>').join('')}
+    ${QUOTES_NOTE}`;
+  const draw = parts(view, () => {
     const info = today();
     const list = deeds(info);
-    const t = info.times;
+    const friday = info.weekday === 5;
     const part = (k) => {
-      const name = k === 'dhuhr' && info.weekday === 5 ? 'الجمعة' : k === 'fajr' ? 'الفجر والضحى' : k === 'isha' ? 'العشاء والليل' : PRAYER_NAMES[k];
-      return `<h3 class="section-title small dd-title">${icon(`m-${k}`, 20)} ${name}<small>${T(t[k])}</small></h3>
+      const name = k === 'dhuhr' && friday ? 'الجمعة' : k === 'fajr' ? 'الفجر والضحى' : k === 'isha' ? 'العشاء والليل' : PRAYER_NAMES[k];
+      return `<h3 class="section-title small dd-title">${icon(`m-${k}`, 20)} ${name}<small>${T(info.times[k])}</small></h3>
         <section class="dd-list">${list.filter((d) => d.part === k).map(card).join('')}</section>`;
     };
-    view.innerHTML = `
-      ${pageHeader('أعمال اليوم والليلة', { back: '#/tools', sub: 'السنن والأذكار مرتّبة على ساعات يومك في موقعك' })}
-      <section class="card dd-top">${status(info, list)}</section>
-      ${PARTS.map(part).join('')}
-      ${QUOTES_NOTE}`;
-  };
-  draw();
+    return [status(info, list), ...PARTS.map(part)];
+  });
   view.onclick = (e) => {
     const go = e.target.closest('[data-go]');
     if (!go) return;
@@ -123,11 +125,20 @@ export function render(view) {
   return { tick: everyMinute(draw) };
 }
 
-// Draws a page again as the minute changes.
+// Fills the page's `data-part` boxes, and again only those that changed: a text being selected in another stays so.
+function parts(view, html) {
+  const boxes = [...view.querySelectorAll('[data-part]')];
+  const last = [];
+  const draw = () => html().forEach((h, i) => h !== last[i] && (boxes[i].innerHTML = last[i] = h));
+  draw();
+  return draw;
+}
+
+// Draws again as the minute changes.
 function everyMinute(draw) {
-  let minute = new Date().getMinutes();
+  let minute = Math.floor(Date.now() / 60000);
   return () => {
-    const m = new Date().getMinutes();
+    const m = Math.floor(Date.now() / 60000);
     if (m === minute) return;
     minute = m;
     draw();
@@ -153,7 +164,14 @@ export function jumuahCard(j) {
 }
 
 export function renderJumuah(view) {
-  const draw = () => {
+  view.innerHTML = `
+    ${pageHeader('ساعات الجمعة', { back: '#/tools', sub: 'متى تبدأ كل ساعة من ساعات التبكير في موقعك' })}
+    <section class="card nahy-now" data-part></section>
+    <section class="card jm-list" data-part></section>
+    ${dua(JUMUAH_HADITH)}
+    <section class="card quotes"><h4>${icon('clock', 18)} كيف تُحسب الساعات؟</h4>${JUMUAH_RECKONING.map(quote).join('')}</section>
+    ${QUOTES_NOTE}`;
+  const draw = parts(view, () => {
     const now = Date.now();
     const j = jumuahDay();
     const [first, last] = [j.hours[0], j.hours.at(-1)];
@@ -164,27 +182,18 @@ export function renderJumuah(view) {
         ? ['idle', '<b>انتهت ساعات التبكير لهذه الجمعة.</b> تظهر ساعات الجمعة القادمة بعد المغرب.']
         : ['idle', `تبدأ الساعة الأولى بعد ${left(first.from.at)}، مع طلوع الشمس ${T(first.from)}.`];
     const day = j.left === 0 ? 'اليوم' : j.left === 1 ? 'غداً' : `بعد ${daysText(j.left, true)}`;
-    view.innerHTML = `
-      ${pageHeader('ساعات الجمعة', { back: '#/tools', sub: 'متى تبدأ كل ساعة من ساعات التبكير في موقعك' })}
-      <section class="card nahy-now"><div class="nap-status"><span class="pill ${pill}">${j.now ? 'الآن' : day}</span><span>${text}</span></div></section>
-      <section class="card jm-list">
-        <h4 class="rl-head">${icon('calendar', 18)} الجمعة <small>${hijriText(j.day, state.settings.hijriAdjust)} · ${gregText(j.day)}</small></h4>
-        ${j.hours
-          .map(
-            (h) => `<div class="jm-row ${h === j.now ? 'on' : ''} ${now >= h.to.at ? 'past' : ''}">
-              <span class="jm-n">${num(h.n)}</span>
-              <span class="jm-text"><b>${hourName(h)}</b><small>كأنما قرّب ${h.like}</small></span>
-              <span class="jm-time">${T(h.from)}<small>إلى ${T(h.to)}</small></span>
-            </div>`
-          )
-          .join('')}
-        <p class="hint">خمسة أقسام متساوية من طلوع الشمس إلى دخول وقت الظهر، كل قسم منها ${lengthText(first.to.at - first.from.at)}. وإن كان إمامك يخرج قبل ذلك أو بعده تغيّرت قليلاً.</p>
-      </section>
-      ${dua(JUMUAH_HADITH)}
-      <section class="card quotes"><h4>${icon('clock', 18)} كيف تُحسب الساعات؟</h4>${JUMUAH_RECKONING.map(quote).join('')}</section>
-      ${QUOTES_NOTE}`;
-  };
-  draw();
+    const row = (h) => `<div class="jm-row ${h === j.now ? 'on' : ''} ${now >= h.to.at ? 'past' : ''}">
+        <span class="jm-n">${num(h.n)}</span>
+        <span class="jm-text"><b>${hourName(h)}</b><small>كأنما قرّب ${h.like}</small></span>
+        <span class="jm-time">${T(h.from)}<small>إلى ${T(h.to)}</small></span>
+      </div>`;
+    return [
+      `<div class="nap-status"><span class="pill ${pill}">${j.now ? 'الآن' : day}</span><span>${text}</span></div>`,
+      `<h4 class="rl-head">${icon('calendar', 18)} الجمعة <small>${hijriText(j.day, state.settings.hijriAdjust)} · ${gregText(j.day)}</small></h4>
+        ${j.hours.map(row).join('')}
+        <p class="hint">خمسة أقسام متساوية من طلوع الشمس إلى دخول وقت الظهر، كل قسم منها ${lengthText(first.to.at - first.from.at)}. وإن كان إمامك يخرج قبل ذلك أو بعده تغيّرت قليلاً.</p>`,
+    ];
+  });
   view.onclick = (e) => void duaTap(e, [JUMUAH_HADITH]); // its «false» would stop the page's links
   return { tick: everyMinute(draw) };
 }
