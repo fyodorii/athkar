@@ -1,7 +1,7 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v153'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v154'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 
 // Every file of the app with the start of its SHA-256, written by `node scripts/offline.mjs` (the
 // deployment runs it too). The print names the file's content: what a phone already has is not fetched
@@ -11,7 +11,7 @@ const FILES = {
   'index.html': '3dcdfa1b1974',
   'manifest.webmanifest': 'd3dc3d15f1e6',
   'privacy.html': '500b1e0b180b',
-  'css/app.css': 'a4ec661971ad',
+  'css/app.css': '839dbc315153',
   'fonts/amiri-bold.woff2': 'e0bbd3153015',
   'fonts/amiri-regular.woff2': '92c7723d893c',
   'fonts/cairo-arabic.woff2': '748022f50c42',
@@ -174,7 +174,7 @@ const FILES = {
   'js/away.js': 'd9364f3a9d10',
   'js/cities.js': 'afc6a52be69a',
   'js/clean.js': 'b6c843803f25',
-  'js/config.js': 'c9fab25dbc52',
+  'js/config.js': '53daddb059d4',
   'js/daily-data.js': '6fcab6d5ab7e',
   'js/dates.js': '2c35e043de7a',
   'js/day-data.js': '8fbc02a39b7b',
@@ -212,7 +212,7 @@ const FILES = {
   'js/today.js': 'f8176e9fe185',
   'js/ui.js': 'b64f2b70811c',
   'js/views/account.js': 'e98e3ebb3ad7',
-  'js/views/adhkar.js': '6da4d29218d7',
+  'js/views/adhkar.js': 'b886c63614cd',
   'js/views/audio.js': '9e0bb535c75c',
   'js/views/baqarah.js': '14979f4e9ae7',
   'js/views/breathe.js': 'ab7219552848',
@@ -225,7 +225,7 @@ const FILES = {
   'js/views/day.js': '85d77f232ddd',
   'js/views/debts.js': '5774c610092a',
   'js/views/home.js': 'bb132f58b705',
-  'js/views/khatma.js': '50dc7297ee91',
+  'js/views/khatma.js': '8c38f47f6666',
   'js/views/khuff.js': '9fd1d291e694',
   'js/views/notebook.js': '5af563b90af9',
   'js/views/pager.js': '0e3cbcba3f1a',
@@ -236,13 +236,13 @@ const FILES = {
   'js/views/rawatib.js': 'b77e9dd245c5',
   'js/views/safar.js': 'cdaaecec5fd2',
   'js/views/search.js': '8c9c6abb26dd',
-  'js/views/settings.js': 'e6e55ce428d4',
-  'js/views/subs.js': 'bdd20391d6a3',
+  'js/views/settings.js': '9ad0f94182dc',
+  'js/views/subs.js': 'e76a4e81b0b9',
   'js/views/surah.js': 'a17161c28b38',
   'js/views/timecalc.js': '54ece4a53dd8',
   'js/views/tip.js': 'f368a9429c3e',
   'js/views/tools.js': 'be53fc0a1563',
-  'js/views/worship.js': '3f1a001586c9',
+  'js/views/worship.js': '0e6ffbc1f50a',
   'js/views/zakat.js': '92f504a3d49c',
   'js/wird-data.js': 'dad06be7ef99',
   'js/zakat-data.js': '8f340a3360a6',

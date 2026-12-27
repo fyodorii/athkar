@@ -94,6 +94,7 @@ export function renderWird(view, id) {
     haptic();
     const left = item.count - c[item.id];
     card.querySelector('[data-left]').textContent = left ? num(left) : '';
+    if (left) card.querySelector('.counter').setAttribute('aria-label', `عُدّ، بقي ${num(left)}`);
     card.querySelector('.counter').classList.add('bump');
     setTimeout(() => card.querySelector('.counter')?.classList.remove('bump'), 160);
     if (item.count > 1) card.querySelector('.counter-ring').innerHTML = ring(c[item.id] / item.count, RING, 3);
@@ -183,7 +184,7 @@ function wirdCard(x, n) {
         ? ref
         : `<div class="dhikr-foot">${ref}<div class="dhikr-count">
       <span class="times">${x.count >= TSB_FROM ? icon('beads', 12) : ''}${times}</span>
-      <button class="counter" aria-label="عدّ">
+      <button class="counter" aria-label="عُدّ، بقي ${num(left)}">
         <span class="counter-ring">${ring(n / x.count, RING, 3)}</span>
         <span class="counter-num" data-left>${num(left)}</span>
       </button>

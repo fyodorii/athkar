@@ -1,4 +1,4 @@
-// «ختماتي»: khatmas made with a plan — a range of the mushaf (by juz, pages or surahs), the
+// «الختمات»: khatmas made with a plan — a range of the mushaf (by juz, pages or surahs), the
 // days it is read over, the weekdays of reading and the day's wird — each with where its reading
 // has reached.
 
