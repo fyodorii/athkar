@@ -185,7 +185,7 @@ async function importBackup(file, view) {
 
 async function exportBackup() {
   const text = exportData();
-  const name = `adhkar-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const name = `adhkar-backup-${today().key}.json`;
   const file = new File([text], name, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
     try {

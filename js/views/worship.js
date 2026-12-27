@@ -246,7 +246,7 @@ export function render(view) {
     if (x.type === 'count') {
       const goal = goalOf(x);
       return `<div class="w-item">${ic}
-        <span class="w-text"><b>${esc(x.name)}${flame(x)}</b><small>${num(v)} / ${num(goal)} ${goal >= 3 && goal <= 10 ? x.few : x.unit}${x.id === 'quran' ? ' — <a href="#" data-goal>الهدف</a> • <a href="#/khatma">ختماتي</a>' : ''}</small></span>
+        <span class="w-text"><b>${esc(x.name)}${flame(x)}</b><small>${num(v)} / ${num(goal)} ${goal >= 3 && goal <= 10 ? x.few : x.unit}${x.id === 'quran' ? ' — <a href="#" data-goal>الهدف</a> • <a href="#/khatma">الختمات</a>' : ''}</small></span>
         <div class="stepper ${done ? 'done' : ''}" data-count="${x.id}" data-step="${x.step}"><button data-d="-1">−</button><b>${num(v)}</b><button data-d="1">+</button></div></div>`;
     }
     const share = x.auto ? Math.max(done ? 1 : 0, autoShare(x, selected)) : done ? 1 : 0;

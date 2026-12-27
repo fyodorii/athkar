@@ -258,7 +258,7 @@ export function renderEdit(view, id) {
     ${pageHeader(old ? 'تعديل اشتراك' : 'اشتراك جديد', { back: '#/subs', actions: `<button class="btn primary sb-save" data-save>${old ? 'حفظ' : 'أضف'}</button>` })}
     <form class="sb-form" novalidate>
       <section class="group sb-top">
-        <label class="sb-pick" aria-label="صورة الاشتراك">
+        <label class="sb-pick" title="صورة الاشتراك">
           <span data-icon>${subIcon(s, 84)}</span>
           <span class="sb-cam">${icon('camera', 16)}</span>
           <input type="file" accept="image/*" data-img hidden>
