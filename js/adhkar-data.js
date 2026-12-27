@@ -115,14 +115,6 @@ export const CATEGORIES = [
 
 export const CATEGORY_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 
-export function findItem(id) {
-  for (const c of CATEGORIES) {
-    const x = c.items.find((i) => i.id === id);
-    if (x) return x;
-  }
-  return null;
-}
-
 // Short adhkar for the home's «ذكر» card, which moves on every few minutes: duas from the Quran in
 // the mushaf's script (quran: true) and adhkar from the Sunnah with their source.
 export const DAILY = [

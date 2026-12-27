@@ -148,8 +148,11 @@ export function addDays({ y, m, d }, n) {
 
 export const dayKey = ({ y, m, d }) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
+// The days from one date to another.
+export const daysBetween = (a, b) => Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 86400000);
+
 // Full day of times for the app: every entry has `hours` (for display in the
-// location's time) and `at` (an exact moment, for countdowns and reminders).
+// location's time) and `at` (an exact moment, for countdowns).
 const ROUND_UP = new Set(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'lastThird']);
 const ROUND_DOWN = new Set(['sunrise', 'yellow', 'shafaq', 'midnight', 'firstThird']);
 

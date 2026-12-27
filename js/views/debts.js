@@ -2,8 +2,7 @@
 
 import { amount, daysText, fieldNum, gregText, price } from '../dates.js';
 import { icon } from '../icons.js';
-import { dayKey } from '../prayer.js';
-import { daysBetween } from '../occasions.js';
+import { dayKey, daysBetween } from '../prayer.js';
 import { verse } from '../quotes.js';
 import { save, state, uid } from '../store.js';
 import { today } from '../today.js';

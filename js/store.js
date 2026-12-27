@@ -41,9 +41,10 @@ export const DEFAULTS = {
     appIcon: 'emerald', // icons/alt/<name>.png for the home screen
     // Minutes between the adhan and the iqama.
     iqama: { fajr: 25, dhuhr: 20, asr: 20, maghrib: 10, isha: 20 },
+    // The reminders were removed; only what an old save or backup holds of them is kept.
     notify: {
       on: false,
-      push: false, // also while the app is closed (js/away.js)
+      push: false, // on in old saves only: js/away.js then cancels it
       prayers: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
       before: 0, // also remind this many minutes before the adhan (0 = no)
       iqama: false,
@@ -138,24 +139,24 @@ export const state = load();
 // Adhkar every new user starts with in "my adhkar"; existing users get them once.
 const SEED_VERSION = 1;
 const SEED = MY_ADHKAR.map((text) => ({ text, target: 100 }));
-// Istighfar was a «مائة مرة» checkbox (1) and is now a count: a ticked past day counts as 100.
 // Release 125: the wudu card sits under «الوقت الآن» on the home for those with their own order.
 if (!state.migrated.wudu125) {
   const l = state.settings.order?.sections?.list;
   if (Array.isArray(l) && !l.includes('wudu')) l.splice(l.indexOf('now') + 1, 0, 'wudu');
   state.migrated.wudu125 = true;
 }
-// Release 128: the verses in the King Fahd mushaf font, for those who had the default (Hafs).
 // The tasbeeh's beads and ring looks were removed (release 131): back to the classic one.
 if (state.tasbeeh.style !== 'classic') {
   state.tasbeeh.style = 'classic';
 }
 // Release 148: Markazi lacks the mushaf's signs, and an iPhone broke the verses' words with it: the mushaf's own font.
 if (state.settings.fontQuran === 'markazi') state.settings.fontQuran = 'qcf';
+// Release 128: the verses in the King Fahd mushaf font, for those who had the default (Hafs).
 if (!state.migrated.qcf128) {
   if (!state.settings.fontQuran || state.settings.fontQuran === 'hafs') state.settings.fontQuran = 'qcf';
   state.migrated.qcf128 = true;
 }
+// Istighfar was a «مائة مرة» checkbox (1) and is now a count: a ticked past day counts as 100.
 if (!state.migrated.istighfar) {
   for (const day of Object.values(state.worship)) if (day && day.istighfar === 1) day.istighfar = 100;
   state.migrated.istighfar = true;
@@ -358,7 +359,7 @@ export function newDay(dayKey) {
   for (const c of state.custom) c.today = 0;
 }
 
-// The khatma shown on the home screen and named in the daily reminder: the first one.
+// The khatma shown on the home screen and opened from it: the first one.
 export const firstKhatma = () => state.khatmas[0] || null;
 
 // ---- Backup ----

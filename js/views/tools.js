@@ -5,7 +5,7 @@
 import { ordered } from '../order.js';
 import { clockText, counted, lengthText, num } from '../dates.js';
 import { icon } from '../icons.js';
-import { PAGES, SURAHS } from '../quran-data.js';
+import { SURAH_END, SURAHS } from '../quran-data.js';
 import { quote, QUOTES_NOTE, source } from '../quotes.js';
 import {
   pauseFocus,
@@ -99,7 +99,7 @@ export function renderTools(view) {
           .join('')}
       </section>`
       )
-      .join('') || '<p class="hint center">كل الأدوات مخفية. أظهرها من «ترتيب الرئيسية والأدوات».</p>'}`;
+      .join('') || '<p class="hint center">كل الأدوات مخفية. أظهرها من «الترتيب والتخصيص» في الإعدادات.</p>'}`;
 }
 
 // ---- Sujud al-sahw ----
@@ -538,7 +538,7 @@ const AHZAB_FIRST = [1, 5, 10, 17, 26, 37, 50];
 const AHZAB = AHZAB_FIRST.map((first, i) => {
   const next = AHZAB_FIRST[i + 1];
   const last = next ? next - 1 : 114;
-  return { n: i + 1, from: SURAHS[first - 1][1], to: next ? SURAHS[next - 1][1] : PAGES, name: `من ${SURAHS[first - 1][0]} إلى ${SURAHS[last - 1][0]}`, surahs: last - first + 1 };
+  return { n: i + 1, from: SURAHS[first - 1][1], to: SURAH_END[last - 1], name: `من ${SURAHS[first - 1][0]} إلى ${SURAHS[last - 1][0]}`, surahs: last - first + 1 };
 });
 const AHZAB_ORDINAL = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع'];
 

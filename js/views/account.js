@@ -1,12 +1,14 @@
 // «حساب Google»: sign in, and keep a copy of the app's data in the user's Google Drive.
 
+import { clockText, GREG_MONTHS, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { ensureToken, finishSignIn, googleAccount, googleReady, lastingReady, restoreFromDrive, saveToDrive, setAuto, signIn, signOut } from '../google.js';
+import { state } from '../store.js';
 import { confirmSheet, esc, pageHeader, toast, toggle } from '../ui.js';
 
 const when = (ms) => {
   const d = new Date(ms);
-  return d.toLocaleString('ar', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+  return `${num(d.getDate())} ${GREG_MONTHS[d.getMonth()]}، ${clockText(d.getHours() + d.getMinutes() / 60, state.settings.clock24)}`;
 };
 
 export function render(view) {

@@ -8,8 +8,7 @@
 
 import { amount, counted, daysText, fieldNum, gregText, num, price } from '../dates.js';
 import { icon } from '../icons.js';
-import { daysBetween } from '../occasions.js';
-import { addDays, dayKey } from '../prayer.js';
+import { addDays, dayKey, daysBetween } from '../prayer.js';
 import { save, state, uid } from '../store.js';
 import { today } from '../today.js';
 import { confirmSheet, esc, openSheet, pageHeader, toast, toggle } from '../ui.js';
@@ -17,6 +16,7 @@ import { confirmSheet, esc, openSheet, pageHeader, toast, toggle } from '../ui.j
 export const CURRENCIES = { SAR: 'ر.س', USD: '$', EUR: '€', GBP: '£', AED: 'د.إ', KWD: 'د.ك', QAR: 'ر.ق', BHD: 'د.ب', OMR: 'ر.ع', EGP: 'ج.م', JOD: 'د.أ', TRY: '₺' };
 const CUR_NAMES = { SAR: 'ريال سعودي', USD: 'دولار أمريكي', EUR: 'يورو', GBP: 'جنيه إسترليني', AED: 'درهم إماراتي', KWD: 'دينار كويتي', QAR: 'ريال قطري', BHD: 'دينار بحريني', OMR: 'ريال عُماني', EGP: 'جنيه مصري', JOD: 'دينار أردني', TRY: 'ليرة تركية' };
 const COLORS = ['#c2416f', '#d0453b', '#e06a2c', '#c38f22', '#6f9a2c', '#2f9466', '#2c8a80', '#2f7fa6', '#3b6fe0', '#5a4fd6', '#8a4fc0', '#59606e'];
+const COLOR_NAMES = ['وردي', 'أحمر', 'برتقالي', 'ذهبي', 'أخضر فاتح', 'أخضر', 'فيروزي', 'أزرق بترولي', 'أزرق', 'نيلي', 'بنفسجي', 'رمادي'];
 // How often: the choices of the list, then «مخصص» (every n days, weeks, months or years).
 const PRESETS = [
   ['1week', 'أسبوعي'],
@@ -271,7 +271,7 @@ export function renderEdit(view, id) {
             .map((c) => `<option value="${c}" ${c === s.cur ? 'selected' : ''}>${CURRENCIES[c]} · ${CUR_NAMES[c]}</option>`)
             .join('')}</select><span>${CURRENCIES[s.cur]} ${icon('chevron', 14)}</span></label>
         </div>
-        <div class="sb-colors" role="radiogroup" aria-label="اللون">${COLORS.map((c) => `<button type="button" data-color="${c}" class="${c === s.color ? 'on' : ''}" style="--c:${c}" aria-label="لون"></button>`).join('')}</div>
+        <div class="sb-colors" role="group" aria-label="اللون">${COLORS.map((c, i) => `<button type="button" data-color="${c}" class="${c === s.color ? 'on' : ''}" style="--c:${c}" aria-label="${COLOR_NAMES[i]}" aria-pressed="${c === s.color}"></button>`).join('')}</div>
       </section>
 
       <h3 class="section-title small">الدفع</h3>
@@ -402,7 +402,7 @@ export function renderEdit(view, id) {
     const c = e.target.closest('[data-color]');
     if (c) {
       s.color = c.dataset.color;
-      for (const b of view.querySelectorAll('[data-color]')) b.classList.toggle('on', b === c);
+      for (const b of view.querySelectorAll('[data-color]')) b.setAttribute('aria-pressed', b.classList.toggle('on', b === c));
       if (!s.img) setIcon();
       return;
     }

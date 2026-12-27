@@ -6,8 +6,7 @@
 //   before  the rest of the year: `days` to the first day of the next Ramadan
 
 import { fromHijri, hijri, hijriMonthLength } from './dates.js';
-import { daysBetween } from './occasions.js';
-import { addDays, dayTimes } from './prayer.js';
+import { addDays, daysBetween, dayTimes } from './prayer.js';
 import { state } from './store.js';
 import { today } from './today.js';
 

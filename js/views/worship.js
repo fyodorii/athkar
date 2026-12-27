@@ -241,13 +241,13 @@ export function render(view) {
     if (x.open) {
       return `<div class="w-item">${ic}
         <span class="w-text"><b>${esc(x.name)}${flame(x)}</b><small>عدد مفتوح — ${timesText(v)} • <a href="#" data-enter="${x.id}">إدخال العدد</a></small></span>
-        <div class="stepper ${done ? 'done' : ''}" data-count="${x.id}" data-step="${x.step}"><button data-d="-1">−</button><b data-enter="${x.id}">${num(v)}</b><button data-d="1">+</button></div></div>`;
+        <div class="stepper ${done ? 'done' : ''}" data-count="${x.id}" data-step="${x.step}"><button data-d="-1" aria-label="إنقاص ${esc(x.name)}">−</button><b data-enter="${x.id}">${num(v)}</b><button data-d="1" aria-label="زيادة ${esc(x.name)}">+</button></div></div>`;
     }
     if (x.type === 'count') {
       const goal = goalOf(x);
       return `<div class="w-item">${ic}
         <span class="w-text"><b>${esc(x.name)}${flame(x)}</b><small>${num(v)} / ${num(goal)} ${goal >= 3 && goal <= 10 ? x.few : x.unit}${x.id === 'quran' ? ' — <a href="#" data-goal>الهدف</a> • <a href="#/khatma">الختمات</a>' : ''}</small></span>
-        <div class="stepper ${done ? 'done' : ''}" data-count="${x.id}" data-step="${x.step}"><button data-d="-1">−</button><b>${num(v)}</b><button data-d="1">+</button></div></div>`;
+        <div class="stepper ${done ? 'done' : ''}" data-count="${x.id}" data-step="${x.step}"><button data-d="-1" aria-label="إنقاص ${esc(x.name)}">−</button><b>${num(v)}</b><button data-d="1" aria-label="زيادة ${esc(x.name)}">+</button></div></div>`;
     }
     const share = x.auto ? Math.max(done ? 1 : 0, autoShare(x, selected)) : done ? 1 : 0;
     const end = lock
@@ -394,7 +394,7 @@ function quranGoal(redraw) {
 function addHabit(redraw) {
   openSheet(
     `<form class="form">
-       <label class="field"><span>اسم العبادة</span><input name="name" maxlength="40" required placeholder="مثال: سورة الملك، صلاة التراويح، زيارة مريض"></label>
+       <label class="field"><span>اسم العبادة</span><input name="name" maxlength="40" required placeholder="مثال: سورة السجدة، صلاة التراويح، زيارة مريض"></label>
        <div class="sheet-actions"><button class="btn primary" type="submit">إضافة</button><button class="btn ghost" type="button" data-close>إلغاء</button></div>
      </form>`,
     (el, close) => {

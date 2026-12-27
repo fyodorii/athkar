@@ -88,7 +88,8 @@ const zoneOk = (tz) => {
 export function clean(data, base) {
   for (const k of Object.keys(LISTS)) data[k] = entries(data[k], LISTS[k]);
   // A debt and a subscription are placed by their dates.
-  const day = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   for (const d of data.debts) d.date ||= day;
   for (const s of data.subs) s.start ||= day;
 

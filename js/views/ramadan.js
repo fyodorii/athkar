@@ -4,8 +4,7 @@
 
 import { clockText, countdown, daysText, gregText, GREG_MONTHS, lengthText, num, weekday } from '../dates.js';
 import { icon } from '../icons.js';
-import { daysBetween } from '../occasions.js';
-import { addDays } from '../prayer.js';
+import { addDays, daysBetween } from '../prayer.js';
 import { dua, duaTap, question, quote, QUOTES_NOTE, questions } from '../quotes.js';
 import { nightOf, ramadanLeft, ramadanNow, ramadanPart, ramadanTimes, ramadanTitle } from '../ramadan.js';
 import { EID_QUESTIONS, EID_TAKBIR, LAST_TEN, RAMADAN_DUAS, RAMADAN_QUESTIONS, RAMADAN_VERSE } from '../ramadan-data.js';

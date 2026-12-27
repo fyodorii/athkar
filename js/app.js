@@ -1,4 +1,4 @@
-// App shell: hash routes, the side menu, theme and the one-second tick (countdowns, timers, reminders).
+// App shell: hash routes, the side menu, theme and the one-second tick (countdowns, timers).
 
 import { latinDigits, setDigits, toLatin } from './dates.js';
 import { FONTS, QURAN_COLORS, QURAN_FONTS, TEXT_COLORS } from './ui.js';
@@ -44,7 +44,6 @@ import * as safarView from './views/safar.js';
 import { takeRedirect } from './google.js';
 import { CATEGORY_BY_ID } from './adhkar-data.js';
 import { APP_NAME, APP_VERSION, DESIGNER } from './config.js';
-import { checkReminders } from './notify.js';
 import { today } from './today.js';
 import { anyTimerRunning, checkTimers, keepAwake } from './timers.js';
 import { onRadio, radioStatus, stop as stopRadio, toggle as toggleRadio } from './radio.js';
@@ -443,50 +442,28 @@ if (signedIn) history.replaceState(null, '', location.pathname + signedIn.back);
 route();
 if (signedIn?.error) toast(signedIn.error);
 window.addEventListener('hashchange', route);
-// Reminders while the app is closed (away.js) are loaded on their own: if a content blocker or a
-// failed download keeps that file away, the rest of the app still opens.
-// Reminders while the app is closed were removed (release 97): a subscription left from before is
-// cancelled once, so the server stops sending.
-const syncPush = () => {
+// Reminders while the app is closed were removed (release 97): a subscription left from before (or
+// brought back by an old backup) is cancelled, so the server stops sending. away.js is loaded on its
+// own: if a content blocker keeps that file away, the rest of the app still opens.
+const dropPush = () => {
   if (!state.settings.notify.push) return;
   import('./away.js').then((m) => m.disablePush()).catch(() => {});
 };
-let pushPending = false;
-
-let pushTimer;
 onChange(() => {
   applyTheme();
   renderTabs();
-  // The reminders may have changed (times, switches, a khatma): send them again, a moment later.
-  clearTimeout(pushTimer);
-  pushPending = true;
-  pushTimer = setTimeout(() => {
-    pushPending = false;
-    syncPush();
-  }, 1500);
+  dropPush();
 });
 
-setInterval(() => {
-  try {
-    checkReminders(); // also while hidden, for as long as the system keeps the app alive
-  } catch (e) {
-    console.warn(e); // a reminder that cannot be read must not stop the countdowns below
-  }
+// Each second: the page's countdowns; and the page drawn again when the day it shows is over, or its moment
+// has passed. Not while something is being written (busy): the next second is soon enough.
+const beat = () => {
   if (document.visibilityState !== 'visible') return;
   checkTimers();
   const newDay = shownDay !== today().key && DAY_PAGES.test(location.hash);
-  // Not while something is being written (busy): the next second is soon enough.
   if ((current?.tick?.() === 'rerender' || newDay) && !busy()) route();
-}, 1000);
-
-// Leaving the app: send a change not yet sent now, before the system stops the app.
-const flushPush = () => {
-  if (!pushPending) return;
-  clearTimeout(pushTimer);
-  pushPending = false;
-  syncPush();
 };
-window.addEventListener('pagehide', flushPush);
+setInterval(beat, 1000);
 
 // Moving between screens replaces the page in the history instead of adding to it, so the
 // iPhone's swipe from the edge does not go back to the screen before; the back buttons lead along the
@@ -546,22 +523,15 @@ document.addEventListener('click', (e) => {
 }
 
 // Back to the app after a long sleep (iOS may resume it without a visibility change, or from its
-// page cache): a new day, or a new moment, draws the screen again at once.
-const wake = () => {
-  if (document.visibilityState !== 'visible') return;
-  if (current?.tick?.() === 'rerender' && !busy()) route();
-};
-window.addEventListener('pageshow', wake);
-window.addEventListener('focus', wake);
+// page cache): a new day, or a new moment, draws the screen again at once. Otherwise the page stays
+// as it was left, with the answers opened in it and its cards where they were.
+window.addEventListener('pageshow', beat);
+window.addEventListener('focus', beat);
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return flushPush();
-  // Back from another app (say, after copying a dua): a sheet being written stays as it is.
-  if (current?.tick && !busy()) route();
+  if (document.visibilityState !== 'visible') return;
+  beat();
   checkForUpdate();
-  checkTimers();
-  checkReminders();
-  syncPush();
   // The screen lock is dropped when the app is hidden; take it again for a running timer
   // or the full-screen clock.
   if (anyTimerRunning() || state.settings.awake || document.querySelector('.clock-full')) keepAwake(true);
@@ -569,7 +539,7 @@ document.addEventListener('visibilitychange', () => {
 
 registerServiceWorker();
 keepOffline();
-syncPush();
+dropPush();
 persistStorage();
 installHint();
 document.documentElement.classList.add('ready');
@@ -584,8 +554,11 @@ function fixDigits(root) {
   if (!latinDigits() || !root) return;
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) if (ARABIC.test(n.nodeValue) && !editable(n)) n.nodeValue = toLatin(n.nodeValue);
-  for (const el of root.querySelectorAll?.('input[placeholder], [aria-label]') || []) {
+  for (const el of [root, ...(root.querySelectorAll?.('input[placeholder], [aria-label]') || [])]) {
+    if (!el.getAttribute) continue;
     if (el.placeholder && ARABIC.test(el.placeholder)) el.placeholder = toLatin(el.placeholder);
+    const label = el.getAttribute('aria-label');
+    if (label && ARABIC.test(label)) el.setAttribute('aria-label', toLatin(label));
   }
 }
 new MutationObserver((list) => {

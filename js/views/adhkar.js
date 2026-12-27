@@ -411,7 +411,7 @@ export function editCustom(item, onDone, preset = {}) {
         const b = e.target.closest('[data-t]');
         if (!b) return;
         $$('.chip-opt', el).forEach((x) => x.classList.toggle('on', x === b));
-        form.target.value = b.dataset.t === '0' ? '' : b.dataset.t;
+        form.target.value = b.dataset.t === '0' ? '' : fieldNum(b.dataset.t);
       });
       form.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -543,6 +543,7 @@ const T_BGS = [
   { id: 'light', name: 'فاتح', css: '#f7f7f9', light: true },
 ];
 const T_INKS = ['#ffffff', '#e3c27a', '#a7f3d0', '#bae6fd', '#fbcfe8', '#fde68a', '#0f5c4d', '#7a4b12', '#1e293b', '#000000'];
+const T_INK_NAMES = ['أبيض', 'ذهبي', 'أخضر فاتح', 'سماوي', 'وردي', 'أصفر فاتح', 'أخضر داكن', 'بني', 'كحلي', 'أسود'];
 const DIM_STEPS = [0, 30, 50, 70];
 const DIM_MAX = 85;
 // Fonts whose vowel marks push the words off their line in Safari: the dhikr is shown bare in them.
@@ -844,7 +845,7 @@ export function renderTasbeeh(view, mineId) {
     $('[data-phrase]', view).style.fontSize = `${box.fontSize}px`;
   };
 
-  const reset = async (now = false) => {
+  const reset = () => {
     if (group) group.i = 0;
     src.reset();
     save();
@@ -1172,7 +1173,7 @@ function tasbeehLook(redraw, box = state.tasbeeh) {
           <h4 class="sheet-sub">لون الذكر</h4>
           <div class="swatches">
             <button class="swatch auto ${!t.ink ? 'on' : ''}" data-ink="" aria-label="تلقائي" title="تلقائي">${icon('reset', 16)}</button>
-            ${T_INKS.map((c) => `<button class="swatch ${t.ink === c ? 'on' : ''}" data-ink="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}
+            ${T_INKS.map((c, i) => `<button class="swatch ${t.ink === c ? 'on' : ''}" data-ink="${c}" style="background:${c}" aria-label="${T_INK_NAMES[i]}" title="${T_INK_NAMES[i]}"></button>`).join('')}
           </div>
           ${slider('fontSize', 'حجم الذكر', FONT_MIN, FONT_MAX, 1)}
           ${slider('counterSize', 'حجم العدّاد', 0.6, 1.4, 0.05)}
