@@ -24,6 +24,7 @@ import * as debts from './views/debts.js';
 import * as subs from './views/subs.js';
 import * as datecalc from './views/datecalc.js';
 import * as rawatib from './views/rawatib.js';
+import * as dayView from './views/day.js';
 import * as account from './views/account.js';
 import * as prayersView from './views/prayers.js';
 import * as breathe from './views/breathe.js';
@@ -93,6 +94,8 @@ const ROUTES = [
   [/^#\/walk$/, 'tools', (v) => tools.renderWalk(v)],
   [/^#\/focus$/, 'tools', (v) => tools.renderFocus(v)],
   [/^#\/nahy$/, 'tools', (v) => tools.renderNahy(v)],
+  [/^#\/day$/, 'tools', (v) => dayView.render(v)],
+  [/^#\/jumuah$/, 'tools', (v) => dayView.renderJumuah(v)],
   [/^#\/sahw$/, 'tools', (v) => tools.renderSahw(v)],
   [/^#\/khatma$/, 'khatma', (v) => khatma.render(v)],
   [/^#\/debts$/, 'debts', (v) => debts.render(v)],
@@ -149,7 +152,7 @@ function follow(to) {
   return y;
 }
 // Screens whose content depends on the day: drawn again when it changes while they are open.
-const DAY_PAGES = /^#\/(mine|notebook|adhkar|mathur|ruqyah|karb|masjid|worship|prayers|ends|calendar|khatma|debts|subs$|ahzab|baqarah|rawatib|qailulah|nahy|tasbeeh|ramadan|khuff|zakat|safar)\b/;
+const DAY_PAGES = /^#\/(mine|notebook|adhkar|mathur|ruqyah|karb|masjid|worship|prayers|ends|calendar|khatma|debts|subs$|ahzab|baqarah|rawatib|qailulah|nahy|day|jumuah|tasbeeh|ramadan|khuff|zakat|safar)\b/;
 
 function route() {
   const hash = location.hash || '#/home';

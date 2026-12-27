@@ -50,6 +50,8 @@ export const TOOLS = [
   ['#/prayers', 'مواقيت الصلاة', 'مواقيت اليوم والأيام القادمة، والإقامة', 'f-mosque', 'indigo'],
   ['#/ends', 'خروج الصلوات', 'متى ينتهي وقت كل صلاة، بأدلته', 'f-clock_alarm', 'amber'],
   ['#/khatma', 'ختماتي', 'موضعك في كل ختمة وورد اليوم', 'f-book_open', 'indigo'],
+  ['#/day', 'أعمال اليوم والليلة', 'السنن والأذكار على ساعات يومك', 'f-clipboard_task', 'emerald'],
+  ['#/jumuah', 'ساعات الجمعة', 'الساعات الخمس للتبكير في موقعك', 'f-calendar_clock', 'sky'],
   ['#/rawatib', 'النوافل', 'ثنتا عشرة ركعة قبل الفرائض وبعدها', 'f-ribbon_star', 'teal'],
   ['#/subs', 'اشتراكاتي', 'ما تدفعه بانتظام، ومتى يتجدد', 'f-calendar_sync', 'violet'],
   ['#/debts', 'الديون', 'ما عليّ وما لي، وتواريخ الاستحقاق', 'f-coin_multiple', 'amber'],
@@ -68,7 +70,7 @@ export const TOOLS = [
 // The tools in five kinds; within each the user's order holds, and hidden ones are left out.
 export const TOOL_GROUPS = [
   ['الأذكار والبحث', 'f-beads', ['#/mathur', '#/search']],
-  ['صلاتي', 'f-rug', ['#/prayers', '#/ends', '#/nahy', '#/rawatib', '#/ramadan', '#/khuff', '#/safar', '#/sahw']],
+  ['صلاتي', 'f-rug', ['#/day', '#/prayers', '#/ends', '#/jumuah', '#/nahy', '#/rawatib', '#/ramadan', '#/khuff', '#/safar', '#/sahw']],
   ['القرآن', 'f-book_open', ['#/khatma', '#/ahzab']],
   ['حاسبات', 'f-calculator', ['#/zakat', '#/vat', '#/tip', '#/datecalc', '#/timecalc', '#/timeconv', '#/debts', '#/subs']],
   ['الوقت والإنجاز', 'f-clock_alarm', ['#/stopwatch', '#/pomodoro', '#/clock', '#/focus']],

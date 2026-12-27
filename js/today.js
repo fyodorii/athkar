@@ -11,7 +11,7 @@ export const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 let cache = { key: '', value: null };
 
-function timesFor(day) {
+export function timesFor(day) {
   const s = state.settings;
   return dayTimes(day, s, hijri(day, s.hijriAdjust).month === 9);
 }
