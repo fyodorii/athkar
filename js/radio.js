@@ -90,14 +90,16 @@ export function pause() {
 
 export function resume() {
   if (!audio || !current) return;
-  // A recording goes on where it was paused; a live stream resumes at the live point.
-  if (current.clip) {
-    set('loading');
-    return tryPlay();
+  // A recording goes on where it was paused; a live stream resumes at the live point. After an error the address
+  // is asked for anew: the element does not try a second time by itself.
+  if (!current.clip) audio.src = current.url;
+  else if (audio.error) {
+    const at = audio.currentTime;
+    audio.src = current.url;
+    if (at) audio.currentTime = at;
   }
-  audio.src = current.url;
   set('loading');
-  tryPlay();
+  return tryPlay();
 }
 
 // Play, showing an error only for a real failure: another station, a pause or a stop before

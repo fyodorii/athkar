@@ -64,7 +64,7 @@ export function render(view) {
   const dateRow = (key, label) => `<div class="row tc-row">
       <span class="row-label">${label}</span>
       <span class="tc-fields">
-        <input type="date" data-f="${key}Date" value="${f[`${key}Date`]}" aria-label="${label}: التاريخ">
+        <input type="date" max="9999-12-31" data-f="${key}Date" value="${f[`${key}Date`]}" aria-label="${label}: التاريخ">
         <input type="time" step="${c.precise ? 1 : 60}" data-f="${key}Time" value="${f[`${key}Time`]}" aria-label="${label}: الوقت">
       </span>
     </div>`;

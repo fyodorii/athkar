@@ -48,7 +48,8 @@ export function render(view) {
         <small>${icon(PRAYER_ICONS[n.key] || 'clock', 16)} الصلاة القادمة</small>
         <b>${n.name}</b>
         <strong data-left>${countdown(n.at - now)}</strong>
-        <span>${clockText(n.hours, s.clock24)}${e ? ` · <em data-end>${endLabel(e)} ${countdown(e.at - now)}</em>` : ''}</span>
+        <span>${clockText(n.hours, s.clock24)}</span>
+        ${e ? `<em data-end>${endLabel(e)} ${countdown(e.at - now)}</em>` : ''}
       </section>
       <div class="pday pt-day">
         <button class="icon-btn ghost sm flip" data-off="-1" aria-label="اليوم السابق">${icon('chevron', 20)}</button>
@@ -97,7 +98,6 @@ export function render(view) {
     else if (end || e) draw();
   });
 }
-
 
 // What the two parts of a prayer's time mean (الشرح الكبير على المقنع).
 const KINDS = [

@@ -23,7 +23,7 @@ import { ordered } from '../order.js';
 // The home's sections, in the order the user can change (settings → «الترتيب والتخصيص»).
 export const SECTIONS = [
   ['now', 'الوقت الآن', 'f-clock'],
-  ['wudu', 'الوضوء', 'drop'],
+  ['wudu', 'الوضوء', 'f-drop'],
   ['shortcuts', 'الاختصارات', 'f-toolbox'],
   ['khatma', 'ختمتي', 'f-book_open'],
   ['prayers', 'مواقيت الصلاة', 'm-dhuhr'],

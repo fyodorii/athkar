@@ -658,6 +658,7 @@ select, input[type='time'] {
   top: calc(var(--safe-top) + 10px);
   left: 50%;
   z-index: 80;
+  width: max-content; /* from the middle on, only half the screen is left for it otherwise */
   max-width: min(92vw, 520px);
   padding: 12px 18px;
   border-radius: 18px;
@@ -1445,7 +1446,6 @@ html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adju
 /* ---------- Version 21: the home page in sections, tasbeeh groups, sharing ---------- */
 .h-title { margin-top: 6px; }
 
-.tsb-steps button { flex: 1; max-width: 150px; padding: 9px 12px; }
 .grp { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 4px; margin-bottom: 8px; border-radius: 18px; background: var(--bg-2); }
 .grp-go { flex: 1; display: grid; padding: 8px 12px; text-align: right; min-width: 0; }
 .grp-go b { font-size: 17px; }
@@ -3426,3 +3426,21 @@ a.hx-now > .ic { flex: none; }
 .f-grid button.on small { padding-inline-end: 26px; }
 /* The next payment is told whole, on a second line where it is long. */
 .sb-next-row .row-value { white-space: normal; text-align: end; }
+
+/* ---------- Release 156: review ---------- */
+/* The round button stands above the player's bar, not under it. */
+body:has(.mini:not([hidden])) .fab { bottom: calc(86px + var(--safe-bottom)); }
+/* A number longer than its place goes on under itself, not off the page. */
+.conv-v { min-width: 0; overflow-wrap: anywhere; text-align: end; }
+/* The colours to choose from are shown as they will be read: the light theme's or the dark one's; all on one line. */
+.q-colors { gap: clamp(6px, 2.4vw, 10px); flex-wrap: nowrap; }
+.q-colors button { --c: var(--c1); position: relative; flex: 0 1 38px; min-width: 0; height: auto; aspect-ratio: 1; padding: 0; }
+.q-colors button::after { content: ''; position: absolute; inset: -6px -3px; }
+[data-theme='dark'] .q-colors button { --c: var(--c2); color: #14201c; }
+/* What is left of the prayer now stands on its own line under the next prayer's time. */
+.pt-hero em[data-end] { font-size: 14px; opacity: 0.9; text-wrap: balance; }
+/* The sun's arc shrinks with a phone's width, its letters do not; the noon line passes behind its name. */
+@media (max-width: 520px) { .nap-svg .hnum { font-size: 14px; } .nap-svg .lbl { font-size: 16.5px; } .nap-svg .lbl-s { font-size: 15px; } }
+.nap-svg .lbl-s { paint-order: stroke; stroke: var(--card); stroke-width: 7px; stroke-linejoin: round; }
+/* A subscription's name (forty letters at most) is told whole, on another line where it is long. */
+.sb-text b, .sb-next > span:nth-child(2) b { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.4; }

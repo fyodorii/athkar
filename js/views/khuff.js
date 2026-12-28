@@ -59,7 +59,7 @@ export function render(view) {
   };
 
   view.innerHTML = `
-    ${pageHeader('المسح على الخفين', { back: '#/tools', sub: 'متى تنتهي المدة، وأحكامه بنصوص العلماء' })}
+    ${pageHeader('المسح على الخفين', { back: '#/tools', sub: 'متى تنتهي المدة، وأحكام المسح' })}
     <div data-timer></div>
     <section class="card kf-terms">
       <h4 class="rl-head">${icon('check', 18)} شروط المسح</h4>

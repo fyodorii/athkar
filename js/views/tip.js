@@ -35,11 +35,11 @@ export function render(view) {
     const s = sums();
     const cur = symbol(t.currency);
     view.innerHTML = `
-      ${pageHeader('حاسبة البقشيش', { back: '#/tools', sub: 'احسب الإكرامية، وقسّم الفاتورة على الحاضرين' })}
+      ${pageHeader('حاسبة البقشيش', { back: '#/tools', sub: 'احسب الإكرامية، وقسّم الفاتورة' })}
       <section class="card tip-in">
         <label class="field"><span>قيمة الفاتورة</span>
           <span class="conv-row">
-            <input data-bill inputmode="decimal" value="${esc(fieldNum(t.bill))}" dir="ltr" placeholder="${num('0.00')}">
+            <input data-bill inputmode="decimal" maxlength="14" autocomplete="off" value="${esc(fieldNum(t.bill))}" dir="ltr" placeholder="${num('0.00')}">
             <button class="btn ghost conv-unit" data-cur>${cur} ${icon('chevron', 16, 'muted')}</button>
           </span></label>
       </section>
@@ -51,7 +51,7 @@ export function render(view) {
         </div>
         <div class="row">
           <span class="row-label">نسبة أخرى<small>اكتب النسبة التي تريدها</small></span>
-          <span class="tip-custom"><input data-custom inputmode="decimal" dir="ltr" value="${fieldNum(t.custom || '')}" placeholder="${num(0)}"><small>٪</small></span>
+          <span class="tip-custom"><input data-custom inputmode="decimal" dir="ltr" maxlength="6" autocomplete="off" value="${fieldNum(t.custom || '')}" placeholder="${num(0)}"><small>٪</small></span>
         </div>
         <div class="row">
           <span class="row-icon">${icon('f-people', 20)}</span>

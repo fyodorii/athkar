@@ -4,9 +4,6 @@ import { icon } from './icons.js';
 import { state } from './store.js';
 import { APP_NAME } from './config.js';
 
-// Font stacks the user can pick in the settings (each falls back for missing glyphs such as ﷺ).
-// The same stacks are in index.html, for the first paint.
-const SYS = "-apple-system, 'SF Arabic', 'Geeza Pro', system-ui, sans-serif";
 // The app colours, chosen in the settings: [id, name, the light theme's main colour].
 // Their full palettes (light and dark) are in css/app.css under [data-accent].
 export const ACCENTS = [
@@ -20,6 +17,9 @@ export const ACCENTS = [
   ['graphite', 'رمادي', '#3d4a5c'],
 ];
 
+// Font stacks the user can pick in the settings (each falls back for missing glyphs such as ﷺ).
+// The same stacks are in index.html, for the first paint.
+const SYS = "-apple-system, 'SF Arabic', 'Geeza Pro', system-ui, sans-serif";
 export const FONTS = {
   tajawal: `'Tajawal', ${SYS}`,
   cairo: `'Cairo', ${SYS}`,
@@ -35,7 +35,7 @@ export const FONTS = {
   messiri: `'El Messiri', ${SYS}`,
   readex: `'Readex', ${SYS}`,
   naskh: "'Noto Naskh', 'Amiri', serif",
-  apple: "-apple-system, 'SF Arabic', 'Geeza Pro', system-ui, sans-serif",
+  apple: SYS,
 };
 export const FONT_NAMES = {
   tajawal: 'تجوال',
@@ -123,6 +123,7 @@ export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 // Brings an element of the page into sight, marked for a moment, and holds it there until the first touch: the
 // verses' fonts come after their page, and the lines above it grow with them.
 export function showAt(el) {
+  if (!el) return;
   const show = () => {
     if (!el.isConnected) return free();
     el.classList.remove('flash');
@@ -187,6 +188,7 @@ const plain = (text) => String(text).replace(/[\u00A0 ]([\uFC00-\uFD1D])/g, (m, 
 
 export async function copyText(text) {
   text = plain(text);
+  let done = true;
   try {
     await navigator.clipboard.writeText(text);
   } catch (e) {
@@ -197,10 +199,10 @@ export async function copyText(text) {
     ta.style.opacity = '0';
     document.body.appendChild(ta);
     ta.select();
-    document.execCommand('copy');
+    done = document.execCommand('copy');
     ta.remove();
   }
-  toast(`${icon('check', 18)} نُسخ النص`);
+  toast(done ? `${icon('check', 18)} نُسخ النص` : 'تعذّر النسخ على هذا الجهاز');
 }
 
 export async function shareText(text) {
@@ -216,14 +218,15 @@ export async function shareText(text) {
   copyText(body);
 }
 
-// Bottom sheet. `content` is HTML; `onMount(sheetEl, close)` wires it up.
-export function openSheet(content, onMount, { title = '' } = {}) {
+// Bottom sheet. `content` is HTML; `onMount(sheetEl, close)` wires it up, and `onClose` runs once however it is
+// closed. `label` is what one without a title is read as.
+export function openSheet(content, onMount, { title = '', label = 'خيارات', onClose } = {}) {
   const root = $('#sheet-root');
   const wrap = document.createElement('div');
   wrap.className = 'sheet-wrap';
   wrap.innerHTML = `
     <div class="sheet-backdrop"></div>
-    <div class="sheet" role="dialog" aria-modal="true" tabindex="-1">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title || label)}" tabindex="-1">
       <div class="sheet-grip"></div>
       ${title ? `<div class="sheet-head"><h3 class="${script(title)}">${esc(title)}</h3><button class="icon-btn ghost" data-close aria-label="إغلاق">${icon('close', 20)}</button></div>` : ''}
       <div class="sheet-body">${content}</div>
@@ -245,6 +248,7 @@ export function openSheet(content, onMount, { title = '' } = {}) {
       wrap.remove();
       if (!root.children.length) document.body.classList.remove('sheet-open');
     }, 260);
+    onClose?.();
   };
   wrap.querySelector('.sheet-backdrop').addEventListener('click', close);
   wrap.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));
@@ -274,7 +278,6 @@ export function closeSheets() {
 
 export function confirmSheet(message, { ok = 'حذف', danger = true } = {}) {
   return new Promise((resolve) => {
-    let answered = false;
     openSheet(
       `<p class="confirm-text ${script(message)}">${esc(message)}</p>
        <div class="sheet-actions">
@@ -283,19 +286,11 @@ export function confirmSheet(message, { ok = 'حذف', danger = true } = {}) {
        </div>`,
       (el, close) => {
         el.querySelector('[data-ok]').addEventListener('click', () => {
-          answered = true;
           resolve(true);
           close();
         });
-        el.querySelectorAll('[data-close]').forEach((b) =>
-          b.addEventListener('click', () => {
-            if (!answered) resolve(false);
-          })
-        );
-        el.parentElement.querySelector('.sheet-backdrop').addEventListener('click', () => {
-          if (!answered) resolve(false);
-        });
-      }
+      },
+      { label: message, onClose: () => resolve(false) } // a refusal, unless it was answered above
     );
   });
 }
@@ -303,7 +298,7 @@ export function confirmSheet(message, { ok = 'حذف', danger = true } = {}) {
 // Segmented control linking sibling pages (e.g. الأذكار | أذكاري | المسبحة).
 export function segmented(items, active) {
   return `<div class="segmented" role="tablist">${items
-    .map(([href, label]) => `<a href="${href}" role="tab" class="${href === active ? 'on' : ''}">${esc(label)}</a>`)
+    .map(([href, label]) => `<a href="${href}" role="tab" aria-selected="${href === active}" class="${href === active ? 'on' : ''}">${esc(label)}</a>`)
     .join('')}</div>`;
 }
 

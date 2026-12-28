@@ -99,6 +99,22 @@ export function render(view) {
     </section>`;
   };
 
+  const hawlLabel = () => {
+    const day = parse(z.hawl);
+    return `بلغ مالك النصاب يوم ${weekday(day)}، ${calendar === 'h' ? gregText(day) : hijriText(day, adj)}`;
+  };
+  // The end of the year that began that day, or the one the zakat is due at next.
+  const hawlDue = () => {
+    const y = year();
+    const future = y.left > 356;
+    return y.passed
+      ? `<div class="zk-due done"><small>تمّ الحول يوم ${weekday(y.last)}</small><b>${hijriText(y.last, adj)}</b><span>${gregText(y.last)}</span>
+          ${y.passed > 1 ? `<p>مضت على هذا التاريخ ${counted(y.passed, 'سنة', 'سنتان هجريتان', 'سنوات هجرية', 'سنة هجرية')}. إن كنت أخرجت زكاتها فاضغط الزر ليبدأ الحول من آخرها.</p>` : ''}
+          <button class="btn primary wide" data-hawl="paid">${icon('check', 18)} أخرجت الزكاة</button></div>`
+      : `<div class="zk-due"><small>${future ? 'هذا اليوم لم يأتِ بعد. موعد الزكاة بعده بسنة' : 'موعد الزكاة'}</small><b>${hijriText(y.due, adj)}</b><span>${weekday(y.due)}، ${gregText(y.due)}</span>
+          ${future ? '' : `<i class="rm-bar"><u style="--p:${y.part}%"></u></i>`}<em>باقي ${daysText(y.left)}</em></div>`;
+  };
+  const opts = (n, sel, text = num) => Array.from({ length: n }, (_, i) => `<option value="${i + 1}" ${i + 1 === sel ? 'selected' : ''}>${text(i + 1)}</option>`).join('');
   const hawlCard = () => {
     const now = today().day;
     if (!z.hawl) {
@@ -106,16 +122,12 @@ export function render(view) {
         <p class="hint">متى بلغ مالك النصاب أول مرة؟ تجب زكاته إذا مرّت عليه سنة هجرية كاملة من ذلك اليوم.</p>
         <button class="btn primary wide" data-hawl="now">${icon('calendar', 18)} حدّد اليوم</button>`;
     }
-    const day = parse(z.hawl);
-    const y = year();
-    const h = hijri(day, adj);
-    const opts = (n, sel, text = num) => Array.from({ length: n }, (_, i) => `<option value="${i + 1}" ${i + 1 === sel ? 'selected' : ''}>${text(i + 1)}</option>`).join('');
+    const h = hijri(parse(z.hawl), adj);
     const last = Math.max(h.year, hijri(now, adj).year);
     const years = Array.from({ length: Math.max(30, last - h.year + 5) }, (_, i) => last - i);
-    const future = y.left > 356;
     return `<div class="dc-date-top"><h4 class="rl-head">${icon('calendar', 18)} الحول</h4>
         <div class="seg-mini" role="group" aria-label="التقويم"><button class="${calendar === 'h' ? 'on' : ''}" data-cal="h">هجري</button><button class="${calendar === 'g' ? 'on' : ''}" data-cal="g">ميلادي</button></div></div>
-      <small class="zk-lab">بلغ مالك النصاب يوم ${weekday(day)}، ${calendar === 'h' ? gregText(day) : hijriText(day, adj)}</small>
+      <small class="zk-lab">${hawlLabel()}</small>
       ${
         calendar === 'g'
           ? `<label class="dc-edit">${icon('edit', 18)}<input type="date" value="${z.hawl}" max="${dayKey(now)}" data-start aria-label="يوم بلوغ النصاب"></label>`
@@ -125,14 +137,7 @@ export function render(view) {
               <select name="y" aria-label="السنة">${years.map((v) => `<option value="${v}" ${v === h.year ? 'selected' : ''}>${num(v)}</option>`).join('')}</select>
             </div>`
       }
-      ${
-        y.passed
-          ? `<div class="zk-due done"><small>تمّ الحول يوم ${weekday(y.last)}</small><b>${hijriText(y.last, adj)}</b><span>${gregText(y.last)}</span>
-              ${y.passed > 1 ? `<p>مضت على هذا التاريخ ${counted(y.passed, 'سنة', 'سنتان هجريتان', 'سنوات هجرية', 'سنة هجرية')}. إن كنت أخرجت زكاتها فاضغط الزر ليبدأ الحول من آخرها.</p>` : ''}
-              <button class="btn primary wide" data-hawl="paid">${icon('check', 18)} أخرجت الزكاة</button></div>`
-          : `<div class="zk-due"><small>${future ? 'هذا اليوم لم يأتِ بعد. موعد الزكاة بعده بسنة' : 'موعد الزكاة'}</small><b>${hijriText(y.due, adj)}</b><span>${weekday(y.due)}، ${gregText(y.due)}</span>
-              ${future ? '' : `<i class="rm-bar"><u style="--p:${y.part}%"></u></i>`}<em>باقي ${daysText(y.left)}</em></div>`
-      }
+      ${hawlDue()}
       <button class="link zk-clear" data-hawl="off">إلغاء حساب الحول</button>`;
   };
 
@@ -144,6 +149,21 @@ export function render(view) {
     }
   };
   const drawHawl = () => ($('[data-hawl-card]', view).innerHTML = hawlCard());
+  // The day chosen in its own field, which is not drawn again: that would close the phone's calendar, and end the
+  // typing of a date at its first part.
+  const showHawl = () => {
+    const card = $('[data-hawl-card]', view);
+    const box = $('[data-start-h]', card);
+    if (box) {
+      const h = hijri(parse(z.hawl), adj);
+      const len = hijriMonthLength(h.year, h.month, adj);
+      const days = $('[name="d"]', box);
+      if (days.options.length !== len) days.innerHTML = opts(len, h.day);
+      for (const [k, v] of [['d', h.day], ['m', h.month], ['y', h.year]]) $(`[name="${k}"]`, box).value = v;
+    }
+    $('.zk-lab', card).textContent = hawlLabel();
+    $('.zk-due', card).outerHTML = hawlDue();
+  };
 
   const draw = () => {
     for (const k of Object.keys(shown)) delete shown[k];
@@ -187,10 +207,10 @@ export function render(view) {
   };
   draw();
 
-  const setStart = (day) => {
+  const setStart = (day, show = drawHawl) => {
     z.hawl = dayKey(day);
     save();
-    drawHawl();
+    show();
     update();
   };
 
@@ -210,15 +230,18 @@ export function render(view) {
       return update();
     }
     if (e.target.matches('[data-start]')) {
-      if (e.target.value) setStart(parse(e.target.value));
+      if (e.target.value >= '1900') setStart(parse(e.target.value), showHawl); // not a year half typed
       return;
     }
     const box = e.target.closest('[data-start-h]');
     if (!box) return;
     const [d, m, y] = ['d', 'm', 'y'].map((n) => Number($(`[name="${n}"]`, box).value));
     const day = fromHijri(y, m, Math.min(d, hijriMonthLength(y, m, adj)), adj);
-    if (day) setStart(day);
+    if (day) setStart(day, showHawl);
   };
+  // The day's field left empty shows the day that counts.
+  const leave = (e) => e.target.matches('[data-start]') && (e.target.value = z.hawl);
+  view.addEventListener('focusout', leave);
   view.onclick = async (e) => {
     const cal = e.target.closest('[data-cal]');
     if (cal) {
@@ -263,4 +286,5 @@ export function render(view) {
       { title: 'اختر العملة' }
     );
   };
+  return { destroy: () => view.removeEventListener('focusout', leave) };
 }

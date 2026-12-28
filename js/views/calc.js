@@ -21,11 +21,11 @@ export function renderVat(view) {
       ${pageHeader('حاسبة الضريبة', { back: '#/tools', sub: 'ضريبة القيمة المضافة في السعودية ١٥٪' })}
       <section class="card vt">
         <div class="seg-tabs">
-          <button class="${mode === 'add' ? 'on' : ''}" data-mode="add">إضافة الضريبة <span class="nw">(× ١٫١٥)</span></button>
+          <button class="${mode === 'add' ? 'on' : ''}" data-mode="add">إضافتها <span class="nw">(× ١٫١٥)</span></button>
           <button class="${mode === 'out' ? 'on' : ''}" data-mode="out">استخراجها <span class="nw">(÷ ١٫١٥)</span></button>
         </div>
         <label class="field"><span>${mode === 'add' ? 'المبلغ قبل الضريبة (ر.س)' : 'المبلغ شامل الضريبة (ر.س)'}</span>
-          <input data-amount inputmode="decimal" placeholder="${num('0.00')}" value="${esc(fieldNum(value))}" dir="ltr"></label>
+          <input data-amount inputmode="decimal" maxlength="14" autocomplete="off" placeholder="${num('0.00')}" value="${esc(fieldNum(value))}" dir="ltr"></label>
         <div class="vt-out">
           <div><small>قبل الضريبة</small><b data-o="net">${money(net)}</b></div>
           <div class="vat"><small>الضريبة ١٥٪</small><b data-o="vat">${money(vat)}</b></div>

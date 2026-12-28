@@ -11,7 +11,6 @@ import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwi
 import * as notebook from './notebook.js';
 import { qcfRuns, qcfVerse } from '../qcf.js';
 
-
 // ---- Morning, evening, sleep and waking: tap a card to count it down ----
 
 export const WIRDS = ['morning', 'evening', 'sleep', 'waking'];
@@ -341,7 +340,7 @@ function mineCard(c) {
     <div class="mine-foot">
       <span class="mine-num"><b>${num(n)}</b><small>${c.target ? `من ${num(c.target)}` : 'عدد مفتوح'}</small></span>
       <span class="mine-total">المجموع ${num(c.total || 0)}</span>
-      <span class="mine-go" role="button" aria-label="عُدّ هذا الذكر">${done ? `${icon('check', 16)} تمّ` : `عُدّ ${icon('chevron', 16)}`}</span>
+      <button class="mine-go" aria-label="عُدّ هذا الذكر">${done ? `${icon('check', 16)} تمّ` : `عُدّ ${icon('chevron', 16)}`}</button>
     </div>
     ${c.target ? `<i class="mine-bar"><i style="width:${share * 100}%"></i></i>` : ''}
     <button class="icon-btn ghost sm more" data-more aria-label="خيارات">${icon('more', 20)}</button>
@@ -744,7 +743,7 @@ export function renderTasbeeh(view, mineId) {
     } else if (d === 'vibrate') {
       state.settings.haptics = !state.settings.haptics;
       if (state.settings.haptics) haptic(30, true);
-    } else if (d === 'reset') return reset(true);
+    } else if (d === 'reset') return reset();
     else if (d === 'share') return shareSheet();
     else if (d === 'settings') {
       setDrawer(false);
@@ -793,7 +792,7 @@ export function renderTasbeeh(view, mineId) {
   };
   paint();
 
-  const tap = (x, y) => {
+  const tap = () => {
     if (wird && src.count() >= src.target()) return; // said its number: nothing more to count
     if (t.tapSound || (t.alertSound && (t.alerts.length || group))) unlockAudio(); // sound needs a touch to start
     if (t.tapSound) tick();
@@ -993,7 +992,7 @@ export function renderTasbeeh(view, mineId) {
     if (e.target.closest('[data-reset]')) return reset();
     if (e.target.closest('[data-settings]')) return settings();
     if (e.target.closest('[data-ui], a, button')) return;
-    tap(e.clientX, e.clientY);
+    tap();
   };
 
   // Pinch on iPhone (Safari's gesture events) resizes the dhikr text.
