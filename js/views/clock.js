@@ -115,7 +115,7 @@ export function render(view) {
   const faceStyle = () => `background:${colour(c.bg)};color:${inkOf(c)}`;
   const draw = () => {
     view.innerHTML = `
-      ${pageHeader('الساعة', { back: '#/tools', sub: 'ساعة بملء الشاشة، للمكتب أو بجوارك في الليل' })}
+      ${pageHeader('الساعة', { back: '#/tools', sub: 'ساعة بملء الشاشة، للمكتب والليل' })}
       <section class="card clock-card">
         <div class="card-head"><h2>${icon('clock', 18)} معاينة</h2><small class="muted">${STYLES.find(([id]) => id === c.style)[1]}</small></div>
         <div class="clock-face preview" data-face style="${faceStyle()}">${face(c)}</div>
@@ -185,6 +185,7 @@ export function render(view) {
     full.className = 'clock-full';
     full.innerHTML = `<button class="icon-btn ghost clock-close" data-close aria-label="إغلاق">${icon('close', 22)}</button>
       <div class="clock-face" data-face style="${faceStyle()}">${face(c)}</div>`;
+    full.close = closeFull; // for the Escape key (js/app.js)
     document.body.appendChild(full);
     document.body.classList.add('sheet-open');
     paint(true);
@@ -195,15 +196,23 @@ export function render(view) {
       full.classList.toggle('bare');
     };
     keepAwake(true);
-    document.documentElement.requestFullscreen?.().catch(() => {});
+    // On Android it also turns with the phone, though the app itself is kept upright (manifest).
+    document.documentElement
+      .requestFullscreen?.()
+      .then(() => (full ? screen.orientation?.lock?.('any') : document.exitFullscreen())) // closed meanwhile
+      .catch(() => {});
   };
+  // Left by the system's own way (Escape, a swipe): the clock goes with it.
+  const onFull = () => document.fullscreenElement || closeFull();
   const closeFull = () => {
     if (!full) return;
     full.remove();
     full = null;
     document.body.classList.remove('sheet-open');
     if (!state.settings.awake) keepAwake(false);
-    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    if (!document.fullscreenElement) return;
+    screen.orientation?.unlock?.();
+    document.exitFullscreen?.().catch(() => {});
   };
 
   // The size is worked out again only when something that changes it does (the face, a
@@ -226,9 +235,11 @@ export function render(view) {
   };
   const onResize = () => paint(true);
   window.addEventListener('resize', onResize);
+  document.addEventListener('fullscreenchange', onFull);
 
   draw();
   paint(true);
+  document.fonts?.ready.then(() => faces().length && paint(true)); // measured again in its own font
   timer = setInterval(paint, 1000);
 
   view.onclick = (e) => {
@@ -282,6 +293,7 @@ export function render(view) {
     destroy: () => {
       clearInterval(timer);
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('fullscreenchange', onFull);
       closeFull();
       view.onclick = view.oninput = view.onchange = null;
     },

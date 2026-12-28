@@ -9,9 +9,9 @@ import { pageHeader } from '../ui.js';
 const RAWATIB = { fajr: ['2', ''], dhuhr: ['2 + 2', '2'], asr: ['', ''], maghrib: ['', '2'], isha: ['', '2'] };
 
 export function render(view) {
-  const info = today();
-  // The prayer of this time; before sunrise and after Isha's it is the one coming.
-  const now = Date.now() < info.times.fajr.at ? 'fajr' : info.lastPrayer.key;
+  // The prayer of this time; from midnight to its adhan, the Fajr coming.
+  const nowKey = (info = today()) => (Date.now() < info.times.fajr.at ? 'fajr' : info.lastPrayer.key);
+  const now = nowKey();
   view.innerHTML = `
     ${pageHeader('النوافل', { back: '#/home' })}
     <section class="card rw-hadith">
@@ -28,4 +28,5 @@ export function render(view) {
     </section>
     <p class="rw-total">المجموع: ${num(12)} ركعة</p>
     <a class="btn ghost wide" href="#/worship">سجّلها في المتابعة</a>`;
+  return { tick: () => (nowKey() === now ? undefined : 'rerender') };
 }

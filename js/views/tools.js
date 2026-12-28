@@ -116,7 +116,7 @@ const WHEN = {
 export function renderSahw(view) {
   const tile = ([title, sub]) => `<div><b>${esc(title)}</b><small>${esc(sub)}</small></div>`;
   view.innerHTML = `
-    ${pageHeader('سجود السهو', { back: '#/tools', sub: 'أحكامه بنصوص العلماء من المكتبة الشاملة' })}
+    ${pageHeader('سجود السهو', { back: '#/tools', sub: 'أحكامه بنصوص العلماء' })}
     <section class="card quotes">${quote(SAHW_INTRO)}</section>
     <section class="card sahw-place">
       <h4>${icon('info', 18)} متى يكون؟</h4>
@@ -179,7 +179,7 @@ export function renderNahy(view) {
   const draw = () => {
     const n = Date.now();
     view.innerHTML = `
-      ${pageHeader('أوقات النهي', { back: '#/tools', sub: 'أوقات النهي عن صلاة النافلة اليوم، وأحكامها' })}
+      ${pageHeader('أوقات النهي', { back: '#/tools', sub: 'عن صلاة النافلة اليوم، وأحكامها' })}
       <section class="card nahy-now"><div class="nap-status" data-status>${status()}</div></section>
       <section class="card nahy-list">
         ${nahyDay()
@@ -252,7 +252,7 @@ export function renderQailulah(view) {
     const running = tools().napEnd > Date.now();
     const quote = (q) => `<figure class="q"><blockquote>${esc(q.text)}</blockquote><figcaption>${esc(q.src)}</figcaption></figure>`;
     view.innerHTML = `
-      ${pageHeader('القيلولة', { back: '#/tools', sub: 'من شمس موقعك، بنصوص الفقهاء وأدلتهم' })}
+      ${pageHeader('القيلولة', { back: '#/tools', sub: 'من شمس موقعك، بنصوص الفقهاء' })}
       <section class="card nap-dial">
         ${napArc(d)}
         <div class="nap-status"><span class="pill ${pill}">الآن</span><span>${text}</span></div>

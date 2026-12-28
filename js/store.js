@@ -317,13 +317,20 @@ if (!state.migrated.r118) {
   }
 }
 
+// The one-time changes above, all of them done by now.
+const DONE = Object.keys(state.migrated);
+
 const listeners = new Set();
+let unsaved = false; // the last save was refused
 
 export function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
+    unsaved = false;
   } catch (e) {
-    // Storage full or blocked (private mode): keep working in memory.
+    // Storage full or blocked (private mode): the app keeps working in memory, and says so once (app.js).
+    if (!unsaved) setTimeout(() => window.dispatchEvent(new Event('app:unsaved')));
+    unsaved = true;
   }
   for (const fn of listeners) fn();
 }
@@ -379,4 +386,6 @@ export function importData(text) {
   if (!state.khatmas.length && old && !Array.isArray(data.khatmas)) state.khatmas.push({ id: 'k1', name: 'ختمتي', pos: old?.pos > 0 ? old.pos : 1, read: old?.read > 0 ? old.read : 0, startedAt: old?.startedAt || 0 });
   state.sync = { hash: '', at: 0 };
   save();
+  // A backup of an older release still needs some of the one-time changes, which are done as the app opens.
+  if (DONE.some((k) => !state.migrated[k])) setTimeout(() => location.reload(), 1500);
 }

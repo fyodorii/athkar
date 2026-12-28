@@ -64,7 +64,7 @@ export function render(view) {
       await fn();
       toast(`${icon('check', 18)} ${done}`);
     } catch (e) {
-      toast(e.message || 'تعذّر الاتصال');
+      toast(esc(e.message || 'تعذّر الاتصال'));
       if (e.expired) signIn('#/settings/account', true);
     }
     busy = '';
@@ -72,6 +72,7 @@ export function render(view) {
   };
 
   draw();
+  window.addEventListener('app:hold', draw);
 
   // Back from Google: who it is, and what to do with a copy already in their Drive.
   if (googleAccount().fresh) {
@@ -86,7 +87,7 @@ export function render(view) {
         draw();
       })
       .catch((e) => {
-        toast(e.message || 'تعذّر الدخول');
+        toast(esc(e.message || 'تعذّر الدخول'));
         draw();
       });
   }
@@ -114,6 +115,7 @@ export function render(view) {
   return {
     destroy() {
       open = false;
+      window.removeEventListener('app:hold', draw);
       view.onclick = view.onchange = null;
     },
   };

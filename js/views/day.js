@@ -101,7 +101,7 @@ function status(info, list) {
 
 export function render(view) {
   view.innerHTML = `
-    ${pageHeader('أعمال اليوم والليلة', { back: '#/tools', sub: 'السنن والأذكار مرتّبة على ساعات يومك في موقعك' })}
+    ${pageHeader('أعمال اليوم والليلة', { back: '#/tools', sub: 'السنن والأذكار على ساعات يومك' })}
     <section class="card dd-top" data-part></section>
     ${PARTS.map(() => '<div data-part></div>').join('')}
     ${QUOTES_NOTE}`;
@@ -165,7 +165,7 @@ export function jumuahCard(j) {
 
 export function renderJumuah(view) {
   view.innerHTML = `
-    ${pageHeader('ساعات الجمعة', { back: '#/tools', sub: 'متى تبدأ كل ساعة من ساعات التبكير في موقعك' })}
+    ${pageHeader('ساعات الجمعة', { back: '#/tools', sub: 'متى تبدأ كل ساعة من ساعات التبكير' })}
     <section class="card nahy-now" data-part></section>
     <section class="card jm-list" data-part></section>
     ${dua(JUMUAH_HADITH)}

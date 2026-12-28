@@ -48,7 +48,7 @@ function ordered(items, p) {
 }
 
 export const CATEGORIES = [
-  { id: 'morning', title: 'أذكار الصباح', subtitle: 'من الفجر إلى طلوع الشمس', icon: 'sunrise', tone: 'amber', items: ordered(MORNING, 'am') },
+  { id: 'morning', title: 'أذكار الصباح', subtitle: 'من الفجر إلى الشروق', icon: 'sunrise', tone: 'amber', items: ordered(MORNING, 'am') },
   { id: 'evening', title: 'أذكار المساء', subtitle: 'من العصر إلى الغروب', icon: 'sunset', tone: 'rose', items: ordered(EVENING, 'pm') },
   { id: 'sleep', title: 'أذكار النوم', subtitle: 'وِرد النوم قبل أن تنام', icon: 'moon', tone: 'indigo', items: SLEEP },
   {
@@ -110,7 +110,7 @@ export const CATEGORIES = [
       },
     ]),
   },
-  { id: 'karb', title: 'أدعية الكرب والهم', subtitle: 'ما كان النبي ﷺ يقوله عند الكرب', icon: 'heart', tone: 'indigo', items: list('karb', KARB) },
+  { id: 'karb', title: 'أدعية الكرب والهم', subtitle: 'ما كان النبي\u00a0ﷺ يقوله عند الكرب', icon: 'heart', tone: 'indigo', items: list('karb', KARB) },
 ];
 
 export const CATEGORY_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));

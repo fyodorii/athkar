@@ -23,9 +23,10 @@ const API = 'https://www.googleapis.com';
 
 export const googleReady = () => !!GOOGLE_CLIENT_ID;
 
-// { email, name, picture, token, expires, auto, savedAt, fileId, remoteTime, hold, interactive } or {}.
-// remoteTime: the copy's date in Drive as this device last saved or restored it. hold: there is a
-// copy this device has not seen, so nothing is saved over it until the user chooses.
+// { email, name, picture, token, expires, auto, savedAt, fileId, remoteTime, tried, hold, dirty, interactive } or {}.
+// remoteTime: the copy's date in Drive as this device last saved or restored it; tried: when it sent one whose
+// answer has not come (it may have been saved all the same). hold: there is a copy this device has not seen, so nothing is saved
+// over it until the user chooses. dirty: something changed after the last save.
 function load() {
   try {
     return JSON.parse(localStorage.getItem(KEY) || '{}') || {};
@@ -158,12 +159,19 @@ export async function finishSignIn() {
   if (!account.fresh || !hasToken()) return null;
   const me = await (await call('/oauth2/v3/userinfo')).json();
   // Another account has a copy of its own, and nothing of it was saved from here.
-  if (account.email && me.email !== account.email) keep({ fileId: '', savedAt: 0, remoteTime: '' });
+  if (account.email && me.email !== account.email) keep({ fileId: '', savedAt: 0, remoteTime: '', tried: 0 });
   keep({ fresh: false, email: me.email || '', name: me.name || '', picture: me.picture || '', auto: account.auto ?? true, hold: true });
   const file = await remoteFile();
-  const unseen = !!file && (account.remoteTime ? file.modifiedTime !== account.remoteTime : !(account.savedAt && Date.parse(file.modifiedTime) <= account.savedAt + 300000));
+  const unseen = !!file && !seen(file);
   keep({ hold: unseen });
   return { file, unseen };
+}
+
+// Whether a copy is the one this device saved or restored last.
+function seen({ modifiedTime }) {
+  const at = Date.parse(modifiedTime);
+  if (account.tried && Math.abs(at - account.tried) < 120000) return true;
+  return account.remoteTime ? modifiedTime === account.remoteTime : at <= (account.savedAt || 0) + 300000;
 }
 
 // The copy in Drive: { id, modifiedTime } or null.
@@ -174,10 +182,27 @@ export async function remoteFile() {
   return files[0] || null;
 }
 
-// Saves the app's data to Drive (replacing the copy there).
-export async function saveToDrive() {
+// Saves the app's data to Drive (replacing the copy there). `alone`: not asked for by the user, so a copy another
+// device has saved since is left, and the user is told (js/app.js) and chooses (js/views/account.js).
+export async function saveToDrive(alone = false) {
   if (!(await ensureToken())) throw Object.assign(new Error('سجّل الدخول بحساب Google أولاً'), { expired: true });
-  const body = exportData();
+  if (alone) {
+    const file = await remoteFile();
+    if (file && !seen(file)) {
+      keep({ hold: true });
+      window.dispatchEvent(new Event('app:hold'));
+      return;
+    }
+  }
+  keep({ dirty: false, tried: Date.now() }); // a change from here on is for the next save
+  try {
+    await sendToDrive(exportData());
+  } catch (e) {
+    if (account.email) keep({ dirty: true });
+    throw e;
+  }
+}
+async function sendToDrive(body) {
   const file = account.fileId ? { id: account.fileId } : await remoteFile();
   let made;
   if (file) {
@@ -186,7 +211,7 @@ export async function saveToDrive() {
     } catch (e) {
       if (e.status !== 404 || !account.fileId) throw e;
       keep({ fileId: '' }); // the copy was deleted from Drive: look again, or make a new one
-      return saveToDrive();
+      return sendToDrive(body);
     }
   } else {
     // Drive's multipart upload: the file's details, then its content, as multipart/related.
@@ -197,7 +222,7 @@ export async function saveToDrive() {
       await call('/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime', { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${b}` }, body: parts })
     ).json();
   }
-  keep({ fileId: made.id, remoteTime: made.modifiedTime || '', savedAt: Date.now(), hold: false });
+  keep({ fileId: made.id, remoteTime: made.modifiedTime || '', savedAt: Date.now(), tried: 0, hold: false });
 }
 
 // Replaces the app's data with the copy in Drive.
@@ -206,7 +231,7 @@ export async function restoreFromDrive() {
   const file = await remoteFile();
   if (!file) throw new Error('لا توجد نسخة محفوظة في حسابك بعد');
   importData(await (await call(`/drive/v3/files/${file.id}?alt=media`)).text());
-  keep({ remoteTime: file.modifiedTime, savedAt: Date.now(), hold: false });
+  keep({ remoteTime: file.modifiedTime, savedAt: Date.now(), hold: false, dirty: false });
 }
 
 export async function signOut() {
@@ -226,19 +251,22 @@ export function setAuto(on) {
 }
 
 // Saves on its own a few seconds after each change: with a lasting sign-in always, otherwise while
-// the hour's sign-in is valid (then the account page offers to sign in again).
+// the hour's sign-in is valid (then the account page offers to sign in again). A change the app was
+// closed on before it was saved is saved the next time it opens.
 let timer;
 let saving = false;
 let again = false; // a change while saving: save once more after it
 function autoSave() {
-  if (!account.auto || account.hold || !account.email || !(hasToken() || account.gkey)) return;
+  if (!account.auto || !account.email) return;
+  if (!account.dirty) keep({ dirty: true });
+  if (account.hold || !(hasToken() || account.gkey)) return;
   if (saving) return void (again = true);
   clearTimeout(timer);
   timer = setTimeout(async () => {
     if (account.hold) return;
     saving = true;
     try {
-      await saveToDrive();
+      await saveToDrive(true);
     } catch (e) {
       /* tried again on the next change */
     }
@@ -250,3 +278,4 @@ function autoSave() {
   }, 8000);
 }
 onChange(autoSave);
+if (account.dirty) autoSave();

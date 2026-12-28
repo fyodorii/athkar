@@ -170,12 +170,9 @@ export function render(view) {
       (el, close) => {
         const form = el.querySelector('form');
         const drawForm = () => {
-          const total = f.to - f.from + 1;
-          const plan = khatmaInfo({ from: f.from, to: f.to, span: f.span });
-          const [ja, jb] = juzRange();
           form.innerHTML = `
             <div class="kh-colors" data-colors>
-              ${Object.entries(KHATMA_COLORS).map(([id, c]) => `<button type="button" class="${f.color === id ? 'on' : ''}" data-c="${id}" style="--kc:${c}" aria-label="${KHATMA_COLOR_NAMES[id]}" aria-pressed="${f.color === id}">${icon(f.color === id ? 'bookmarkOn' : 'bookmark', 30)}</button>`).join('')}
+              ${Object.entries(KHATMA_COLORS).map(([id, c]) => `<button type="button" data-c="${id}" style="--kc:${c}" aria-label="${KHATMA_COLOR_NAMES[id]}" aria-pressed="false">${icon('bookmark', 30)}</button>`).join('')}
             </div>
             <label class="field"><input name="name" maxlength="40" required value="${esc(f.name)}" aria-label="اسم الختمة"></label>
             <div class="field"><span>${icon('quran', 18)} نطاق الختمة</span>
@@ -184,39 +181,55 @@ export function render(view) {
               </div>
               ${
                 f.mode === 'juz'
-                  ? `<label class="kh-slide"><b>من: الجزء ${num(ja)}</b><input type="range" min="1" max="30" value="${ja}" data-juz="from"></label>
-                     <label class="kh-slide"><b>إلى: الجزء ${num(jb)}</b><input type="range" min="1" max="30" value="${jb}" data-juz="to"></label>`
+                  ? ['from', 'to'].map((x) => `<label class="kh-slide"><b></b><input type="range" min="1" max="30" data-juz="${x}"></label>`).join('')
                   : f.mode === 'page'
-                    ? `<div class="kh-two"><label>من صفحة<input inputmode="numeric" maxlength="4" autocomplete="off" value="${fieldNum(f.from)}" data-page="from"></label>
-                       <label>إلى صفحة<input inputmode="numeric" maxlength="4" autocomplete="off" value="${fieldNum(f.to)}" data-page="to"></label></div>`
-                    : `<div class="kh-two"><label>من سورة<select data-sura="from">${SURAHS.map((s, i) => `<option value="${i + 1}" ${suraOf(f.from) === i + 1 ? 'selected' : ''}>${num(i + 1)}. ${s[0]}</option>`).join('')}</select></label>
-                       <label>إلى سورة<select data-sura="to">${SURAHS.map((s, i) => `<option value="${i + 1}" ${suraOf(f.to, true) === i + 1 ? 'selected' : ''}>${num(i + 1)}. ${s[0]}</option>`).join('')}</select></label></div>`
+                    ? `<div class="kh-two">${[['from', 'من صفحة'], ['to', 'إلى صفحة']].map(([x, l]) => `<label>${l}<input inputmode="numeric" maxlength="4" autocomplete="off" data-page="${x}"></label>`).join('')}</div>`
+                    : `<div class="kh-two">${[['from', 'من سورة'], ['to', 'إلى سورة']].map(([x, l]) => `<label>${l}<select data-sura="${x}">${SURAHS.map((s, i) => `<option value="${i + 1}">${num(i + 1)}. ${s[0]}</option>`).join('')}</select></label>`).join('')}</div>`
               }
-              <small class="kh-sum">${pagesWord(total)}: من صفحة ${num(f.from)} إلى ${num(f.to)}</small>
+              <small class="kh-sum"></small>
             </div>
             <div class="row"><span class="row-icon">${icon('clock', 20)}</span><span class="row-label">المدة (الأيام)</span>
-              <div class="stepper" data-span><button type="button" data-d="-1" aria-label="إنقاص">−</button><b>${num(f.span)}</b><button type="button" data-d="1" aria-label="زيادة">+</button></div></div>
-            <div class="row"><span class="row-icon">${icon('calendar', 20)}</span><span class="row-label">أيام القراءة<small>${weekWord(f.week)}</small></span></div>
-            <div class="chips kh-week" data-week>${ALL_WEEK.map((d) => `<button type="button" class="chip-opt ${f.week.includes(d) ? 'on' : ''}" data-w="${d}">${WEEKDAYS[d].replace('ال', '')}</button>`).join('')}</div>
-            <div class="row"><span class="row-icon">${icon('bookOpen', 20)}</span><span class="row-label">كمية الوِرد (الجلسة)</span><span class="row-value kh-per">${wirdWord(plan)}</span></div>
+              <div class="stepper" data-span><button type="button" data-d="-1" aria-label="إنقاص">−</button><b></b><button type="button" data-d="1" aria-label="زيادة">+</button></div></div>
+            <div class="row"><span class="row-icon">${icon('calendar', 20)}</span><span class="row-label">أيام القراءة<small data-days></small></span></div>
+            <div class="chips kh-week" data-week>${ALL_WEEK.map((d) => `<button type="button" class="chip-opt" data-w="${d}">${WEEKDAYS[d].replace('ال', '')}</button>`).join('')}</div>
+            <div class="row"><span class="row-icon">${icon('bookOpen', 20)}</span><span class="row-label">كمية الوِرد (الجلسة)</span><span class="row-value kh-per"></span></div>
             <div class="sheet-actions"><button class="btn primary" type="submit">${k ? 'حفظ' : 'إنشاء'}</button></div>`;
+          show();
         };
         const setRange = (from, to) => {
           f.from = Math.max(1, Math.min(PAGES, from));
           f.to = Math.max(f.from, Math.min(PAGES, to));
         };
-        // The juz range shown in place while a slider is dragged: a slider drawn again would
-        // drop the finger after its first step.
-        const showJuz = () => {
+        // What was chosen, shown in place. The form drawn again would drop the finger off a slider after its first
+        // step, and lose the tap that ends the typing of a page («حفظ» pressed straight after it).
+        const show = () => {
           const [ja, jb] = juzRange();
           for (const s of form.querySelectorAll('[data-juz]')) {
             const [v, word] = s.dataset.juz === 'from' ? [ja, 'من'] : [jb, 'إلى'];
             s.value = v;
             s.previousElementSibling.textContent = `${word}: الجزء ${num(v)}`;
           }
+          for (const p of form.querySelectorAll('[data-page]')) p.value = fieldNum(f[p.dataset.page]);
+          for (const s of form.querySelectorAll('[data-sura]')) s.value = s.dataset.sura === 'from' ? suraOf(f.from) : suraOf(f.to, true);
+          for (const b of form.querySelectorAll('[data-c]')) {
+            const on = b.dataset.c === f.color;
+            if (on === (b.getAttribute('aria-pressed') === 'true')) continue;
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-pressed', on);
+            b.innerHTML = icon(on ? 'bookmarkOn' : 'bookmark', 30);
+          }
+          for (const b of form.querySelectorAll('[data-w]')) b.classList.toggle('on', f.week.includes(Number(b.dataset.w)));
           form.querySelector('.kh-sum').textContent = `${pagesWord(f.to - f.from + 1)}: من صفحة ${num(f.from)} إلى ${num(f.to)}`;
           form.querySelector('[data-span] b').textContent = num(f.span);
+          form.querySelector('[data-days]').textContent = weekWord(f.week);
           form.querySelector('.kh-per').textContent = wirdWord(khatmaInfo({ from: f.from, to: f.to, span: f.span }));
+        };
+        // A page as it was typed: when its field is left, and at a tap elsewhere, after which the iPhone may leave
+        // the cursor where it was.
+        const takePage = (t) => {
+          if (!t?.matches('[data-page]')) return;
+          const v = Math.min(PAGES, Math.max(1, Math.round(amount(t.value))));
+          t.dataset.page === 'from' ? setRange(v, Math.max(v, f.to)) : setRange(Math.min(f.from, v), v);
         };
         drawForm();
         form.addEventListener('click', (e) => {
@@ -224,19 +237,21 @@ export function render(view) {
           const m = e.target.closest('[data-m]');
           const sp = e.target.closest('[data-span] [data-d]');
           const w = e.target.closest('[data-w]');
+          takePage(document.activeElement);
           if (c) f.color = c.dataset.c;
           else if (m) {
             f.mode = m.dataset.m;
             // The range snaps to whole juz or whole surahs when counted in them.
             if (f.mode === 'juz') setRange(JUZ[juzOf(f.from) - 1], (JUZ[juzOf(f.to)] || PAGES + 1) - 1);
             if (f.mode === 'sura') setRange(SURAHS[suraOf(f.from) - 1][1], SURAH_END[suraOf(f.to, true) - 1]);
+            return drawForm();
           } else if (sp) f.span = Math.max(1, Math.min(730, f.span + Number(sp.dataset.d)));
           else if (w) {
             const d = Number(w.dataset.w);
             f.week = f.week.includes(d) ? f.week.filter((x) => x !== d) : [...f.week, d].sort();
             if (!f.week.length) f.week = [d];
           } else return;
-          drawForm();
+          show();
         });
         form.addEventListener('input', (e) => {
           const t = e.target;
@@ -248,26 +263,25 @@ export function render(view) {
             setRange(JUZ[a - 1], (JUZ[b] || PAGES + 1) - 1);
             // As in the mushaf: a juz a day.
             f.span = b - a + 1;
-            showJuz();
+            show();
           }
         });
         form.addEventListener('change', (e) => {
           const t = e.target;
-          if (t.dataset.page) {
-            const v = Math.min(PAGES, Math.max(1, Math.round(amount(t.value))));
-            t.dataset.page === 'from' ? setRange(v, Math.max(v, f.to)) : setRange(Math.min(f.from, v), v);
-          } else if (t.dataset.sura) {
+          if (t.dataset.page) takePage(t);
+          else if (t.dataset.sura) {
             let [a, b] = [suraOf(f.from), suraOf(f.to, true)];
             if (t.dataset.sura === 'from') a = Number(t.value), (b = Math.max(a, b));
             else b = Number(t.value), (a = Math.min(a, b));
             setRange(SURAHS[a - 1][1], SURAH_END[b - 1]);
           } else return;
-          drawForm();
+          show();
         });
         form.addEventListener('submit', (e) => {
           e.preventDefault();
           const name = f.name.trim();
           if (!name) return;
+          takePage(document.activeElement);
           const isNew = !k;
           const data = { name, color: f.color, from: f.from, to: f.to, span: f.span, week: f.week, remind: '' };
           if (k) {

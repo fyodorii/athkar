@@ -250,8 +250,7 @@ let goal = null;
 export function arrive(view) {
   const el = goal?.[0] === location.hash && view.querySelector(goal[1]);
   goal = null;
-  if (!el) return;
-  if (el.matches('details')) el.open = true;
+  if (el?.matches?.('details')) el.open = true;
   showAt(el);
 }
 

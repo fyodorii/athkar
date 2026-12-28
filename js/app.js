@@ -113,7 +113,7 @@ const ROUTES = [
     (v) => {
       // Loaded in parts: its own clean-up (the drag listeners) comes when it is ready.
       const ready = settings.renderOrder(v);
-      return { destroy: () => ((v.onclick = null), (v.onchange = null), ready.then((r) => r?.destroy?.())) };
+      return { destroy: () => ready.then((r) => r?.destroy?.()) };
     },
   ],
   [/^#\/settings\/fonts(?:\/(app|adhkar|quran|tsb))?$/, 'settings', (v, tab) => settings.renderFonts(v, tab)],
@@ -151,7 +151,7 @@ function follow(to) {
   return y;
 }
 // Screens whose content depends on the day: drawn again when it changes while they are open.
-const DAY_PAGES = /^#\/(mine|notebook|adhkar|mathur|ruqyah|karb|masjid|worship|prayers|ends|calendar|khatma|debts|subs$|ahzab|baqarah|rawatib|qailulah|nahy|day|jumuah|tasbeeh|ramadan|khuff|zakat|safar)\b/;
+const DAY_PAGES = /^#\/(mine|notebook|adhkar|mathur|ruqyah|karb|masjid|worship|prayers|ends|calendar|khatma|debts|subs$|ahzab|baqarah|rawatib|qailulah|nahy|day|jumuah|tasbeeh|ramadan|khuff|zakat|safar|pomodoro$|settings$)\b/;
 
 function route() {
   const hash = location.hash || '#/home';
@@ -167,7 +167,8 @@ function route() {
     return;
   }
   const [m, tab, fn] = match;
-  const y = currentHash && hash !== currentHash ? follow(hash) : 0; // before the page is emptied, and its scroll with it
+  // Where to open it: before the page is emptied, and its scroll with it. One drawn again stays where it is.
+  const y = hash === currentHash ? window.scrollY : currentHash ? follow(hash) : 0;
   try {
     current?.destroy?.();
   } catch (err) {
@@ -190,8 +191,7 @@ function route() {
     showError(err);
   }
   stayed = (location.hash || '#/home') === hash;
-  // What sticks under the header (the adhkar progress line) needs its height.
-  view.style.setProperty('--head-h', `${view.querySelector('.page-head')?.offsetHeight || 0}px`);
+  measureHead();
   for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.tab === tab);
   document.body.dataset.tab = tab;
   paintStatusBar();
@@ -201,6 +201,17 @@ function route() {
   view.classList.add('enter');
   if (y) window.scrollTo(0, y);
   search.arrive(view); // a page opened from the search, at what was found in it
+}
+// What sticks under the header (the adhkar progress line) needs its height; and again when the header changes, as it
+// does when its font arrives after it.
+const headSize = new ResizeObserver(() => measureHead());
+let head = null;
+function measureHead() {
+  const now = view.querySelector('.page-head');
+  view.style.setProperty('--head-h', `${now?.offsetHeight || 0}px`);
+  if (now === head) return;
+  headSize.disconnect();
+  if ((head = now)) headSize.observe(head);
 }
 // A page that changed its own address without a move («دفتري» between its two tabs).
 window.addEventListener('app:hash', () => (currentHash = location.hash));
@@ -288,8 +299,9 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  const sheet = [...document.querySelectorAll('#sheet-root .sheet-wrap')].at(-1); // the one on top first
-  if (sheet) sheet.close?.();
+  // The one on top first: a sheet, the clock over the whole screen, the side menu.
+  const top = [...document.querySelectorAll('.clock-full, #sheet-root .sheet-wrap')].at(-1);
+  if (top) top.close?.();
   else closeNav();
 });
 
@@ -305,7 +317,7 @@ document.addEventListener('touchmove', (e) => e.touches.length > 1 && e.preventD
 // it, so it reads as part of the page: the light header on the home screen, the page's own
 // background elsewhere, the tasbeeh's colour on the tasbeeh.
 // The app colour mixed into a base, as CSS color-mix does for --hero-top (css/app.css).
-export function mixHex(hex, base, p) {
+function mixHex(hex, base, p) {
   const c = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const [a, b] = [c(hex), c(base)];
   return '#' + a.map((v, i) => Math.round(v * p + b[i] * (1 - p)).toString(16).padStart(2, '0')).join('');
@@ -371,8 +383,8 @@ window.addEventListener('app:theme', applyTheme); // a setting of the look chang
 function renderMini() {
   const el = $('#mini');
   const { status, station } = radioStatus();
-  const onRadioPage = location.hash === '#/radio' || location.hash === '#/audio';
-  if (!station || onRadioPage || document.body.dataset.tab === 'tasbeeh') {
+  // Not on the player's own pages, nor over the buttons of the pages that fill the screen (the counting ones, the ruqyah).
+  if (!station || /^#\/(radio|audio)$/.test(location.hash) || ['tasbeeh', 'counter', 'pager'].includes(document.body.dataset.tab)) {
     el.hidden = true;
     return;
   }
@@ -454,6 +466,8 @@ onChange(() => {
   renderTabs();
   dropPush();
 });
+window.addEventListener('app:hold', () => toast('في حسابك نسخة أحدث من جهاز آخر، فتوقّف الحفظ التلقائي. اختر من «حساب Google» في الإعدادات.', 'reminder long'));
+window.addEventListener('app:unsaved', () => toast('لم يُحفظ آخر تغيير: امتلأت مساحة التطبيق على الجهاز. احذف صوراً من «دفتري» أو «اشتراكاتي».', 'reminder long'));
 
 // Each second: the page's countdowns; and the page drawn again when the day it shows is over, or its moment
 // has passed. Not while something is being written (busy): the next second is soon enough.

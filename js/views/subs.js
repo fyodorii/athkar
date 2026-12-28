@@ -195,7 +195,7 @@ export function render(view) {
   const open = sessionStorage.getItem('subs-gone') === '1';
 
   view.innerHTML = `
-    ${pageHeader('اشتراكاتي', { back: '#/tools', actions: `<a class="icon-btn ghost" href="#/subs/new" aria-label="اشتراك جديد">${icon('plus', 22)}</a>` })}
+    ${pageHeader('اشتراكاتي', { back: '#/tools', actions: `<a class="icon-btn primary" href="#/subs/new" aria-label="اشتراك جديد">${icon('plus', 22)}</a>` })}
     ${
       state.subs.length
         ? `<section class="sb-hero">
@@ -281,15 +281,15 @@ export function renderEdit(view, id) {
         <div class="row sb-custom" ${custom ? '' : 'hidden'}><span class="row-label">كل</span>
           <input name="every" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="عدد الوحدات بين الدفعتين" value="${fieldNum(s.every)}">
           <label class="sb-select"><select name="unit" aria-label="وحدة التكرار">${Object.entries(UNITS).map(([k, [, , few]]) => `<option value="${k}" ${k === s.unit ? 'selected' : ''}>${few}</option>`).join('')}</select></label></div>
-        <div class="row">${tile('calendar')}<span class="row-label">تاريخ البدء</span><input name="start" type="date" aria-label="تاريخ البدء" value="${s.start}"></div>
+        <div class="row">${tile('calendar')}<span class="row-label">تاريخ البدء</span><input name="start" type="date" max="9999-12-31" aria-label="تاريخ البدء" value="${s.start}"></div>
         <div class="row sb-next-row"><span class="row-label">الدفعة القادمة</span><span class="row-value" data-next></span></div>
       </section>
 
       <section class="group list">
         <div class="row">${tile('gift')}<span class="row-label">فترة تجربة مجانية<small>أول دفعة عند نهايتها</small></span>${toggle('trial', s.trial, 'فترة تجربة مجانية')}</div>
-        <div class="row sub" data-show="trial" ${s.trial ? '' : 'hidden'}><span class="row-label">تنتهي التجربة في</span><input name="trialEnd" type="date" aria-label="تنتهي التجربة في" value="${s.trialEnd}"></div>
+        <div class="row sub" data-show="trial" ${s.trial ? '' : 'hidden'}><span class="row-label">تنتهي التجربة في</span><input name="trialEnd" type="date" max="9999-12-31" aria-label="تنتهي التجربة في" value="${s.trialEnd}"></div>
         <div class="row">${tile('clock')}<span class="row-label">له تاريخ انتهاء<small>لا يتجدد بعده</small></span>${toggle('ends', s.ends, 'له تاريخ انتهاء')}</div>
-        <div class="row sub" data-show="ends" ${s.ends ? '' : 'hidden'}><span class="row-label">ينتهي في</span><input name="end" type="date" aria-label="ينتهي في" value="${s.end}"></div>
+        <div class="row sub" data-show="ends" ${s.ends ? '' : 'hidden'}><span class="row-label">ينتهي في</span><input name="end" type="date" max="9999-12-31" aria-label="ينتهي في" value="${s.end}"></div>
       </section>
 
       <h3 class="section-title small">تفاصيل</h3>

@@ -178,7 +178,7 @@ async function importBackup(file, view) {
     toast(`${icon('check', 18)} استُعيدت بياناتك`);
     render(view);
   } catch (err) {
-    toast(err instanceof SyntaxError ? 'الملف ليس نسخة احتياطية سليمة' : err.message || 'تعذرت قراءة الملف');
+    toast(err.constructor === Error ? err.message : 'الملف ليس نسخة احتياطية سليمة');
   }
 }
 
@@ -456,7 +456,7 @@ export function renderFonts(view, tab) {
   const swatches = (name, map, cur) => `
     <div class="q-colors" data-swatch="${name}">
       ${Object.entries(map)
-        .map(([v, [label, c]]) => `<button class="${cur === v ? 'on' : ''} ${c ? '' : 'auto'}" data-v="${v}" style="--c:${c || 'var(--ink)'}" aria-label="${label}" title="${label}">${cur === v ? icon('check', 16) : ''}</button>`)
+        .map(([v, [label, light, dark]]) => `<button class="${cur === v ? 'on' : ''} ${light ? '' : 'auto'}" data-v="${v}" style="--c1:${light || 'var(--ink)'};--c2:${dark || 'var(--ink)'}" aria-label="${label}" title="${label}">${cur === v ? icon('check', 16) : ''}</button>`)
         .join('')}
     </div>`;
   const sample = (k) =>
@@ -483,7 +483,9 @@ export function renderFonts(view, tab) {
     quran: () => `
       <div class="group fonts">${head('حجم الخط', `<span data-size-out="ayah">${shown('ayah')}</span>`)}${sizer('ayah')}
         <p class="hint">${icon('zoomIn', 16)} وفي صفحات الأذكار والسور: باعد بين إصبعين على النص للتكبير، وقرّبهما للتصغير.</p>
-        ${head('لون الآيات', (QURAN_COLORS[s.quranColor] || QURAN_COLORS.blue)[0])}${swatches('quranColor', QURAN_COLORS, s.quranColor || 'blue')}</div>
+        ${head('لون الآيات', (QURAN_COLORS[s.quranColor] || QURAN_COLORS.blue)[0])}${swatches('quranColor', QURAN_COLORS, s.quranColor || 'blue')}${
+          qcfOn() && tajweedOn() ? '<p class="hint">ألوان التجويد مفعّلة، فتبقى الآيات الكاملة بألوان المصحف. أوقفها أدناه ليعمّها هذا اللون.</p>' : ''
+        }</div>
       <div class="group fonts">${head('نوع الخط', (QURAN_FONTS[s.fontQuran || 'qcf'] || QURAN_FONTS.qcf)[0])}
         <div class="f-grid q-grid" data-qfont>
           ${Object.entries(QURAN_FONTS).map(([v, [name, fam]]) => `<button class="${(s.fontQuran || 'qcf') === v ? 'on' : ''}" data-v="${v}"><small>${name}</small>${(s.fontQuran || 'qcf') === v ? `<i>${icon('check', 14)}</i>` : ''}${v === 'qcf' ? `<b class="qcf">${qcfHtml(QCF_SAMPLE_SHORT, false)}</b>` : `<b style="font-family:${fam}">ٱلۡحَمۡدُ لِلَّهِ</b>`}</button>`).join('')}
@@ -732,45 +734,59 @@ export async function renderOrder(view) {
     window.scrollTo(0, y);
   };
 
-  // Dragging: the row follows the finger, and the others make way as it passes their middle.
-  let drag = null;
+  // Dragging: the row follows the finger, and the others make way as it passes their middle. Near the top and the
+  // bottom of the screen the page moves too, so a row can go from one end of a long list to the other.
+  let drag = null; // { rowEl, id, at: the finger's height on the screen, y: where on the page it took the row }
+  const follow = () => {
+    const { rowEl, at } = drag;
+    const list = rowEl.parentElement;
+    const place = () => (rowEl.style.transform = `translateY(${at + window.scrollY - drag.y}px)`);
+    const put = (before) => {
+      const top = rowEl.getBoundingClientRect().top;
+      list.insertBefore(rowEl, before);
+      drag.y += rowEl.getBoundingClientRect().top - top;
+      place();
+      haptic(8);
+    };
+    place();
+    for (const r of [...list.children]) {
+      if (r === rowEl || !r.matches('.ord')) continue;
+      const b = r.getBoundingClientRect();
+      const mid = b.top + b.height / 2;
+      if (rowEl.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_PRECEDING) {
+        if (at < mid) return put(r);
+      } else if (at > mid) put(r.nextSibling);
+    }
+  };
+  const creep = () => {
+    if (!drag) return;
+    const box = drag.rowEl.parentElement.getBoundingClientRect();
+    const top = $('.fx-tabs', view).getBoundingClientRect().bottom;
+    const bottom = window.innerHeight - 30;
+    const [up, down] = [top + 60 - drag.at, drag.at - bottom + 60];
+    const speed = (deep) => Math.min(14, 2 + Math.round(deep / 6));
+    const by = up > 0 && box.top < top ? -speed(up) : down > 0 && box.bottom > bottom ? speed(down) : 0;
+    if (by) {
+      window.scrollBy(0, by);
+      follow();
+    }
+    requestAnimationFrame(creep);
+  };
   const onDown = (e) => {
     const g = e.target.closest('[data-grip]');
-    if (!g) return;
+    if (!g || drag) return;
     e.preventDefault();
-    const rowEl = g.closest('.ord');
-    drag = { rowEl, y: e.clientY, id: e.pointerId };
-    rowEl.classList.add('dragging');
+    drag = { rowEl: g.closest('.ord'), id: e.pointerId, at: e.clientY, y: e.clientY + window.scrollY };
+    drag.rowEl.classList.add('dragging');
     g.setPointerCapture?.(e.pointerId);
     haptic(10);
+    creep();
   };
   const onMove = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     e.preventDefault();
-    const { rowEl } = drag;
-    rowEl.style.transform = `translateY(${e.clientY - drag.y}px)`;
-    const list = rowEl.parentElement;
-    const rows = [...list.children].filter((r) => r !== rowEl && r.matches('.ord'));
-    for (const r of rows) {
-      const b = r.getBoundingClientRect();
-      const mid = b.top + b.height / 2;
-      const before = rowEl.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_PRECEDING;
-      if (before && e.clientY < mid) {
-        const top = rowEl.getBoundingClientRect().top;
-        list.insertBefore(rowEl, r);
-        drag.y += rowEl.getBoundingClientRect().top - top;
-        rowEl.style.transform = `translateY(${e.clientY - drag.y}px)`;
-        haptic(8);
-        break;
-      }
-      if (!before && e.clientY > mid) {
-        const top = rowEl.getBoundingClientRect().top;
-        list.insertBefore(rowEl, r.nextSibling);
-        drag.y += rowEl.getBoundingClientRect().top - top;
-        rowEl.style.transform = `translateY(${e.clientY - drag.y}px)`;
-        haptic(8);
-      }
-    }
+    drag.at = e.clientY;
+    follow();
   };
   const onUp = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -780,9 +796,9 @@ export async function renderOrder(view) {
     commit();
   };
   view.addEventListener('pointerdown', onDown);
-  view.addEventListener('pointermove', onMove);
-  view.addEventListener('pointerup', onUp);
-  view.addEventListener('pointercancel', onUp);
+  // On the window: the finger may be lifted outside the page (over the player's bar).
+  const WATCH = [['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp]];
+  for (const [type, fn] of WATCH) window.addEventListener(type, fn);
 
   view.onclick = (e) => {
     const tb = e.target.closest('[data-pane]');
@@ -817,11 +833,9 @@ export async function renderOrder(view) {
   };
   return {
     destroy() {
-      view.onclick = null;
+      drag = null;
       view.removeEventListener('pointerdown', onDown);
-      view.removeEventListener('pointermove', onMove);
-      view.removeEventListener('pointerup', onUp);
-      view.removeEventListener('pointercancel', onUp);
+      for (const [type, fn] of WATCH) window.removeEventListener(type, fn);
     },
   };
 }

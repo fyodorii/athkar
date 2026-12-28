@@ -24,9 +24,15 @@ export function unlockAudio() {
   }
 }
 
+// The sound, set going again if the phone stopped it while the app was away (a call, the screen off).
+function sound() {
+  if (audio && audio.state !== 'running') audio.resume?.()?.catch?.(() => {});
+  return audio;
+}
+
 export function chime(pattern = [0, 0.3, 0.6], buzz = true) {
   try {
-    if (!audio) return;
+    if (!sound()) return;
     const t0 = audio.currentTime;
     pattern.forEach((d, i) => {
       const o = audio.createOscillator();
@@ -49,7 +55,7 @@ export function chime(pattern = [0, 0.3, 0.6], buzz = true) {
 // A short soft click, for each count of the tasbeeh.
 export function tick() {
   try {
-    if (!audio) return;
+    if (!sound()) return;
     const t0 = audio.currentTime;
     const o = audio.createOscillator();
     const g = audio.createGain();
