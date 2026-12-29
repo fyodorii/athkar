@@ -40,6 +40,7 @@ const date = (v) => {
 const time = like(/^\d{1,2}:\d\d$/);
 const color = like(/^#[0-9a-f]{3,8}$/i);
 const picture = (v) => (typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,/.test(v) && !/[^A-Za-z0-9+/=]/.test(v.slice(v.indexOf(',') + 1)) ? v : '');
+const pictureKey = like(/^note:[\w-]{1,60}:[0-9a-z]{1,8}-[0-9a-z]{1,8}-\d{1,5}x\d{1,5}$/); // js/files.js: keyOf
 const word = like(/^[\w-]{1,40}$/);
 const listOf = (kind) => (v) => (Array.isArray(v) ? v.map(kind) : []);
 // A map of plain values (counts, ticks): anything deeper is dropped.
@@ -53,7 +54,7 @@ const id = (v) => str(v).replace(/[^\w-]/g, '').slice(0, 60) || `x${Date.now().t
 const text = { must: ['id', 'text'], id, text: str };
 const LISTS = {
   custom: { ...text, target: count, today: count, total: count, created: count, ref: str, quran: flag },
-  notebook: { ...text, title: str, image: picture, pinned: flag, created: count, updated: count },
+  notebook: { ...text, title: str, image: picture, pic: pictureKey, pinned: flag, created: count, updated: count },
   worshipCustom: { must: ['id', 'name'], id, name: str },
   reminders: { ...text, time, on: flag },
   debts: { must: ['id', 'dir', 'person', 'amount', 'date', 'due'], id, dir: oneOf(['owe', 'lent']), person: str, amount: count, date, due: date, remind: flag, note: str, paid: flag, paidAt: count },

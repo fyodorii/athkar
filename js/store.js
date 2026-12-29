@@ -1,10 +1,11 @@
 // Everything the user keeps (settings, progress, custom adhkar, notebook) lives on
-// the device in localStorage, saved after every change.
+// the device in localStorage, saved after every change; only their pictures have a place of their own (js/files.js).
 
 import { CATEGORY_BY_ID, MY_ADHKAR } from './adhkar-data.js';
 import { blend } from './blend.js';
 import { CITIES } from './cities.js';
 import { clean, merge } from './clean.js';
+import { dropPicture, pictureText, putPictures } from './files.js';
 
 const KEY = 'adhkar-app:v1';
 const MAKKAH = CITIES[0];
@@ -45,7 +46,7 @@ export const DEFAULTS = {
     // The reminders were removed; only what an old save or backup holds of them is kept.
     notify: {
       on: false,
-      push: false, // on in old saves only: js/away.js then cancels it
+      push: false,
       prayers: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
       before: 0, // also remind this many minutes before the adhan (0 = no)
       iqama: false,
@@ -364,6 +365,13 @@ export function save() {
   for (const fn of listeners) fn();
 }
 
+// The pictures still in the data itself go to their place: one just chosen, or kept there until release 158. Then the one
+// it replaced (its key: `was`), or that of a deleted note, is dropped if no note has it.
+export async function settlePictures(was) {
+  if (await putPictures(state.notebook)) save();
+  if (!unsaved && !state.notebook.some((n) => n.pic === was)) dropPicture(was);
+}
+
 export function onChange(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -400,15 +408,25 @@ export const firstKhatma = () => state.khatmas[0] || null;
 
 // ---- Backup ----
 
-export function exportData() {
+// A copy has the pictures in the notes themselves, whichever release made it.
+export async function exportData() {
+  const images = new Map();
+  try {
+    for (let n; (n = state.notebook.find((x) => x.pic && !images.has(x.pic))); ) images.set(n.pic, await pictureText(n.pic));
+  } catch (e) {
+    throw new Error('تعذّرت قراءة صور أدعيتك. أغلق التطبيق وافتحه ثم أعد المحاولة');
+  }
   const { sync, ...rest } = state;
-  return JSON.stringify({ app: 'adhkar', version: 1, exportedAt: new Date().toISOString(), ...rest }, null, 2);
+  const notebook = state.notebook.map((n) => (!n.image && images.get(n.pic) ? { ...n, pic: undefined, image: images.get(n.pic) } : n));
+  return JSON.stringify({ app: 'adhkar', version: 1, exportedAt: new Date().toISOString(), ...rest, notebook }, null, 2);
 }
 
-export function importData(text) {
+export async function importData(text) {
   const data = JSON.parse(text);
   if (!data || data.app !== 'adhkar') throw new Error('ليس ملف نسخة احتياطية من التطبيق');
   const merged = clean(prune(merge(fresh(), data)), fresh());
+  await putPictures(merged.notebook); // before the rest is saved, which may have no room for them
+  const had = state.notebook.map((n) => n.pic);
   for (const k of Object.keys(DEFAULTS)) state[k] = merged[k];
   // A backup from before release 22 carries one khatma.
   const old = data.khatma;
@@ -416,6 +434,7 @@ export function importData(text) {
   state.sync = { hash: '', at: 0 };
   last = stored(); // the copy replaces everything, also what another window has just saved
   save();
+  if (!unsaved) for (const key of had) if (!state.notebook.some((n) => n.pic === key)) dropPicture(key);
   // A backup of an older release still needs some of the one-time changes, which are done as the app opens.
   if (DONE.some((k) => !state.migrated[k])) setTimeout(() => location.reload(), 1500);
 }

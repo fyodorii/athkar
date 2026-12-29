@@ -1,7 +1,7 @@
 // Service worker: keeps the app on the device so it opens instantly and offline, and opens
 // the app at the right screen when a reminder is tapped.
 
-const VERSION = 'v157'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
+const VERSION = 'v158'; // raise on every release (with APP_VERSION in js/config.js) so phones fetch the new files
 
 // Every file of the app with the start of its SHA-256, written by `node scripts/offline.mjs` (the
 // deployment runs it too). The print names the file's content: what a phone already has is not fetched
@@ -11,7 +11,7 @@ const FILES = {
   'index.html': 'a1022c6cfe64',
   'manifest.webmanifest': 'd3dc3d15f1e6',
   'privacy.html': 'b09b2087dcf2',
-  'css/app.css': 'd79664c122ce',
+  'css/app.css': 'b023ec52fae9',
   'fonts/amiri-bold.woff2': 'e0bbd3153015',
   'fonts/amiri-regular.woff2': '92c7723d893c',
   'fonts/cairo-arabic.woff2': '748022f50c42',
@@ -171,19 +171,19 @@ const FILES = {
   'icons/meteo/sunset.svg': '42911f300a9d',
   'js/a11y.js': '390f31be1260',
   'js/adhkar-data.js': '4f7064448f21',
-  'js/app.js': 'a0d8a2d8cfde',
+  'js/app.js': '4f7c499b4ab6',
   'js/audio-data.js': 'abc82c0b4457',
-  'js/away.js': 'c4c0a16a9818',
   'js/blend.js': '053c4542c4c9',
   'js/cities.js': 'afc6a52be69a',
-  'js/clean.js': 'b82fdc9648ea',
-  'js/config.js': '5750e7cf2252',
+  'js/clean.js': '332b3a6e492e',
+  'js/config.js': 'c9e7f411a4cf',
   'js/daily-data.js': '6fcab6d5ab7e',
   'js/dates.js': '2c35e043de7a',
   'js/day-data.js': '8fbc02a39b7b',
   'js/ends.js': '765c0721d695',
+  'js/files.js': 'b9a2caa66b6b',
   'js/find.js': 'a2a5badc0640',
-  'js/google.js': '5745b42f0cec',
+  'js/google.js': '902616558fb2',
   'js/icons-fluent.js': '0d669fce3303',
   'js/icons.js': 'f10f78e07f62',
   'js/jumuah.js': 'a7a4c228c1ea',
@@ -207,7 +207,7 @@ const FILES = {
   'js/ramadan.js': '3cce280be2ed',
   'js/safar-data.js': 'd27538a3d99b',
   'js/sahw-data.js': 'b2f63de453b7',
-  'js/store.js': '99842cc87447',
+  'js/store.js': 'f70f9b313b32',
   'js/tajweed.js': '7c13053a8fb2',
   'js/timers.js': '88804a9db8a5',
   'js/today.js': 'f8176e9fe185',
@@ -228,7 +228,7 @@ const FILES = {
   'js/views/home.js': '00c02e849114',
   'js/views/khatma.js': '8f4f5d6ea6e3',
   'js/views/khuff.js': 'f2dacd7a7db0',
-  'js/views/notebook.js': 'd4e36e7d1193',
+  'js/views/notebook.js': '962e71fcb436',
   'js/views/pager.js': '0e3cbcba3f1a',
   'js/views/pomodoro.js': 'b6068f1f20d3',
   'js/views/prayers.js': '749299a93a22',
@@ -237,8 +237,8 @@ const FILES = {
   'js/views/rawatib.js': 'ce2390f47d16',
   'js/views/safar.js': 'cdaaecec5fd2',
   'js/views/search.js': '894afbe41853',
-  'js/views/settings.js': 'cbb2ca814d68',
-  'js/views/subs.js': '94ae87bdb37f',
+  'js/views/settings.js': '7916ad20550a',
+  'js/views/subs.js': 'fb8451be6a37',
   'js/views/surah.js': 'a17161c28b38',
   'js/views/timecalc.js': '6f364ebd16b2',
   'js/views/tip.js': 'd84522b452a5',
@@ -250,9 +250,6 @@ const FILES = {
   'js/zakat.js': '83f745776264',
 };
 // </files>
-// The app opens without these (it loads them on their own and copes when they are missing: a
-// content blocker may keep one away).
-const OPTIONAL = ['js/away.js'];
 
 // The release's own box, named by its content, so two releases never share one.
 const CACHE = `adhkar-${VERSION}-${print(Object.values(FILES).join(''))}`;
@@ -337,7 +334,7 @@ async function fill() {
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
-      const missing = (await fill()).filter((f) => !OPTIONAL.includes(f));
+      const missing = await fill();
       if (missing.length) throw new Error(`not complete: ${missing.join(', ')}`);
       await self.skipWaiting();
     })()
@@ -426,43 +423,3 @@ async function colourFont(request) {
     return Response.error();
   }
 }
-
-// A reminder sent by the push server while the app is closed (push/worker.js), to a phone still
-// subscribed from before they were removed.
-self.addEventListener('push', (event) => {
-  let d = {};
-  try {
-    d = event.data ? event.data.json() : {};
-  } catch (e) {
-    d = { body: event.data?.text() };
-  }
-  event.waitUntil(
-    self.registration.showNotification(d.title || 'مواقيت', {
-      body: d.body || '',
-      tag: d.tag || undefined,
-      icon: 'icons/icon-192.png',
-      badge: 'icons/icon-192.png',
-      lang: 'ar',
-      dir: 'rtl',
-      data: { url: d.url || '#/home' },
-    })
-  );
-});
-
-// A tapped reminder brings the app forward at its screen.
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  const to = String(event.notification.data?.url || '');
-  const url = /^#\/[\w/-]*$/.test(to) ? to : '#/home'; // a screen of the app, nothing else
-  event.waitUntil(
-    (async () => {
-      const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      const open = all[0];
-      if (open) {
-        await open.focus();
-        return open.navigate ? open.navigate(new URL('./' + url, self.registration.scope).href).catch(() => {}) : null;
-      }
-      return self.clients.openWindow('./' + url);
-    })()
-  );
-});

@@ -7,6 +7,7 @@
 // on the device in IndexedDB (too big for the saved state); `invoice` only says there is one.
 
 import { amount, counted, daysText, fieldNum, gregText, num, price } from '../dates.js';
+import { delFile, getFile, putFile } from '../files.js';
 import { icon } from '../icons.js';
 import { addDays, dayKey, daysBetween } from '../prayer.js';
 import { save, state, uid } from '../store.js';
@@ -83,36 +84,6 @@ export function subIcon(s, size = 46) {
   const ch = [...(s.name || '').trim().replace(/^ال(?=\S{2})/, '')][0] || '';
   return `<span class="sb-ic" style="${st};background:${esc(s.color || COLORS[6])};font-size:${Math.round(size * 0.44)}px">${esc(ch.toUpperCase())}</span>`;
 }
-
-// ---- The invoices' photos, on the device (IndexedDB) ----
-
-let dbp;
-const db = () =>
-  (dbp ||= new Promise((ok, no) => {
-    const r = indexedDB.open('mawaqit-files', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('files');
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => no(r.error);
-  }));
-const tx = async (mode, fn) => {
-  const d = await db();
-  return new Promise((ok, no) => {
-    const t = d.transaction('files', mode);
-    const req = fn(t.objectStore('files'));
-    t.oncomplete = () => ok(req?.result);
-    t.onerror = () => no(t.error);
-  });
-};
-// Kept as bytes, not as a Blob: Safari has not always kept Blobs in IndexedDB.
-const getFile = (k) =>
-  tx('readonly', (s) => s.get(k))
-    .then((v) => (v ? new Blob([v.data], { type: v.type }) : null))
-    .catch(() => null);
-const putFile = async (k, blob) => {
-  const data = await blob.arrayBuffer();
-  return tx('readwrite', (s) => s.put({ type: blob.type, data }, k));
-};
-const delFile = (k) => tx('readwrite', (s) => s.delete(k)).catch(() => {});
 
 // A picture shrunk to fit `max` px (a square cut from its middle when `square`), as JPEG.
 function shrink(file, max, square, quality = 0.82) {
@@ -350,7 +321,7 @@ export function renderEdit(view, id) {
     let src = '';
     if (invoice instanceof Blob) src = invoiceUrl ||= URL.createObjectURL(invoice);
     else if (invoice !== 'drop' && s.invoice && old) {
-      const b = await getFile(`inv:${old.id}`);
+      const b = await getFile(`inv:${old.id}`).catch(() => null);
       if (b) src = invoiceUrl ||= URL.createObjectURL(b);
     }
     box.innerHTML = src
