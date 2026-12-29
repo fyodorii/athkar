@@ -174,7 +174,7 @@ export function shareApp() {
 async function importBackup(file, view) {
   if (!(await confirmSheet('يحلّ ما في الملف محلّ بيانات هذا الجهاز؟', { ok: 'استعد', danger: false }))) return;
   try {
-    importData(await file.text());
+    await importData(await file.text());
     toast(`${icon('check', 18)} استُعيدت بياناتك`);
     render(view);
   } catch (err) {
@@ -183,15 +183,24 @@ async function importBackup(file, view) {
 }
 
 async function exportBackup() {
-  const text = exportData();
+  let text;
+  try {
+    text = await exportData();
+  } catch (e) {
+    return toast(e.message);
+  }
   const name = `adhkar-backup-${today().key}.json`;
   const file = new File([text], name, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: 'نسخة احتياطية — مواقيت' });
-      return;
-    } catch (e) {
-      if (e.name === 'AbortError') return;
+    // An iPhone shares only straight after a tap: when reading the pictures took longer than that, one more is asked for.
+    for (const again of [false, true]) {
+      if (again && !(await confirmSheet('ملف النسخة الاحتياطية جاهز.', { ok: 'احفظه', danger: false }))) return;
+      try {
+        return await navigator.share({ files: [file], title: 'نسخة احتياطية — مواقيت' });
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+        if (e.name !== 'NotAllowedError' || !state.notebook.some((n) => n.pic)) break;
+      }
     }
   }
   const a = document.createElement('a');

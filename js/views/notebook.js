@@ -1,9 +1,10 @@
 // «أدعيتي»: the user's own supplications — the second tab of «دفتري» (adhkar.js renderMine).
 
 import { num } from '../dates.js';
+import { addressOf, fits, readAddress, sidesOf } from '../files.js';
 import { finder } from '../find.js';
 import { icon } from '../icons.js';
-import { save, state, uid } from '../store.js';
+import { save, settlePictures, state, uid } from '../store.js';
 import { $, confirmSheet, copyText, esc, openSheet, script, shareText, toast } from '../ui.js';
 import { editCustom } from './adhkar.js';
 
@@ -37,6 +38,7 @@ export function render(view) {
       : list().length
         ? empty('search', 'لا نتائج', 'جرّب كلمة أخرى.')
         : `${empty(...K.empty)}<div class="center"><button class="btn primary" data-add>${icon('plus', 20)} ${K.add}</button></div>`;
+    showPictures(view);
   };
 
   draw();
@@ -66,11 +68,22 @@ function empty(ic, title, text) {
   return `<div class="empty"><div class="empty-art">${icon(ic, 44)}</div><b>${esc(title)}</b><p>${esc(text)}</p></div>`;
 }
 
+// The picture of a note: at once when it is at hand, else when it has been read (js/files.js).
+function picture(n, attr = '') {
+  if (!n.image && !n.pic) return '';
+  const src = n.image || addressOf(n.pic);
+  const [w, h] = n.image ? [] : sidesOf(n.pic);
+  return `<img class="note-img" ${src ? `src="${esc(src)}"` : `data-key="${esc(n.pic)}"`} ${w ? `width="${w}" height="${h}"` : ''} alt="" ${attr}>`;
+}
+function showPictures(root) {
+  for (const img of root.querySelectorAll('img[data-key]')) readAddress(img.dataset.key).then((src) => (src ? (img.src = src) : img.remove()));
+}
+
 function noteCard(n) {
   return `<div class="note" data-note="${n.id}" role="button" tabindex="0">
     ${n.pinned ? `<span class="note-pin">${icon('tack', 14)}</span>` : ''}
     ${n.title ? `<h3>${esc(n.title)}</h3>` : ''}
-    ${n.image ? `<img class="note-img" src="${esc(n.image)}" alt="" loading="lazy">` : ''}
+    ${picture(n, 'loading="lazy"')}
     <p class="note-text ${script(n.text)}">${esc(n.text)}</p>
     <div class="note-meta"><span></span><time>${dateLabel(n.updated)}</time></div>
   </div>`;
@@ -86,7 +99,7 @@ export function openNote(kind, n, redraw) {
   openSheet(
     `<article class="note-full">
        ${n.title ? `<h2>${esc(n.title)}</h2>` : ''}
-       ${n.image ? `<img class="note-img" src="${esc(n.image)}" alt="">` : ''}
+       ${picture(n)}
        <p class="note-full-text ${script(n.text)}">${esc(n.text)}</p>
      </article>
      <div class="menu">
@@ -98,6 +111,7 @@ export function openNote(kind, n, redraw) {
        <button data-a="delete" class="danger">${icon('trash', 20)} حذف</button>
      </div>`,
     (el, close) => {
+      showPictures(el);
       el.addEventListener('click', async (e) => {
         const a = e.target.closest('[data-a]')?.dataset.a;
         if (!a) return;
@@ -114,6 +128,7 @@ export function openNote(kind, n, redraw) {
         if (a === 'delete' && (await confirmSheet(`حذف ${kind === 'dua' ? 'هذا الدعاء' : 'هذه الملاحظة'}؟`))) {
           state[K.key] = state[K.key].filter((x) => x.id !== n.id);
           save();
+          settlePictures(n.pic);
           redraw();
         }
       });
@@ -149,7 +164,8 @@ function shrink(file) {
 function editNote(kind, n, redraw) {
   const K = KINDS[kind];
   const v = n || { title: '', text: '', pinned: false };
-  let image = v.image || '';
+  let { image = '', pic: key = '' } = v; // the picture in the form: the one just chosen, or the key of the note's own
+  let changed = !n;
   openSheet(
     `<form class="form">
        <label class="field"><span>العنوان (اختياري)</span><input name="title" maxlength="80" value="${esc(v.title)}"></label>
@@ -164,21 +180,27 @@ function editNote(kind, n, redraw) {
       const form = el.querySelector('form');
       const pic = el.querySelector('[data-pic]');
       const drawPic = () => {
-        pic.innerHTML = image
-          ? `<img class="note-img" src="${esc(image)}" alt=""><button class="btn ghost" type="button" data-nopic>${icon('trash', 18)} إزالة الصورة</button>`
-          : `<label class="btn ghost wide">${icon('plus', 18)} إضافة صورة<input type="file" accept="image/*" hidden data-file></label>`;
+        pic.innerHTML =
+          image || key
+            ? `${picture({ image, pic: key })}<button class="btn ghost" type="button" data-nopic>${icon('trash', 18)} إزالة الصورة</button>`
+            : `<label class="btn ghost wide">${icon('plus', 18)} إضافة صورة<input type="file" accept="image/*" hidden data-file></label>`;
+        showPictures(pic);
       };
       drawPic();
       pic.addEventListener('click', (e) => {
         if (!e.target.closest('[data-nopic]')) return;
-        image = '';
+        image = key = '';
+        changed = true;
         drawPic();
       });
       pic.addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
         try {
-          image = await shrink(file);
+          const chosen = await shrink(file);
+          if (!fits(chosen, state[K.key], n)) return toast('بلغت صور أدعيتك الحد الأعلى. احذف صورة قديمة لتضيف غيرها.');
+          image = chosen;
+          changed = true;
           drawPic();
         } catch (err) {
           toast('تعذّرت قراءة الصورة');
@@ -188,10 +210,12 @@ function editNote(kind, n, redraw) {
         e.preventDefault();
         const text = form.text.value.trim();
         if (!text) return;
-        const data = { title: form.title.value.trim(), text, image, updated: Date.now() };
+        const data = { title: form.title.value.trim(), text, updated: Date.now(), ...(changed ? { image, pic: '' } : {}) };
+        const was = n?.pic;
         if (n) Object.assign(n, data);
         else state[K.key].unshift({ id: uid(), pinned: false, created: Date.now(), ...data });
         save();
+        settlePictures(was);
         close();
         toast(`${icon('check', 18)} ${n ? 'حُفظ التعديل' : 'أُضيف الدعاء'}`);
         redraw();

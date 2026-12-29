@@ -5,7 +5,7 @@ import { FONTS, QURAN_COLORS, QURAN_FONTS, TEXT_COLORS } from './ui.js';
 import { icon } from './icons.js';
 import { checkForUpdate, isIOS, isStandalone, registerServiceWorker, offlineFiles } from './push.js';
 import { keepTajweed, qcfOn, tajweedOn } from './qcf.js';
-import { onChange, persistStorage, state, taken, takeIn } from './store.js';
+import { onChange, persistStorage, settlePictures, state, taken, takeIn } from './store.js';
 import { MENU, MENU_SETTINGS } from './menu.js';
 import { ordered } from './order.js';
 import { $, $$, busy, closeSheets, cover, esc, isUthmani, onBack, toast } from './ui.js';
@@ -472,17 +472,9 @@ if (signedIn) history.replaceState(null, '', location.pathname + signedIn.back);
 route();
 if (signedIn?.error) toast(signedIn.error);
 window.addEventListener('hashchange', route);
-// Reminders while the app is closed were removed (release 97): a subscription left from before (or
-// brought back by an old backup) is cancelled, so the server stops sending. away.js is loaded on its
-// own: if a content blocker keeps that file away, the rest of the app still opens.
-const dropPush = () => {
-  if (!state.settings.notify.push) return;
-  import('./away.js').then((m) => m.disablePush()).catch(() => {});
-};
 onChange(() => {
   applyTheme();
   renderTabs();
-  dropPush();
 });
 window.addEventListener('app:hold', () => toast('في حسابك نسخة أحدث من جهاز آخر، فتوقّف الحفظ التلقائي. اختر من «حساب Google» في الإعدادات.', 'reminder long'));
 window.addEventListener('app:unsaved', () => toast('لم يُحفظ آخر تغيير: امتلأت مساحة التطبيق على الجهاز. احذف صوراً من «دفتري» أو «اشتراكاتي».', 'reminder long'));
@@ -589,7 +581,7 @@ document.addEventListener('visibilitychange', () => {
 
 registerServiceWorker();
 keepOffline();
-dropPush();
+setTimeout(settlePictures, 4000);
 persistStorage();
 installHint();
 document.documentElement.classList.add('ready');

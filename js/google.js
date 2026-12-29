@@ -206,9 +206,10 @@ export async function saveToDrive(alone = false) {
       return;
     }
   }
+  const body = await exportData();
   keep({ dirty: false, tried: Date.now() }); // a change from here on is for the next save
   try {
-    await sendToDrive(exportData());
+    await sendToDrive(body);
   } catch (e) {
     if (account.email) keep({ dirty: true });
     throw e;
@@ -242,7 +243,7 @@ export async function restoreFromDrive() {
   if (!(await ensureToken())) throw Object.assign(new Error('سجّل الدخول بحساب Google أولاً'), { expired: true });
   const file = await remoteFile();
   if (!file) throw new Error('لا توجد نسخة محفوظة في حسابك بعد');
-  importData(await (await call(`/drive/v3/files/${file.id}?alt=media`)).text());
+  await importData(await (await call(`/drive/v3/files/${file.id}?alt=media`)).text());
   keep({ remoteTime: file.modifiedTime, savedAt: Date.now(), hold: false, dirty: false });
 }
 
