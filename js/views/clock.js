@@ -6,7 +6,7 @@ import { icon } from '../icons.js';
 import { save, state } from '../store.js';
 import { keepAwake } from '../timers.js';
 import { today } from '../today.js';
-import { haptic, pageHeader, toggle } from '../ui.js';
+import { $, cover, haptic, onBack, pageHeader, toggle } from '../ui.js';
 
 // [id, name, icon]
 const STYLES = [
@@ -110,6 +110,7 @@ function fit(el, size) {
 export function render(view) {
   const c = clock();
   let full = null; // the full-screen layer while it is open
+  let settled = null; // the wait for Android's back button
   let timer = 0;
 
   const faceStyle = () => `background:${colour(c.bg)};color:${inkOf(c)}`;
@@ -183,13 +184,17 @@ export function render(view) {
   const openFull = () => {
     full = document.createElement('div');
     full.className = 'clock-full';
+    for (const [k, v] of [['role', 'dialog'], ['aria-modal', 'true'], ['aria-label', 'الساعة بملء الشاشة']]) full.setAttribute(k, v);
     full.innerHTML = `<button class="icon-btn ghost clock-close" data-close aria-label="إغلاق">${icon('close', 22)}</button>
       <div class="clock-face" data-face style="${faceStyle()}">${face(c)}</div>`;
     full.close = closeFull; // for the Escape key (js/app.js)
+    settled = onBack(closeFull);
     document.body.appendChild(full);
+    cover();
     document.body.classList.add('sheet-open');
     paint(true);
     full.querySelector('[data-close]').onclick = closeFull;
+    full.querySelector('[data-close]').focus({ preventScroll: true });
     // Tapping the face hides the close button, then shows it again.
     full.onclick = (e) => {
       if (e.target.closest('[data-close]')) return;
@@ -208,6 +213,9 @@ export function render(view) {
     if (!full) return;
     full.remove();
     full = null;
+    settled();
+    cover();
+    $('[data-full]', view)?.focus({ preventScroll: true });
     document.body.classList.remove('sheet-open');
     if (!state.settings.awake) keepAwake(false);
     if (!document.fullscreenElement) return;

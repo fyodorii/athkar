@@ -3444,3 +3444,30 @@ body:has(.mini:not([hidden])) .fab { bottom: calc(86px + var(--safe-bottom)); }
 .nap-svg .lbl-s { paint-order: stroke; stroke: var(--card); stroke-width: 7px; stroke-linejoin: round; }
 /* A subscription's name (forty letters at most) is told whole, on another line where it is long. */
 .sb-text b, .sb-next > span:nth-child(2) b { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.4; }
+
+/* ---------- Release 157: review ---------- */
+/* Where the keyboard is, in the fields that had no sign of it: the same ring as in the forms, or a line under a field without a box of its own. */
+.search:focus-within, .sr-field:focus-within { box-shadow: 0 0 0 2px var(--primary); }
+.sb-price input:focus, .dc-edit input:focus, .dc-edit select:focus, .alert-add input:focus, .alert-add select:focus, .grp-item input:focus, .kh-two input:focus, .kh-two select:focus { box-shadow: 0 0 0 2px var(--primary); }
+.sb-name:focus, .sb-line:focus { box-shadow: 0 2px 0 var(--primary); }
+.phrase-edit textarea:not(:focus) { box-shadow: inset 0 0 0 1px var(--line); }
+.swatch:focus-visible, .swatch:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* The focus goes to a page's heading as it opens, for a screen reader to begin there: nothing to see. On what can be pressed the browser's own ring, always and only while the keyboard is in use (js/a11y.js). */
+h1:focus, #view:focus, :root:not(.keys) :is(a, button, summary, [role='button']):focus-visible { outline: none; }
+:where(:root.keys :is(a, button, summary, [role='button'])):focus { outline: auto 1px -webkit-focus-ring-color; }
+/* A row of the tracker is one button; what else is in it stands above. */
+.w-item { position: relative; }
+.w-hit { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.w-item[data-check] a, .w-item[data-check] [data-del] { position: relative; z-index: 2; }
+.w-item[data-check] { cursor: pointer; }
+.w-item:has(> .w-hit:active) { transform: scale(0.985); }
+/* The tick of a dhikr is a button for the keyboard, large enough for a finger, and looks as it did. */
+.dhikr.once > .counter.once { width: 24px; height: 24px; bottom: 11px; left: 9px; border: 3px solid transparent; background-clip: padding-box; }
+/* While the app is on its way over a slow connection; one that opens at once shows nothing of it. */
+#boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; text-align: center; color: var(--ink-2); animation: boot-in 0.3s 0.9s both !important; }
+#boot b { font-size: 24px; color: var(--ink); }
+.ready #boot { display: none; }
+@keyframes boot-in { from { opacity: 0; } }
+/* On the narrowest screens nothing reaches over the side. */
+.w-list { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 300px) { .walk-actions, .row:has(> .stepper), .row:has(> .seg-mini) { flex-wrap: wrap; } }

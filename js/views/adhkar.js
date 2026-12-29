@@ -102,6 +102,7 @@ export function renderWird(view, id) {
     if (item.count > 1) card.outerHTML = wirdCard(item, c[item.id]);
     else {
       card.classList.add('done');
+      card.querySelector('.counter').setAttribute('aria-label', 'تمّ');
       card.querySelector('[data-left]').innerHTML = icon('check', 12);
     }
     haptic(30);
@@ -154,7 +155,7 @@ function wirdCard(x, n) {
   const before = x.before && !['sl-22', 'sl-3'].includes(x.id) ? (bRuns ? qcfVerse(x.before, bRuns) : esc(x.before)) : '';
   const done = n >= x.count;
   const left = x.count - n;
-  const TICK = `<span class="counter once" aria-hidden="true"><span data-left>${done ? icon('check', 12) : ''}</span></span>`;
+  const TICK = `<button class="counter once" aria-label="${done ? 'تمّ' : `عُدّ، بقي ${num(left)}`}"><span data-left>${done ? icon('check', 12) : ''}</span></button>`;
   // A dhikr said once has its tick in the bottom left corner; when its text is the last line of
   // the card, a little room is kept at the end of that line so the tick never covers a word.
   // A dhikr counted to its end loses its ring for the same small green tick.
@@ -721,8 +722,8 @@ export function renderTasbeeh(view, mineId) {
   }
         <button class="tsb-handle" data-ui data-drawer aria-label="أدوات السبحة">${icon('chevron', 20)}</button>
         <div class="tsb-drawer ${drawer ? 'open' : ''}" data-ui data-panel>
-          <button data-d="sound" class="${t.tapSound ? '' : 'off'}"><i>${icon('sound', 24)}</i>الصوت</button>
-          <button data-d="vibrate" class="${state.settings.haptics ? '' : 'off'}"><i>${icon('vibrate', 24)}</i>الاهتزاز</button>
+          <button data-d="sound" class="${t.tapSound ? '' : 'off'}" aria-pressed="${!!t.tapSound}"><i>${icon('sound', 24)}</i>الصوت</button>
+          <button data-d="vibrate" class="${state.settings.haptics ? '' : 'off'}" aria-pressed="${!!state.settings.haptics}"><i>${icon('vibrate', 24)}</i>الاهتزاز</button>
           <button data-d="reset"><i>${icon('reset', 24)}</i>تصفير</button>
           <button data-d="share"><i>${icon('share', 24)}</i>مشاركة</button>
           <button data-d="settings"><i>${icon('gear', 24)}</i>الإعدادات</button>

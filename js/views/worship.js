@@ -222,7 +222,7 @@ export function render(view) {
           const done = isDone(x, selected);
           const lock = locked(x);
           const now = selected === t.key && t.lastPrayer.key === x.prayer && t.lastPrayer.at === pt?.at;
-          return `<button class="w-prayer ${done ? 'done' : ''} ${lock ? 'locked' : ''} ${now ? 'now' : ''}" data-check="${x.id}">
+          return `<button class="w-prayer ${done ? 'done' : ''} ${lock ? 'locked' : ''} ${now ? 'now' : ''}" data-check="${x.id}" aria-pressed="${done}">
             <b>${x.name}</b>${icon(done ? 'check' : PRAYER_ICONS[x.prayer], 24)}<span>${c ? c.time : done ? 'صلّيت' : '—'}</span></button>`;
         })
         .join('')}
@@ -255,10 +255,12 @@ export function render(view) {
       : x.auto
         ? `<span class="w-ring ${done ? 'done' : ''}">${ring(share, 44, 4)}<b>${num(Math.round(share * 100))}</b></span>`
         : x.custom
-          ? `<span class="icon-btn ghost sm" data-del="${x.id}" role="button" aria-label="حذف">${icon('trash', 17)}</span><span class="tick-box ${done ? 'p1' : ''}">${done ? icon('check', 18) : ''}</span>`
+          ? `<button class="icon-btn ghost sm" data-del="${x.id}" aria-label="حذف ${esc(x.name)}">${icon('trash', 17)}</button><span class="tick-box ${done ? 'p1' : ''}">${done ? icon('check', 18) : ''}</span>`
           : `<span class="tick-box ${done ? 'p1' : ''}">${done ? icon('check', 18) : ''}</span>`;
-    return `<button class="w-item ${lock ? 'locked' : ''} ${done ? 'done' : ''}" data-check="${x.id}">${ic}
-      <span class="w-text"><b>${esc(x.name)}${flame(x)}</b>${x.href && !done && selected === t.key ? `<small>${lock ? `بعد ${PRAYER_NAMES[x.opens]}` : `<a href="${x.href}">اقرأها الآن</a>`}</small>` : x.subFor ? `<small class="${fastNote(selected).sunnah ? 'w-sunnah' : ''}">${esc(x.subFor(selected))}</small>` : x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span>${end}</button>`;
+    // The whole row is its button; a link or another button in the row stands above it.
+    const why = lock ? `، ${x.bonus ? 'لا صيام يوم العيد' : 'لم يدخل وقتها بعد'}` : '';
+    return `<div class="w-item ${lock ? 'locked' : ''} ${done ? 'done' : ''}" data-check="${x.id}"><button class="w-hit" aria-pressed="${done}" aria-label="${esc(x.name)}${why}"></button>${ic}
+      <span class="w-text"><b>${esc(x.name)}${flame(x)}</b>${x.href && !done && selected === t.key ? `<small>${lock ? `بعد ${PRAYER_NAMES[x.opens]}` : `<a href="${x.href}">اقرأها الآن</a>`}</small>` : x.subFor ? `<small class="${fastNote(selected).sunnah ? 'w-sunnah' : ''}">${esc(x.subFor(selected))}</small>` : x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span>${end}</div>`;
   };
 
   const section = (g, items = groupItems(g, selected), extra = '') =>

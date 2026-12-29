@@ -17,6 +17,7 @@ import { GOOGLE_CLIENT_ID, PUSH_URL } from './config.js';
 import { exportData, importData, onChange } from './store.js';
 
 const KEY = 'adhkar-app:google'; // kept apart from the app's data, so never in a backup
+const FORGET = `${KEY}:forget`; // the key of a sign-in that the server has not been told to forget yet
 const FILE = 'mogait-backup.json';
 const SCOPE = 'openid email profile https://www.googleapis.com/auth/drive.appdata';
 const API = 'https://www.googleapis.com';
@@ -44,6 +45,10 @@ function keep(patch) {
   }
 }
 export const googleAccount = () => account;
+// Signed in or out, or saved, in another window of the app: this one follows.
+window.addEventListener('storage', (e) => {
+  if (e.key === KEY || e.key === null) account = load();
+});
 const hasToken = () => account.token && account.expires > Date.now() + 60000;
 
 // Gives up on a request that gets no answer (a connection that hangs).
@@ -85,7 +90,14 @@ export async function ensureToken() {
 
 // Goes to Google's sign-in; the app opens again at `back` when it returns.
 export async function signIn(back = location.hash || '#/home', silent = false) {
-  const lasting = !silent && (await lastingReady());
+  // An earlier sign-out that the server has not heard of goes first, or not at all: later it would end the new sign-in too.
+  const [ready] = await Promise.all([!silent && lastingReady(), forget()]);
+  const lasting = !silent && ready;
+  try {
+    localStorage.removeItem(FORGET);
+  } catch (e) {
+    /* nothing kept */
+  }
   // A sign-in without a prompt that Google refused is asked for with one the next time.
   const quiet = silent && !account.interactive;
   const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -222,7 +234,7 @@ async function sendToDrive(body) {
       await call('/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime', { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${b}` }, body: parts })
     ).json();
   }
-  keep({ fileId: made.id, remoteTime: made.modifiedTime || '', savedAt: Date.now(), tried: 0, hold: false });
+  if (account.email) keep({ fileId: made.id, remoteTime: made.modifiedTime || '', savedAt: Date.now(), tried: 0, hold: false }); // not signed out meanwhile
 }
 
 // Replaces the app's data with the copy in Drive.
@@ -234,9 +246,35 @@ export async function restoreFromDrive() {
   keep({ remoteTime: file.modifiedTime, savedAt: Date.now(), hold: false, dirty: false });
 }
 
+// The server forgets the lasting sign-in, and withdraws it at Google. Its key is kept until the server has answered:
+// without a connection it is told as soon as there is one.
+async function forget() {
+  let key = '';
+  try {
+    key = localStorage.getItem(FORGET);
+    if (key) await server('forget', { key });
+  } catch (e) {
+    if (e.status !== 400 && e.status !== 404) return; // not heard this time (those two: there is nothing to forget)
+  }
+  try {
+    if (key && localStorage.getItem(FORGET) === key) localStorage.removeItem(FORGET);
+  } catch (e) {
+    /* nothing kept */
+  }
+}
+window.addEventListener('online', forget);
+forget();
+
 export async function signOut() {
-  const token = account.token;
-  if (account.gkey) server('forget', { key: account.gkey }).catch(() => {});
+  const { token, gkey } = account;
+  if (gkey) {
+    try {
+      localStorage.setItem(FORGET, gkey);
+      forget();
+    } catch (e) {
+      server('forget', { key: gkey }).catch(() => {});
+    }
+  }
   account = {};
   try {
     localStorage.removeItem(KEY);

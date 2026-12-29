@@ -33,7 +33,7 @@ export function render(view) {
 
   const cell = ([day, out]) => {
     const h = hijri(day, adj());
-    return `<button class="cl-day ${out ? 'out' : ''} ${same(day, now) ? 'today' : ''} ${same(day, picked) ? 'on' : ''}" data-day="${day.y}-${day.m}-${day.d}">
+    return `<button class="cl-day ${out ? 'out' : ''} ${same(day, now) ? 'today' : ''} ${same(day, picked) ? 'on' : ''}" ${same(day, now) ? 'aria-current="date"' : ''} data-day="${day.y}-${day.m}-${day.d}">
       <b>${num(h.day)}</b><small>${num(day.d)}</small></button>`;
   };
 
@@ -112,6 +112,6 @@ export function render(view) {
 export function weekStrip(info) {
   return Array.from({ length: 7 }, (_, i) => {
     const day = addDays(info.day, i);
-    return `<li class="${i ? '' : 'today'}"><small>${DAYS[wd(day)]}</small><b>${num(day.d)}</b><span>${num(hijri(day, state.settings.hijriAdjust).day)}</span></li>`;
+    return `<li ${i ? '' : 'class="today" aria-current="date"'}><small>${DAYS[wd(day)]}</small><b>${num(day.d)}</b><span>${num(hijri(day, state.settings.hijriAdjust).day)}</span></li>`;
   }).join('');
 }
