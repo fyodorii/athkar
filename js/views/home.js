@@ -118,7 +118,7 @@ export function render(view) {
   view.innerHTML = `
   <section class="hx-hero">
     <div class="hx-top">
-      <button class="hx-btn" data-nav aria-label="القائمة">${icon('rows', 19)}</button>
+      <button class="hx-btn" data-nav aria-label="القائمة" aria-controls="tabs" aria-expanded="false">${icon('rows', 19)}</button>
       ${s.topClock ? `<span class="hx-clock" data-clock>${nowClock()}</span>` : ''}
     </div>
     <div class="hx-day">

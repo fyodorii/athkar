@@ -5,10 +5,11 @@ import { FONTS, QURAN_COLORS, QURAN_FONTS, TEXT_COLORS } from './ui.js';
 import { icon } from './icons.js';
 import { checkForUpdate, isIOS, isStandalone, registerServiceWorker, offlineFiles } from './push.js';
 import { keepTajweed, qcfOn, tajweedOn } from './qcf.js';
-import { onChange, persistStorage, state } from './store.js';
+import { onChange, persistStorage, state, taken, takeIn } from './store.js';
 import { MENU, MENU_SETTINGS } from './menu.js';
 import { ordered } from './order.js';
-import { $, busy, closeSheets, esc, isUthmani, toast } from './ui.js';
+import { $, $$, busy, closeSheets, cover, esc, isUthmani, onBack, toast } from './ui.js';
+import { arrived } from './a11y.js';
 import * as home from './views/home.js';
 import * as adhkar from './views/adhkar.js';
 import * as calendar from './views/calendar.js';
@@ -168,7 +169,8 @@ function route() {
   }
   const [m, tab, fn] = match;
   // Where to open it: before the page is emptied, and its scroll with it. One drawn again stays where it is.
-  const y = hash === currentHash ? window.scrollY : currentHash ? follow(hash) : 0;
+  const [again, opening] = [hash === currentHash, !currentHash];
+  const y = again ? window.scrollY : opening ? 0 : follow(hash);
   try {
     current?.destroy?.();
   } catch (err) {
@@ -178,7 +180,7 @@ function route() {
   view.onclick = view.onchange = view.oninput = view.onsubmit = view.onkeydown = null;
   view.innerHTML = '';
   view.className = `view view-${tab}`;
-  if (hash !== currentHash) window.scrollTo(0, 0);
+  if (!again) window.scrollTo(0, 0);
   currentHash = hash;
   shownDay = today().key;
   closeNav(false);
@@ -191,9 +193,11 @@ function route() {
     showError(err);
   }
   stayed = (location.hash || '#/home') === hash;
+  cover();
   measureHead();
-  for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.tab === tab);
+  for (const a of $$('#tabs a')) a.classList.toggle('on', a.dataset.tab === tab);
   document.body.dataset.tab = tab;
+  if (!again) arrived(tab, opening);
   paintStatusBar();
   renderMini();
   view.classList.remove('enter');
@@ -240,7 +244,7 @@ function showError(err) {
     try {
       if (online) {
         for (const k of await caches.keys()) if (k.startsWith('adhkar-')) await caches.delete(k);
-        for (const r of (await navigator.serviceWorker?.getRegistrations()) || []) await r.unregister();
+        await (await navigator.serviceWorker?.getRegistration())?.unregister(); // this app's own: the site holds others
       }
     } catch (e) {}
     location.reload();
@@ -269,7 +273,7 @@ function renderTabs() {
     link(MENU_SETTINGS) +
     `<p class="nav-foot">تصميم ${DESIGNER}</p>`;
   const tab = document.body.dataset.tab;
-  for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.tab === tab);
+  for (const a of $$('#tabs a')) a.classList.toggle('on', a.dataset.tab === tab);
 }
 
 // ---- Side menu (phones): opened by the menu button of each screen ----
@@ -277,16 +281,30 @@ function renderTabs() {
 // The page keeps its place while the menu is open over it, and when the menu closes without a
 // move to another screen.
 let navY = 0;
+let navDone = null; // the wait for Android's back button
 const openNav = () => {
   navY = window.scrollY;
   document.body.classList.add('nav-open');
   $('#view').scrollTop = navY;
+  navState(true);
+  navDone = onBack(() => closeNav());
+  setTimeout(() => document.body.classList.contains('nav-open') && $('#tabs a.on, #tabs a')?.focus({ preventScroll: true }), 60); // once it is no longer hidden
 };
 const closeNav = (keep = true) => {
   if (!document.body.classList.contains('nav-open')) return;
   document.body.classList.remove('nav-open');
-  if (keep) window.scrollTo(0, navY);
+  navState(false);
+  navDone?.();
+  if (!keep) return;
+  window.scrollTo(0, navY);
+  $('#view [data-nav]')?.focus({ preventScroll: true });
 };
+const navState = (open) => {
+  cover(); // the keyboard stays in the menu
+  for (const b of $$('[data-nav]')) b.setAttribute('aria-expanded', open);
+};
+// A phone turned on its side may be wide enough for the menu to stand beside the page.
+window.matchMedia('(min-width: 900px)').addEventListener?.('change', () => closeNav());
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-nav]')) return document.body.classList.contains('nav-open') ? closeNav() : openNav();
   // A tap on the dimmed page, or on a section (also the one already open), closes the menu.
@@ -298,7 +316,7 @@ document.addEventListener('input', (e) => {
   if (e.target.matches?.('textarea')) e.target.classList.toggle('uthmani', isUthmani(e.target.value));
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
+  if (e.key !== 'Escape' || window.CloseWatcher) return; // onBack (js/ui.js) hears it there
   // The one on top first: a sheet, the clock over the whole screen, the side menu.
   const top = [...document.querySelectorAll('.clock-full, #sheet-root .sheet-wrap')].at(-1);
   if (top) top.close?.();
@@ -469,13 +487,27 @@ onChange(() => {
 window.addEventListener('app:hold', () => toast('في حسابك نسخة أحدث من جهاز آخر، فتوقّف الحفظ التلقائي. اختر من «حساب Google» في الإعدادات.', 'reminder long'));
 window.addEventListener('app:unsaved', () => toast('لم يُحفظ آخر تغيير: امتلأت مساحة التطبيق على الجهاز. احذف صوراً من «دفتري» أو «اشتراكاتي».', 'reminder long'));
 
+// What another window of the app has saved is taken in while this one is looked at, or as it is come back to.
+let shown = taken; // how much of it the page shows
+const catchUp = () => {
+  if (document.visibilityState === 'visible') takeIn();
+};
+window.addEventListener('storage', catchUp);
+
 // Each second: the page's countdowns; and the page drawn again when the day it shows is over, or its moment
 // has passed. Not while something is being written (busy): the next second is soon enough.
 const beat = () => {
   if (document.visibilityState !== 'visible') return;
   checkTimers();
   const newDay = shownDay !== today().key && DAY_PAGES.test(location.hash);
-  if ((current?.tick?.() === 'rerender' || newDay) && !busy()) route();
+  const behind = shown !== taken;
+  if (!(current?.tick?.() === 'rerender' || newDay || behind) || busy()) return;
+  if (behind) {
+    shown = taken;
+    applyTheme();
+    renderTabs();
+  }
+  route();
 };
 setInterval(beat, 1000);
 
@@ -539,12 +571,16 @@ document.addEventListener('click', (e) => {
 // Back to the app after a long sleep (iOS may resume it without a visibility change, or from its
 // page cache): a new day, or a new moment, draws the screen again at once. Otherwise the page stays
 // as it was left, with the answers opened in it and its cards where they were.
-window.addEventListener('pageshow', beat);
-window.addEventListener('focus', beat);
+const wake = () => {
+  catchUp();
+  beat();
+};
+window.addEventListener('pageshow', wake);
+window.addEventListener('focus', wake);
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
-  beat();
+  wake();
   checkForUpdate();
   // The screen lock is dropped when the app is hidden; take it again for a running timer
   // or the full-screen clock.

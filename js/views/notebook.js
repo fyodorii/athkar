@@ -67,13 +67,13 @@ function empty(ic, title, text) {
 }
 
 function noteCard(n) {
-  return `<article class="note" data-note="${n.id}">
+  return `<div class="note" data-note="${n.id}" role="button" tabindex="0">
     ${n.pinned ? `<span class="note-pin">${icon('tack', 14)}</span>` : ''}
     ${n.title ? `<h3>${esc(n.title)}</h3>` : ''}
     ${n.image ? `<img class="note-img" src="${esc(n.image)}" alt="" loading="lazy">` : ''}
     <p class="note-text ${script(n.text)}">${esc(n.text)}</p>
     <div class="note-meta"><span></span><time>${dateLabel(n.updated)}</time></div>
-  </article>`;
+  </div>`;
 }
 
 function dateLabel(ms) {

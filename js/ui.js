@@ -160,8 +160,12 @@ export function hapticSwitch() {
     tick.setAttribute('aria-hidden', 'true');
     tick.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none';
     tick.innerHTML = '<input type="checkbox" switch tabindex="-1" id="haptic-switch">';
-    // A tap on its label would leave the focus on it, and busy() would take that for writing.
-    tick.firstElementChild.addEventListener('focus', (e) => e.target.blur());
+    // A tap on its label moves the focus to it. It goes straight back to where it was: a field that is being written in
+    // (its keyboard would close), or the button just pressed.
+    tick.firstElementChild.addEventListener('focus', (e) => {
+      e.relatedTarget?.focus({ preventScroll: true });
+      e.target.blur(); // nothing had it, or that is no longer on the page
+    });
     document.body.appendChild(tick);
   }
   return 'haptic-switch';
@@ -218,6 +222,23 @@ export async function shareText(text) {
   copyText(body);
 }
 
+// What lies under a sheet, the full-screen clock or the side menu is out of the keyboard's and the screen reader's reach
+// for as long as it is open. Called when one of them opens or closes; it looks at what is open, so nothing stays shut away.
+export function cover() {
+  const sheets = $$('#sheet-root .sheet-wrap').filter((w) => !w.closing);
+  const top = sheets.at(-1) || $('.clock-full') || (document.body.classList.contains('nav-open') && $('#tabs'));
+  for (const el of [...$$('#view, #tabs, #mini'), ...sheets]) el.inert = !!top && el !== top;
+}
+
+// Android's back button closes what is open on top, not the app, where the browser has the means (and then Escape too, as
+// a keyboard's back button; elsewhere js/app.js sees to it). Returns what to call when it is closed another way.
+export function onBack(close) {
+  if (!window.CloseWatcher) return () => {};
+  const w = new CloseWatcher();
+  w.onclose = close;
+  return () => w.destroy();
+}
+
 // Bottom sheet. `content` is HTML; `onMount(sheetEl, close)` wires it up, and `onClose` runs once however it is
 // closed. `label` is what one without a title is read as.
 export function openSheet(content, onMount, { title = '', label = 'خيارات', onClose } = {}) {
@@ -237,19 +258,23 @@ export function openSheet(content, onMount, { title = '', label = 'خيارات'
   document.body.classList.add('sheet-open');
   // The keyboard moves to the sheet (its opener would open it again), and back when it closes.
   const opener = document.activeElement;
+  cover();
   wrap.querySelector('.sheet').focus({ preventScroll: true });
   requestAnimationFrame(() => wrap.classList.add('open'));
   const close = () => {
     if (wrap.closing) return;
     wrap.closing = true;
     wrap.classList.remove('open');
-    if (wrap.contains(document.activeElement) && opener?.matches('button, a') && opener.isConnected) opener.focus({ preventScroll: true });
+    settled();
+    cover();
+    if (wrap.contains(document.activeElement) && opener?.matches('button, a, [role=button]') && opener.isConnected) opener.focus({ preventScroll: true });
     setTimeout(() => {
       wrap.remove();
       if (!root.children.length) document.body.classList.remove('sheet-open');
     }, 260);
     onClose?.();
   };
+  const settled = onBack(close);
   wrap.querySelector('.sheet-backdrop').addEventListener('click', close);
   wrap.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));
   // While it slides away nothing in it answers: a second tap on «حفظ» would save twice, and a tap
@@ -303,7 +328,7 @@ export function segmented(items, active) {
 }
 
 // Opens the side menu (app.js listens for it).
-export const NAV_BUTTON = `<button class="icon-btn ghost nav-btn" data-nav aria-label="القائمة">${icon('rows', 24)}</button>`;
+export const NAV_BUTTON = `<button class="icon-btn ghost nav-btn" data-nav aria-label="القائمة" aria-controls="tabs" aria-expanded="false">${icon('rows', 24)}</button>`;
 
 export function pageHeader(title, { back, actions = '', sub = '' } = {}) {
   return `<header class="page-head ${back ? 'with-back' : ''}">

@@ -2,6 +2,7 @@
 // the device in localStorage, saved after every change.
 
 import { CATEGORY_BY_ID, MY_ADHKAR } from './adhkar-data.js';
+import { blend } from './blend.js';
 import { CITIES } from './cities.js';
 import { clean, merge } from './clean.js';
 
@@ -125,10 +126,12 @@ function prune(data) {
   return data;
 }
 
+// The saved text as the app's data.
+const read = (raw) => clean(prune(merge(fresh(), raw ? JSON.parse(raw) : {})), fresh());
+
 function load() {
   try {
-    const raw = localStorage.getItem(KEY);
-    return clean(prune(merge(fresh(), raw ? JSON.parse(raw) : {})), fresh());
+    return read(localStorage.getItem(KEY));
   } catch (e) {
     return merge(fresh(), {});
   }
@@ -322,10 +325,36 @@ const DONE = Object.keys(state.migrated);
 
 const listeners = new Set();
 let unsaved = false; // the last save was refused
+let last = stored(); // the data as this window last read or saved it, word for word
+
+function stored() {
+  try {
+    return localStorage.getItem(KEY);
+  } catch (e) {
+    return null; // storage blocked
+  }
+}
+
+// Takes in what another window of the app has saved since (js/blend.js).
+export let taken = 0; // how many times there was something: the page on the screen may be behind it (app.js)
+export function takeIn() {
+  const raw = stored();
+  if (!raw || raw === last) return;
+  try {
+    blend(state, last ? read(last) : fresh(), read(raw));
+  } catch (e) {
+    return; // not the app's data: the next save puts it right
+  }
+  last = raw;
+  taken++;
+}
 
 export function save() {
+  takeIn();
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    const raw = JSON.stringify(state);
+    localStorage.setItem(KEY, raw);
+    last = raw;
     unsaved = false;
   } catch (e) {
     // Storage full or blocked (private mode): the app keeps working in memory, and says so once (app.js).
@@ -385,6 +414,7 @@ export function importData(text) {
   const old = data.khatma;
   if (!state.khatmas.length && old && !Array.isArray(data.khatmas)) state.khatmas.push({ id: 'k1', name: 'ختمتي', pos: old?.pos > 0 ? old.pos : 1, read: old?.read > 0 ? old.read : 0, startedAt: old?.startedAt || 0 });
   state.sync = { hash: '', at: 0 };
+  last = stored(); // the copy replaces everything, also what another window has just saved
   save();
   // A backup of an older release still needs some of the one-time changes, which are done as the app opens.
   if (DONE.some((k) => !state.migrated[k])) setTimeout(() => location.reload(), 1500);

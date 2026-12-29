@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <!-- What the page may run and reach. The two hashes are the inline scripts below, written by scripts/offline.mjs. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FVKmblhCAJlQ04P7icEOy1dLk8xpiyR61ADlgeTrNW0=' 'sha256-Au3Qw47fkUIhggj6H/FR2gyPmaqFkMAE4vxFeu+F4xo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data: blob: https://verses.quran.foundation; media-src 'self' data: blob: https:; connect-src 'self' https://mawaqit-reminders.mawaqit-athkar.workers.dev https://www.googleapis.com https://oauth2.googleapis.com https://api.bigdatacloud.net https://verses.quran.foundation; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FVKmblhCAJlQ04P7icEOy1dLk8xpiyR61ADlgeTrNW0=' 'sha256-SSi6fV6wh3EZnNIKAKjGH6JNCTj5qP8StG8iWA1J4jg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data: blob: https://verses.quran.foundation; media-src 'self' data: blob: https:; connect-src 'self' https://mawaqit-reminders.mawaqit-athkar.workers.dev https://www.googleapis.com https://oauth2.googleapis.com https://api.bigdatacloud.net https://verses.quran.foundation; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'" />
     <title>مواقيت</title>
     <meta name="description" content="مواقيت الصلاة والأذكار، متابعة العبادات، الختمة، السنن الرواتب، والزكاة وحاسبة التاريخ الهجري." />
     <meta name="theme-color" content="#2f6b5c" />
@@ -58,27 +58,47 @@
   </head>
   <body>
     <main id="view" class="view"></main>
+    <div id="boot" role="status"><b>مواقيت</b><span>جارٍ التحميل…</span></div>
     <div id="mini" class="mini" hidden></div>
     <div id="nav-backdrop"></div>
     <nav id="tabs" aria-label="الأقسام"></nav>
     <div id="sheet-root"></div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <noscript><p style="padding: 2rem; text-align: center">يحتاج التطبيق إلى تفعيل JavaScript.</p></noscript>
+    <noscript><style>#boot { display: none; }</style><p style="padding: 2rem; text-align: center">يحتاج التطبيق إلى تفعيل JavaScript.</p></noscript>
     <script type="module" src="js/app.js"></script>
     <script>
-      // A safety net: if the app has not started after a few seconds (a broken saved copy on the
-      // device), clear the saved copy and load the app afresh from the internet, once; if it still
-      // does not start, say so with the error and a button to try again.
+      // A safety net for an app that does not start. It acts when all the files are here and the app still has not
+      // started, or when nothing more of them comes; never while they are on their way over a slow connection. It clears
+      // the saved copy and loads the app afresh from the internet, once, and only with the site in reach: without a
+      // connection the saved copy is all there is. If that does not help, it says so, with the error and a button.
       (function () {
+        var KEY = 'adhkar-app:repair';
         var errors = [];
         window.addEventListener('error', function (e) { errors.push(e.message || (e.target && (e.target.src || e.target.href)) || 'error'); }, true);
         window.addEventListener('unhandledrejection', function (e) { errors.push(String((e.reason && e.reason.message) || e.reason)); });
         var started = function () { var v = document.getElementById('view'); return document.documentElement.classList.contains('ready') && v && v.children.length > 0; };
+        // Whether the site answers now (a phone may say it is connected when nothing gets through).
+        var inReach = function () {
+          return new Promise(function (done) {
+            setTimeout(function () { done(false); }, 10000);
+            fetch('sw.js?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { done(t.indexOf('const FILES') > 0); }, function () { done(false); });
+          });
+        };
+        // Once in a visit; and not at all where that cannot be noted, for it would go round for ever.
+        var first = function () {
+          try {
+            if (sessionStorage.getItem(KEY)) return false;
+            sessionStorage.setItem(KEY, '1');
+            return sessionStorage.getItem(KEY) === '1';
+          } catch (e) {
+            return false;
+          }
+        };
         var repair = function () {
-          try { sessionStorage.setItem('adhkar-app:repair', '1'); } catch (e) {}
           var jobs = [];
-          if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }));
-          if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); }));
+          // This app's own copy and worker: other apps on the same site have theirs.
+          if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf('adhkar-') === 0; }).map(function (n) { return caches.delete(n); })); }));
+          if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistration().then(function (r) { return r && r.unregister(); }));
           // The browser's own cache may keep older copies of some files for a few minutes after an
           // update: ask the internet again for every file this page loaded, so all are the same release.
           try {
@@ -91,17 +111,23 @@
           } catch (e) {}
           Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
         };
-        setTimeout(function () {
-          if (started()) return;
-          var tried = false;
-          try { tried = sessionStorage.getItem('adhkar-app:repair') === '1'; } catch (e) {}
-          if (!tried) return repair();
+        var show = function () {
           var box = document.createElement('div');
+          box.setAttribute('role', 'alert');
           box.setAttribute('style', 'position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#f4f3ee;color:#1d3631;font:16px -apple-system,system-ui,sans-serif;direction:rtl');
-          box.innerHTML = '<b style="font-size:20px">تعذّر تشغيل التطبيق</b><span>تأكد من الاتصال بالإنترنت ثم اضغط «إعادة المحاولة».</span><button style="padding:12px 22px;border:0;border-radius:14px;background:#2f6b5c;color:#fff;font:inherit;font-weight:700">إعادة المحاولة</button><small style="direction:ltr;opacity:.6;max-width:90vw;word-break:break-word"></small>';
+          box.innerHTML = '<b style="font-size:20px">تعذّر تشغيل التطبيق</b><span>تأكد من الاتصال بالإنترنت ثم اضغط «إعادة المحاولة». بياناتك محفوظة على جهازك.</span><button style="padding:12px 22px;border:0;border-radius:14px;background:#2f6b5c;color:#fff;font:inherit;font-weight:700">إعادة المحاولة</button><small style="direction:ltr;opacity:.75;max-width:90vw;word-break:break-word"></small>';
           box.querySelector('small').textContent = errors.slice(0, 3).join(' | ');
-          box.querySelector('button').onclick = repair;
+          var button = box.querySelector('button');
+          button.onclick = function () {
+            button.disabled = true;
+            button.textContent = 'جارٍ المحاولة…';
+            inReach().then(function (ok) { if (ok) repair(); else location.reload(); });
+          };
           document.body.appendChild(box);
+          var check = setInterval(function () { if (started()) { box.remove(); clearInterval(check); } }, 1000);
+          // The connection is back: what the saved copy lacks can be fetched (sw.js).
+          window.addEventListener('online', function () { if (!started()) location.reload(); });
+          if (!whole) return; // still on its way: nothing more is asked of the connection
           // Which file the browser cannot load, and why: each of the app's modules is loaded on its
           // own and the first ones that fail are listed with their error.
           fetch('sw.js', { cache: 'reload' }).then(function (r) { return r.text(); }).then(function (t) {
@@ -117,8 +143,23 @@
               box.querySelector('small').textContent = bad.slice(0, 6).join(' | ') || errors.join(' | ');
             });
           }).catch(function () {});
-          var check = setInterval(function () { if (started()) { box.remove(); clearInterval(check); } }, 1000);
-        }, 8000);
+        };
+        // Half seconds in which nothing new came. The count starts again with every file, and when the last of them has
+        // been read (DOMContentLoaded comes after the app's script). A copy on the device needs less patience than the network.
+        var still = 0, files = 0, whole = false;
+        document.addEventListener('DOMContentLoaded', function () { whole = true; still = 0; });
+        var watch = setInterval(function () {
+          if (started()) return clearInterval(watch);
+          var n = (performance.getEntriesByType && performance.getEntriesByType('resource').length) || 0;
+          if (n !== files) { files = n; still = 0; }
+          var saved = navigator.serviceWorker && navigator.serviceWorker.controller;
+          if (++still < (whole ? 8 : saved ? 16 : 40)) return;
+          clearInterval(watch);
+          inReach().then(function (ok) {
+            if (started()) return;
+            if (ok && first()) repair(); else show();
+          });
+        }, 500);
       })();
     </script>
   </body>
