@@ -120,6 +120,55 @@ export const norm = (s) => String(s).replace(/[ً-ٰٟـۖ-ۭ]/g, '').replace(/[
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+// The cards of a long list are laid out as they come near the screen, and the height of the others is a guess
+// (css/app.css, at its end). A list drawn again further down gives its cards the heights they had: the page keeps its
+// place, and nothing jumps on the way up. Null at the top of the page, where there is none to keep.
+const CARDS = '.note, .db-row';
+export function heights(root) {
+  if (window.scrollY <= 0) return null;
+  const of = new Map();
+  for (const el of $$(CARDS, root)) {
+    const s = getComputedStyle(el);
+    of.set(el.dataset.note || el.dataset.id, parseFloat(s.height) - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom));
+  }
+  return { of, width: window.innerWidth, y: window.scrollY };
+}
+export function setHeights(root, was) {
+  seen = was?.y || 0;
+  if (!was) return;
+  if (was.width !== window.innerWidth) return whole(root); // turned on its side since: they are other heights now
+  for (const el of $$(CARDS, root)) {
+    const h = was.of.get(el.dataset.note || el.dataset.id);
+    if (h) el.style.containIntrinsicHeight = `auto ${h}px`;
+  }
+}
+// One that is not laid out has no name for a screen reader but its label: its own words.
+export function nameCards(root) {
+  for (const el of $$(':is(.note, .db-row):nth-child(n + 16)', root)) el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
+}
+export function keepHeights(root, draw) {
+  const was = heights(root);
+  draw();
+  setHeights(root, was);
+}
+// Every card laid out, until the page is drawn anew: for a place in the middle whose way up was not seen.
+export const whole = (root = $('#view')) => root.classList.add('whole');
+let seen = 0; // how far down the page has been; past it at one go (the scroll bar pulled), the cards between were not laid out
+window.addEventListener(
+  'scroll',
+  () => {
+    if (window.scrollY > seen + 2 * window.innerHeight) {
+      const el = $$(CARDS).find((c) => c.getBoundingClientRect().bottom > 0);
+      const top = el?.getBoundingClientRect().top;
+      whole();
+      if (el) window.scrollBy(0, el.getBoundingClientRect().top - top); // what is on the screen stays there
+    }
+    seen = Math.max(seen, window.scrollY);
+  },
+  { passive: true }
+);
+window.matchMedia('(orientation: portrait)').addEventListener?.('change', () => whole());
+
 // Brings an element of the page into sight, marked for a moment, and holds it there until the first touch: the
 // verses' fonts come after their page, and the lines above it grow with them.
 export function showAt(el) {
