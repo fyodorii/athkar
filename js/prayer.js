@@ -115,10 +115,11 @@ export function solarTimes(year, month, day, lat, lng, tz, opts) {
 }
 
 // Hours ahead of UTC for an IANA zone (e.g. "Asia/Riyadh") at a moment; null = this device.
-export function tzOffset(tzName, date) {
-  if (!tzName) return -date.getTimezoneOffset() / 60;
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', {
+const zones = new Map(); // a formatter for each zone asked for: making one is far slower than using it
+function zone(tzName) {
+  let f = zones.get(tzName);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', {
       timeZone: tzName,
       hourCycle: 'h23',
       year: 'numeric',
@@ -126,7 +127,15 @@ export function tzOffset(tzName, date) {
       day: 'numeric',
       hour: 'numeric',
       minute: 'numeric',
-    }).formatToParts(date);
+    });
+    zones.set(tzName, f);
+  }
+  return f;
+}
+export function tzOffset(tzName, date) {
+  if (!tzName) return -date.getTimezoneOffset() / 60;
+  try {
+    const parts = zone(tzName).formatToParts(date);
     const get = (type) => Number(parts.find((p) => p.type === type).value);
     const asUTC = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'));
     return Math.round((asUTC - Math.floor(date.getTime() / 60000) * 60000) / 900000) / 4;
