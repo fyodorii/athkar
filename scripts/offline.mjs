@@ -1,12 +1,12 @@
 // Writes the list of the app's files, each with the start of its SHA-256, into sw.js: what the
-// phone keeps to work without a connection. First, the hashes of index.html's own scripts into its policy. Run after
+// phone keeps to work without a connection. First, into index.html: the hashes of its own scripts (its policy) and the modules of the first screen. Run after
 // changing any file; the deployment runs it too. It stops at an error that would keep the app from starting
 // (scripts/check.mjs), and then nothing is published.
 //
 // Usage: node scripts/offline.mjs
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { check } from './check.mjs';
 import { files } from './zip.mjs';
 
@@ -22,7 +22,18 @@ const page = join(ROOT, 'index.html');
 const html = readFileSync(page, 'utf8');
 const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
 const allowed = html.replace(/script-src [^;]*;/, () => `script-src 'self' ${inline.join(' ')};`);
-if (allowed !== html) writeFileSync(page, allowed);
+// The files the home screen waits for, asked for at once instead of as each is found in the one before it.
+const first = ['js/app.js'];
+for (const f of first) {
+  const code = readFileSync(join(ROOT, f), 'utf8');
+  for (const [, path] of code.matchAll(/^(?:import|export)\s+(?:[\w*{][^'";]*?\s+from\s+)?'([^']+)'/gm)) {
+    const need = join(dirname(f), path).split(sep).join('/');
+    if (!first.includes(need)) first.push(need);
+  }
+}
+const links = first.map((f) => `    <link rel="modulepreload" href="${f}" />\n`).join('');
+const ready = allowed.replace(/<!-- <first> -->[\s\S]*<!-- <\/first> -->/, () => `<!-- <first> -->\n${links}    <!-- </first> -->`);
+if (ready !== html) writeFileSync(page, ready);
 
 const TOP = ['index.html', 'privacy.html', 'manifest.webmanifest'];
 const list = [
