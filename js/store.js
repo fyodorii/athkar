@@ -408,21 +408,33 @@ export const firstKhatma = () => state.khatmas[0] || null;
 
 // ---- Backup ----
 
-// A copy has the pictures in the notes themselves, whichever release made it.
-export async function exportData() {
-  const images = new Map();
+// A picture for a copy, as a data: address; empty when it is not on the device.
+export async function readPicture(key) {
   try {
-    for (let n; (n = state.notebook.find((x) => x.pic && !images.has(x.pic))); ) images.set(n.pic, await pictureText(n.pic));
+    return await pictureText(key);
   } catch (e) {
     throw new Error('تعذّرت قراءة صور أدعيتك. أغلق التطبيق وافتحه ثم أعد المحاولة');
   }
+}
+
+// A backup file has the pictures in the notes themselves, whichever release made it.
+export async function exportData() {
+  const images = new Map();
+  for (let n; (n = state.notebook.find((x) => x.pic && !images.has(x.pic))); ) images.set(n.pic, (await readPicture(n.pic)) || undefined);
+  return copyWith(images);
+}
+
+// The data as it is now, as the text of a copy. The notes have in themselves the pictures of `images` (by key; an empty
+// one: the note goes without it), and of the others the key alone.
+export function copyWith(images) {
   const { sync, ...rest } = state;
-  const notebook = state.notebook.map((n) => (!n.image && images.get(n.pic) ? { ...n, pic: undefined, image: images.get(n.pic) } : n));
+  const notebook = state.notebook.map((n) => (!n.image && images.get(n.pic) !== undefined ? { ...n, pic: undefined, image: images.get(n.pic) } : n));
   return JSON.stringify({ app: 'adhkar', version: 1, exportedAt: new Date().toISOString(), ...rest, notebook }, null, 2);
 }
 
-export async function importData(text) {
-  const data = JSON.parse(text);
+// `copy`: the text of one, or the data read from it.
+export async function importData(copy) {
+  const data = typeof copy === 'string' ? JSON.parse(copy) : copy;
   if (!data || data.app !== 'adhkar') throw new Error('ليس ملف نسخة احتياطية من التطبيق');
   const merged = clean(prune(merge(fresh(), data)), fresh());
   await putPictures(merged.notebook); // before the rest is saved, which may have no room for them

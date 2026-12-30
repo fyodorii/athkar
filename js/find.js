@@ -27,36 +27,78 @@ const RULES = [
   [`ف\\u064Eس(?=\\u06E1${MARK}*\\u0654${MARK}*ل)`, 'فاس'],
   ['ﷺ', 'صلي الله عليه وسلم'],
 ];
-const PARTS = new RegExp([...RULES.map(([r]) => `(${r})`), `(${MARK})`, '[^]'].join('|'), 'g');
+const RULE = new RegExp(RULES.map(([r]) => `(${r})`).join('|'), 'y');
+const RULED = 'ويىؤٱفﷺ'; // what a rule begins with
+
+// What a character is read as: '' a mark, ' ' what is no letter, '?' when that depends on what follows it (RULES).
+const IS_MARK = new RegExp(MARK);
+const readAs = (c) => {
+  if (RULED.includes(c)) return '?';
+  if (IS_MARK.test(c)) return '';
+  if (SAME[c]) return SAME[c];
+  if (/[٠-٩]/.test(c)) return String(c.charCodeAt(0) - 0x660);
+  return /[\u0670\p{L}\p{N}]/u.test(c) && !/[\uFB50-\uFEFF]/.test(c) ? c.toLowerCase() : ' '; // U+FC00…: the verse numbers
+};
+const seen = new Array(0x700).fill(); // that of each Latin and Arabic character, found once
+const JOINS = /^(?:[وف]?يا|و)$/;
 
 // The letters of a text alone, each in one shape, with a space between words; `at`: where each stands in the text.
+// All the texts are read at the first letters typed, so it goes over the characters itself: an expression that matches
+// them one by one took several times as long.
 function letters(text) {
-  let s = '';
+  const all = String(text);
   const at = [];
-  for (const m of String(text).matchAll(PARTS)) {
-    const [c] = m;
-    const rule = m.indexOf(c, 1) - 1; // -2: none, a character of its own
-    if (rule === RULES.length) continue; // a mark
-    let put = ' ';
-    if (rule >= 0) put = RULES[rule][1];
-    else if (SAME[c]) put = SAME[c];
-    else if (/[٠-٩]/.test(c)) put = String(c.charCodeAt(0) - 0x660);
-    else if (/[\u0670\p{L}\p{N}]/u.test(c) && !/[\uFB50-\uFEFF]/.test(c)) put = c.toLowerCase(); // U+FC00…: the verse numbers
-    // One space between words, and none after the calling «يا», which the mushaf joins to the name, nor after «و».
-    if (put === ' ' && (!s || s.endsWith(' ') || /(^| )(?:[وف]?يا|و)$/.test(s))) continue;
-    for (const x of put) {
-      s += x;
-      at.push(m.index);
+  let s = '';
+  let word = ''; // the last one, not yet in `s`
+  for (let i = 0; i < all.length; i++) {
+    const from = i;
+    const code = all.charCodeAt(i);
+    let put = code < seen.length ? (seen[code] ??= readAs(all[i])) : readAs(all[i]);
+    if (put === '') continue;
+    if (put === ' ') {
+      // One space between words, and none after the calling «يا», which the mushaf joins to the name, nor after «و».
+      if (!word || (word.length < 4 && JOINS.test(word))) continue;
+      s += `${word} `;
+      word = '';
+      at.push(i);
+      continue;
     }
+    if (put === '?') {
+      RULE.lastIndex = i;
+      const m = RULE.exec(all);
+      put = m ? RULES[m.indexOf(m[0], 1) - 1][1] : SAME[all[i]] || all[i];
+      if (m) i += m[0].length - 1;
+    }
+    word += put;
+    at.push(from);
+    for (let k = 1; k < put.length; k++) at.push(from);
   }
-  return { s, at };
+  return { s: s + word, at };
 }
 
 // A text is read once: the search goes over all of them at every letter typed.
 const known = new Map();
 function read(text) {
-  if (!known.has(text)) known.set(text, letters(text));
-  return known.get(text);
+  let t = known.get(text);
+  if (!t) known.set(text, (t = letters(text)));
+  return t;
+}
+
+// Reads texts that may be looked in, a few at a time so that nothing waits for them, as long as `wanted` says so.
+export function readAhead(texts, wanted) {
+  let i = 0;
+  const some = () => {
+    if (!wanted()) return;
+    const end = performance.now() + 8;
+    while (i < texts.length && performance.now() < end) read(texts[i++]);
+    if (i < texts.length) return setTimeout(some, 8);
+    // A note that was edited is another text: when most of those kept are of no use any more, they go.
+    if (known.size > 2 * texts.length) {
+      const now = new Set(texts);
+      for (const text of known.keys()) if (!now.has(text)) known.delete(text);
+    }
+  };
+  some();
 }
 
 // Where a word begins, with what may be joined to it: الصلاة، والصلاة، بالصلاة، للصلاة، يا حي، يَٰقَوۡمِ.

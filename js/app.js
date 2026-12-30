@@ -3,45 +3,19 @@
 import { latinDigits, setDigits, toLatin } from './dates.js';
 import { FONTS, QURAN_COLORS, QURAN_FONTS, TEXT_COLORS } from './ui.js';
 import { icon } from './icons.js';
-import { checkForUpdate, isIOS, isStandalone, registerServiceWorker, offlineFiles } from './push.js';
+import { checkForUpdate, isIOS, isStandalone, registerServiceWorker, renewed, offlineFiles } from './push.js';
 import { keepTajweed, qcfOn, tajweedOn } from './qcf.js';
 import { onChange, persistStorage, settlePictures, state, taken, takeIn } from './store.js';
 import { MENU, MENU_SETTINGS } from './menu.js';
 import { ordered } from './order.js';
-import { $, $$, busy, closeSheets, cover, esc, isUthmani, onBack, toast } from './ui.js';
+import { $, $$, busy, closeSheets, cover, esc, heights, isUthmani, onBack, setHeights, toast, whole } from './ui.js';
 import { arrived } from './a11y.js';
 import * as home from './views/home.js';
 import * as adhkar from './views/adhkar.js';
 import * as calendar from './views/calendar.js';
-import * as counter from './views/counter.js';
-import * as search from './views/search.js';
-import * as settings from './views/settings.js';
 import * as worship from './views/worship.js';
 import * as radioView from './views/radio.js';
-import * as audioView from './views/audio.js';
-import * as tools from './views/tools.js';
-import * as khatma from './views/khatma.js';
-import * as debts from './views/debts.js';
-import * as subs from './views/subs.js';
-import * as datecalc from './views/datecalc.js';
-import * as rawatib from './views/rawatib.js';
 import * as dayView from './views/day.js';
-import * as account from './views/account.js';
-import * as prayersView from './views/prayers.js';
-import * as breathe from './views/breathe.js';
-import * as baqarah from './views/baqarah.js';
-import { renderPager } from './views/pager.js';
-import * as calc from './views/calc.js';
-import * as pomodoro from './views/pomodoro.js';
-import * as clockView from './views/clock.js';
-import * as convert from './views/convert.js';
-import * as tip from './views/tip.js';
-import * as timecalc from './views/timecalc.js';
-import * as surahView from './views/surah.js';
-import * as ramadanView from './views/ramadan.js';
-import * as khuffView from './views/khuff.js';
-import * as zakatView from './views/zakat.js';
-import * as safarView from './views/safar.js';
 import { takeRedirect } from './google.js';
 import { CATEGORY_BY_ID } from './adhkar-data.js';
 import { APP_NAME, APP_VERSION, DESIGNER } from './config.js';
@@ -49,65 +23,102 @@ import { today } from './today.js';
 import { anyTimerRunning, checkTimers, keepAwake } from './timers.js';
 import { onRadio, radioStatus, stop as stopRadio, toggle as toggleRadio } from './radio.js';
 
+// The other pages come after the first one is drawn (loadRest below), or when one is opened before that: the home
+// screen waits only for its own files. A page's functions are called as before once it is `ready` (route sees to that).
+const LATER = [];
+function later(get) {
+  let page = null;
+  const load = () => get().then((m) => (page = m));
+  const it = new Proxy({}, { get: (_, k) => (k === 'ready' ? !!page : k === 'load' ? load : page[k]) });
+  LATER.push(it);
+  return it;
+}
+const tools = later(() => import('./views/tools.js'));
+const search = later(() => import('./views/search.js'));
+const counter = later(() => import('./views/counter.js'));
+const settings = later(() => import('./views/settings.js'));
+const audioView = later(() => import('./views/audio.js'));
+const khatma = later(() => import('./views/khatma.js'));
+const debts = later(() => import('./views/debts.js'));
+const subs = later(() => import('./views/subs.js'));
+const datecalc = later(() => import('./views/datecalc.js'));
+const rawatib = later(() => import('./views/rawatib.js'));
+const account = later(() => import('./views/account.js'));
+const prayersView = later(() => import('./views/prayers.js'));
+const breathe = later(() => import('./views/breathe.js'));
+const baqarah = later(() => import('./views/baqarah.js'));
+const calc = later(() => import('./views/calc.js'));
+const pomodoro = later(() => import('./views/pomodoro.js'));
+const clockView = later(() => import('./views/clock.js'));
+const convert = later(() => import('./views/convert.js'));
+const tip = later(() => import('./views/tip.js'));
+const timecalc = later(() => import('./views/timecalc.js'));
+const surahView = later(() => import('./views/surah.js'));
+const ramadanView = later(() => import('./views/ramadan.js'));
+const khuffView = later(() => import('./views/khuff.js'));
+const zakatView = later(() => import('./views/zakat.js'));
+const safarView = later(() => import('./views/safar.js'));
+const pager = later(() => import('./views/pager.js'));
+
 // What «الأرقام: 123» changes in a page's text (fixDigits below, called from the first drawing on).
 const ARABIC = /[٠-٩٪]/;
 
-// [pattern, tab, view(viewEl, ...params)]
-const ruqyah = (v, back) => renderPager(v, { id: 'ruqyah', title: 'الرقية الشرعية', back, done: 'أتممت الرقية، تقبّل الله منك وشفاك', items: CATEGORY_BY_ID.ruqyah.items });
+// [pattern, tab, view(viewEl, ...params), the page's file if it comes later]
+const ruqyah = (v, back) => pager.renderPager(v, { id: 'ruqyah', title: 'الرقية الشرعية', back, done: 'أتممت الرقية، تقبّل الله منك وشفاك', items: CATEGORY_BY_ID.ruqyah.items });
 const ROUTES = [
   [/^#\/home$/, 'home', (v) => home.render(v)],
   [/^#\/mine(?:\/([\w-]+))?$/, 'mine', (v, id) => adhkar.renderMine(v, id, 'adhkar')],
   // A set of adhkar (morning, evening, sleep, or one of the day's occasions); an unknown one opens «الأذكار المأثورة».
-  [/^#\/adhkar\/ruqyah$/, 'pager', (v) => ruqyah(v, '#/mathur')],
+  [/^#\/adhkar\/ruqyah$/, 'pager', (v) => ruqyah(v, '#/mathur'), pager],
   [/^#\/adhkar(?:\/([\w-]+))?$/, 'tools', (v, id) => (CATEGORY_BY_ID[id] ? adhkar.renderWird(v, id) : adhkar.renderMathur(v))],
   [/^#\/mathur$/, 'tools', (v) => adhkar.renderMathur(v)],
   [/^#\/radio$/, 'radio', (v) => radioView.renderRadio(v)],
-  [/^#\/audio$/, 'audio', (v) => audioView.render(v)],
+  [/^#\/audio$/, 'audio', (v) => audioView.render(v), audioView],
   [/^#\/calendar$/, 'calendar', (v) => calendar.render(v)],
-  [/^#\/counter$/, 'counter', (v) => counter.render(v)],
-  [/^#\/ruqyah$/, 'pager', (v) => ruqyah(v, '#/home')],
+  [/^#\/counter$/, 'counter', (v) => counter.render(v), counter],
+  [/^#\/ruqyah$/, 'pager', (v) => ruqyah(v, '#/home'), pager],
   [/^#\/karb$/, 'karb', (v) => adhkar.renderWird(v, 'karb')],
-  [/^#\/breathe$/, 'breathe', (v) => breathe.render(v)],
-  [/^#\/baqarah$/, 'pager', (v) => baqarah.render(v)],
-  [/^#\/read\/(\d+)$/, 'mine', (v, n) => surahView.render(v, n)],
-  [/^#\/vat$/, 'tools', (v) => calc.renderVat(v)],
-  [/^#\/stopwatch$/, 'tools', (v) => calc.renderStopwatch(v)],
-  [/^#\/pomodoro$/, 'tools', (v) => pomodoro.render(v)],
-  [/^#\/pomodoro\/time$/, 'tools', (v) => pomodoro.renderDuration(v)],
-  [/^#\/clock$/, 'tools', (v) => clockView.render(v)],
-  [/^#\/timeconv$/, 'tools', (v) => convert.render(v)],
-  [/^#\/tip$/, 'tools', (v) => tip.render(v)],
-  [/^#\/timecalc$/, 'tools', (v) => timecalc.render(v)],
-  [/^#\/ramadan$/, 'tools', (v) => ramadanView.render(v)],
-  [/^#\/khuff$/, 'tools', (v) => khuffView.render(v)],
-  [/^#\/zakat$/, 'tools', (v) => zakatView.render(v)],
-  [/^#\/safar$/, 'tools', (v) => safarView.render(v)],
+  [/^#\/breathe$/, 'breathe', (v) => breathe.render(v), breathe],
+  [/^#\/baqarah$/, 'pager', (v) => baqarah.render(v), baqarah],
+  [/^#\/read\/(\d+)$/, 'mine', (v, n) => surahView.render(v, n), surahView],
+  [/^#\/vat$/, 'tools', (v) => calc.renderVat(v), calc],
+  [/^#\/stopwatch$/, 'tools', (v) => calc.renderStopwatch(v), calc],
+  [/^#\/pomodoro$/, 'tools', (v) => pomodoro.render(v), pomodoro],
+  [/^#\/pomodoro\/time$/, 'tools', (v) => pomodoro.renderDuration(v), pomodoro],
+  [/^#\/clock$/, 'tools', (v) => clockView.render(v), clockView],
+  [/^#\/timeconv$/, 'tools', (v) => convert.render(v), convert],
+  [/^#\/tip$/, 'tools', (v) => tip.render(v), tip],
+  [/^#\/timecalc$/, 'tools', (v) => timecalc.render(v), timecalc],
+  [/^#\/ramadan$/, 'tools', (v) => ramadanView.render(v), ramadanView],
+  [/^#\/khuff$/, 'tools', (v) => khuffView.render(v), khuffView],
+  [/^#\/zakat$/, 'tools', (v) => zakatView.render(v), zakatView],
+  [/^#\/safar$/, 'tools', (v) => safarView.render(v), safarView],
   [/^#\/masjid$/, 'tools', (v) => adhkar.renderWird(v, 'masjid')],
-  [/^#\/prayers$/, 'prayers', (v) => prayersView.render(v)],
-  [/^#\/ends$/, 'prayers', (v) => prayersView.renderEnds(v)],
-  [/^#\/search$/, 'tools', (v) => search.render(v)],
+  [/^#\/prayers$/, 'prayers', (v) => prayersView.render(v), prayersView],
+  [/^#\/ends$/, 'prayers', (v) => prayersView.renderEnds(v), prayersView],
+  [/^#\/search$/, 'tools', (v) => search.render(v), search],
   [/^#\/tasbeeh(?:\/([\w-]+))?$/, 'tasbeeh', (v, id) => adhkar.renderTasbeeh(v, id)],
   [/^#\/worship$/, 'worship', (v) => worship.render(v)],
-  [/^#\/tools$/, 'tools', (v) => tools.renderTools(v)],
-  [/^#\/ahzab$/, 'tools', (v) => tools.renderAhzab(v)],
-  [/^#\/qailulah$/, 'tools', (v) => tools.renderQailulah(v)],
-  [/^#\/walk$/, 'tools', (v) => tools.renderWalk(v)],
-  [/^#\/focus$/, 'tools', (v) => tools.renderFocus(v)],
-  [/^#\/nahy$/, 'tools', (v) => tools.renderNahy(v)],
+  [/^#\/tools$/, 'tools', (v) => tools.renderTools(v), tools],
+  [/^#\/ahzab$/, 'tools', (v) => tools.renderAhzab(v), tools],
+  [/^#\/qailulah$/, 'tools', (v) => tools.renderQailulah(v), tools],
+  [/^#\/walk$/, 'tools', (v) => tools.renderWalk(v), tools],
+  [/^#\/focus$/, 'tools', (v) => tools.renderFocus(v), tools],
+  [/^#\/nahy$/, 'tools', (v) => tools.renderNahy(v), tools],
   [/^#\/day$/, 'tools', (v) => dayView.render(v)],
   [/^#\/jumuah$/, 'tools', (v) => dayView.renderJumuah(v)],
-  [/^#\/sahw$/, 'tools', (v) => tools.renderSahw(v)],
-  [/^#\/khatma$/, 'khatma', (v) => khatma.render(v)],
-  [/^#\/debts$/, 'debts', (v) => debts.render(v)],
-  [/^#\/subs$/, 'tools', (v) => subs.render(v)],
-  [/^#\/subs\/(new|\w+)$/, 'tools', (v, id) => subs.renderEdit(v, id)],
-  [/^#\/datecalc$/, 'datecalc', (v) => datecalc.render(v)],
-  [/^#\/rawatib$/, 'rawatib', (v) => rawatib.render(v)],
+  [/^#\/sahw$/, 'tools', (v) => tools.renderSahw(v), tools],
+  [/^#\/khatma$/, 'khatma', (v) => khatma.render(v), khatma],
+  [/^#\/debts$/, 'debts', (v) => debts.render(v), debts],
+  [/^#\/subs$/, 'tools', (v) => subs.render(v), subs],
+  [/^#\/subs\/(new|\w+)$/, 'tools', (v, id) => subs.renderEdit(v, id), subs],
+  [/^#\/datecalc$/, 'datecalc', (v) => datecalc.render(v), datecalc],
+  [/^#\/rawatib$/, 'rawatib', (v) => rawatib.render(v), rawatib],
   [/^#\/notebook(?:\/\w+)?$/, 'mine', (v) => adhkar.renderMine(v, null, 'duas')], // «دفتري» on its duas tab («saved» and «notes» are old links)
-  [/^#\/settings$/, 'settings', (v) => settings.render(v)],
-  [/^#\/settings\/location$/, 'settings', (v) => settings.renderLocation(v)],
-  [/^#\/settings\/method$/, 'settings', (v) => settings.renderMethod(v)],
-  [/^#\/settings\/icon$/, 'settings', (v) => settings.renderIcon(v)],
+  [/^#\/settings$/, 'settings', (v) => settings.render(v), settings],
+  [/^#\/settings\/location$/, 'settings', (v) => settings.renderLocation(v), settings],
+  [/^#\/settings\/method$/, 'settings', (v) => settings.renderMethod(v), settings],
+  [/^#\/settings\/icon$/, 'settings', (v) => settings.renderIcon(v), settings],
   [
     /^#\/settings\/order$/,
     'settings',
@@ -116,10 +127,11 @@ const ROUTES = [
       const ready = settings.renderOrder(v);
       return { destroy: () => ready.then((r) => r?.destroy?.()) };
     },
+    settings,
   ],
-  [/^#\/settings\/fonts(?:\/(app|adhkar|quran|tsb))?$/, 'settings', (v, tab) => settings.renderFonts(v, tab)],
-  [/^#\/settings\/notify$/, 'settings', (v) => settings.renderNotify(v)],
-  [/^#\/settings\/account$/, 'settings', (v) => account.render(v)],
+  [/^#\/settings\/fonts(?:\/(app|adhkar|quran|tsb))?$/, 'settings', (v, tab) => settings.renderFonts(v, tab), settings],
+  [/^#\/settings\/notify$/, 'settings', (v) => settings.renderNotify(v), settings],
+  [/^#\/settings\/account$/, 'settings', (v) => account.render(v), account],
 ];
 
 const view = $('#view');
@@ -140,21 +152,25 @@ const PASSING = /^#\/(?:subs|tasbeeh)\/./;
 // Notes the page being left, and gives how far down to open the next one.
 function follow(to) {
   const i = move === 'menu' ? -1 : trail.findIndex((p) => pageOf(p.hash) === pageOf(to));
-  let y = 0;
+  let at = { y: 0 };
   if (i >= 0) {
-    if (move !== 'link') y = trail[i].y;
+    if (move !== 'link') at = trail[i];
     trail.length = i;
   } else if (move === 'link' || !move) {
-    if (stayed && !PASSING.test(currentHash) && pageOf(currentHash) !== pageOf(to)) trail.push({ hash: currentHash, y: window.scrollY });
+    if (stayed && !PASSING.test(currentHash) && pageOf(currentHash) !== pageOf(to)) trail.push({ hash: currentHash, ...here() });
   }
   if (move === 'menu' || to === '#/home') trail.length = 0;
   move = '';
-  return y;
+  return at;
 }
+const here = () => ({ y: window.scrollY, cards: heights(view) }); // and the heights of its cards (js/ui.js)
 // Screens whose content depends on the day: drawn again when it changes while they are open.
 const DAY_PAGES = /^#\/(mine|notebook|adhkar|mathur|ruqyah|karb|masjid|worship|prayers|ends|calendar|khatma|debts|subs$|ahzab|baqarah|rawatib|qailulah|nahy|day|jumuah|tasbeeh|ramadan|khuff|zakat|safar|pomodoro$|settings$)\b/;
 
-function route() {
+const COMING = 'جارٍ التحميل…';
+let waiting = ''; // the page whose file is on its way
+// `failed`: why the file of the page did not come; it says so in its place.
+function route(failed) {
   const hash = location.hash || '#/home';
   closeSheets(); // a sheet left open belongs to the page being left
   // Links to what the app no longer has (memorization, widget) open the home screen.
@@ -162,15 +178,34 @@ function route() {
     location.replace('#/home');
     return;
   }
-  const match = ROUTES.map(([re, tab, fn]) => [hash.match(re), tab, fn]).find(([m]) => m);
+  const match = ROUTES.map(([re, ...rest]) => [hash.match(re), ...rest]).find(([m]) => m);
   if (!match) {
     location.replace('#/home');
     return;
   }
-  const [m, tab, fn] = match;
+  const [m, tab, fn, file] = match;
+  if (file && !file.ready && !failed) {
+    if (renewed) return location.reload(); // a new release has taken over: its files are not for this older page
+    if (waiting === hash) return;
+    waiting = hash;
+    // The page being left stays until then. An empty view would be taken for an app that did not start (index.html).
+    if (!view.children.length) view.innerHTML = `<p class="hint center">${COMING}</p>`;
+    else setTimeout(() => waiting === hash && toast(COMING), 500);
+    const came = (err) => {
+      if (waiting !== hash) return; // the user has gone elsewhere meanwhile
+      waiting = '';
+      if (location.hash === hash) route(err);
+    };
+    file.load().then(() => came(), (err) => came(err || new TypeError('import')));
+    setTimeout(() => came(new TypeError('no answer')), 20000); // a connection lost without a word
+    return;
+  }
+  waiting = '';
+  if ($('#toast').textContent === COMING) $('#toast').className = 'toast';
   // Where to open it: before the page is emptied, and its scroll with it. One drawn again stays where it is.
   const [again, opening] = [hash === currentHash, !currentHash];
-  const y = again ? window.scrollY : opening ? 0 : follow(hash);
+  const { y, cards } = again ? here() : opening ? { y: 0 } : follow(hash);
+  if (again) move = ''; // back here from a page that had not come yet
   try {
     current?.destroy?.();
   } catch (err) {
@@ -185,7 +220,7 @@ function route() {
   shownDay = today().key;
   closeNav(false);
   try {
-    current = fn(view, ...m.slice(1)) || null;
+    current = (failed ? notHere(failed, file) : fn(view, ...m.slice(1))) || null;
     fixDigits(view);
   } catch (err) {
     // A screen that cannot be drawn shows why, instead of a blank page.
@@ -194,6 +229,8 @@ function route() {
   }
   stayed = (location.hash || '#/home') === hash;
   cover();
+  setHeights(view, cards);
+  if (opening) whole(); // the browser puts a page loaded again back where it was
   measureHead();
   for (const a of $$('#tabs a')) a.classList.toggle('on', a.dataset.tab === tab);
   document.body.dataset.tab = tab;
@@ -204,7 +241,44 @@ function route() {
   void view.offsetWidth;
   view.classList.add('enter');
   if (y) window.scrollTo(0, y);
-  search.arrive(view); // a page opened from the search, at what was found in it
+  if (search.ready) search.arrive(view); // a page opened from the search, at what was found in it
+}
+// In place of a page whose file did not come: the connection was lost before the app was whole on the device (sw.js).
+function notHere(err, file) {
+  if (!(err instanceof TypeError)) throw err; // it came, and cannot be run: shown as any other error
+  view.innerHTML = `
+    <section class="app-error">
+      <b>لم تصل هذه الصفحة بعد</b>
+      <p>تأكد من الاتصال بالإنترنت ثم أعد المحاولة.</p>
+      <div>
+        <a class="btn primary" href="#/home">الرئيسية</a>
+        <button class="btn ghost" data-missing>إعادة المحاولة</button>
+      </div>
+    </section>`;
+  const button = view.querySelector('[data-missing]');
+  file.load().then(() => button.isConnected && route(), () => {}); // it may still be on its way
+  button.onclick = async () => {
+    button.disabled = true;
+    const came = await file.load().then(() => true, () => false);
+    if (!button.isConnected) return;
+    if (came) return route();
+    // Some browsers remember that a file failed until the app is loaded anew; without a connection that would lose it.
+    if (await inReach()) return location.reload();
+    button.disabled = false;
+    toast('لا يوجد اتصال');
+  };
+}
+// The rest of the pages, once the first is drawn and its pictures and fonts are here: the tools and the search (its
+// keyboard opens only if it is ready at the tap), then the others. One that does not come is asked for when it is opened.
+let resting = false;
+async function loadRest() {
+  if (resting) return;
+  resting = true;
+  const get = (page) => page.ready || renewed || page.load().catch(() => {});
+  await get(tools);
+  await get(search);
+  await Promise.all(LATER.map(get));
+  resting = false;
 }
 // What sticks under the header (the adhkar progress line) needs its height; and again when the header changes, as it
 // does when its font arrives after it.
@@ -221,6 +295,9 @@ function measureHead() {
 window.addEventListener('app:hash', () => (currentHash = location.hash));
 
 // ---- When something fails: the error on the screen, with ways out ----
+
+// Whether the site answers now.
+const inReach = () => fetch(`sw.js?${Date.now()}`, { cache: 'no-store' }).then((r) => r.text()).then((t) => t.includes('const FILES'), () => false);
 
 function showError(err) {
   console.error(err);
@@ -240,7 +317,7 @@ function showError(err) {
   view.querySelector('[data-err-copy]').onclick = () => navigator.clipboard?.writeText(text).then(() => toast('نُسخ الخطأ'), () => {});
   view.querySelector('[data-err-repair]').onclick = async () => {
     // The saved copy is thrown away only when a new one can be had: without a connection it is all there is.
-    const online = await fetch(`sw.js?${Date.now()}`, { cache: 'no-store' }).then((r) => r.text()).then((t) => t.includes('const FILES'), () => false);
+    const online = await inReach();
     try {
       if (online) {
         for (const k of await caches.keys()) if (k.startsWith('adhkar-')) await caches.delete(k);
@@ -474,6 +551,8 @@ window.addEventListener('online', () => {
   checkForUpdate();
   offlineTries = 0;
   keepOffline(1500);
+  if (view.querySelector('[data-missing]')) route(); // the page that had not come
+  loadRest();
 });
 navigator.serviceWorker?.addEventListener('controllerchange', () => keepOffline(1500));
 
@@ -486,7 +565,7 @@ const signedIn = takeRedirect();
 if (signedIn) history.replaceState(null, '', location.pathname + signedIn.back); // without Google's ?code=… or #access_token=…
 route();
 if (signedIn?.error) toast(signedIn.error);
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => route());
 onChange(() => {
   applyTheme();
   renderTabs();
@@ -529,7 +608,7 @@ document.addEventListener('click', (e) => {
   if (a.dataset.back === '') to = trail.at(-1)?.hash || to;
   if (to === location.hash) return;
   move = a.dataset.back !== undefined ? 'back' : a.closest('#tabs') ? 'menu' : a.getAttribute('role') === 'tab' ? 'tab' : 'link';
-  if (to === '#/search' && move === 'link') search.begin();
+  if (to === '#/search' && move === 'link' && search.ready) search.begin();
   location.replace(to);
 });
 
@@ -595,12 +674,19 @@ document.addEventListener('visibilitychange', () => {
   if (anyTimerRunning() || state.settings.awake || document.querySelector('.clock-full')) keepAwake(true);
 });
 
-registerServiceWorker();
-keepOffline();
 setTimeout(settlePictures, 4000);
 persistStorage();
 installHint();
 document.documentElement.classList.add('ready');
+const drawn = document.readyState === 'complete' ? Promise.resolve() : new Promise((ok) => window.addEventListener('load', ok, { once: true }));
+const rest = drawn.then(loadRest);
+// On a first visit the copy kept on the device (sw.js: every font too) waits for the pages, for on a slow connection
+// they would come many times later beside it; but not for ever, if one of them hangs.
+const newcomer = 'serviceWorker' in navigator && !navigator.serviceWorker.controller;
+Promise.race([newcomer ? rest : null, new Promise((ok) => setTimeout(ok, 30000))]).then(() => {
+  registerServiceWorker();
+  keepOffline();
+});
 
 // With Latin digits chosen, numbers written into the pages' text (references, counts, labels) follow
 // the choice too, everywhere, as each page is drawn.
