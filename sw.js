@@ -315,8 +315,11 @@ const held = async (box) => new Set((await box.keys()).map((r) => r.url.slice(BA
 async function copied(cache, file, boxes) {
   for (const box of boxes) {
     const old = await box.match(file, { ignoreSearch: true, ignoreVary: true });
-    const body = old && (await old.arrayBuffer());
-    if (body && (await genuine(file, body))) return void (await cache.put(file, answer(file, body))) || true;
+    const body = await old?.arrayBuffer().catch(() => null); // a copy that can no longer be read is fetched again
+    if (body && (await genuine(file, body))) {
+      await cache.put(file, answer(file, body));
+      return true;
+    }
   }
   return false;
 }
