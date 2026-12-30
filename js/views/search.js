@@ -5,7 +5,7 @@ import { FATIHA_QIRAAT, NASHEEDS, POEMS } from '../audio-data.js';
 import { ADVICE, AYAT, HADITH } from '../daily-data.js';
 import { DEEDS, JUMUAH_HADITH } from '../day-data.js';
 import { num } from '../dates.js';
-import { finder, nearest } from '../find.js';
+import { finder, nearest, readAhead } from '../find.js';
 import { icon } from '../icons.js';
 import { KHUFF_QUESTIONS } from '../khuff-data.js';
 import { NAHY_RULINGS } from '../nahy-data.js';
@@ -140,6 +140,10 @@ const own = () => [
   ...state.notebook.map((x) => ({ ic: 'dua', title: x.title, name: x.title, sub: 'أدعيتي', texts: [x.text], note: x.id })),
 ];
 
+// The texts of one of them to look in, and those with a title have also its words with the name of its page.
+const textsOf = (x) => x.names || [x.title, ...x.texts];
+const whole = (x) => `${x.title} ${x.sub}`;
+
 // A few words around the place `i` of a text, from the beginning of a word.
 const snip = (text, i) => {
   let from = Math.max(0, i - 30);
@@ -171,13 +175,13 @@ function search(typed) {
     const out = [];
     for (const x of [...own(), ...index.list]) {
       let top = null; // [how near, the place, in which of its texts]
-      (x.names || [x.title, ...x.texts]).forEach((text, k) => {
+      textsOf(x).forEach((text, k) => {
         const n = text ? how(text) : null;
         if (n && (!top || n[0] < top[0])) top = [...n, k];
       });
       // Some of the words in the title and the others in the name of its page («زكاة الراتب», «آية الكرسي أذكار النوم»).
       if (x.title && !(top?.[0] < 3)) {
-        const n = how(`${x.title} ${x.sub}`);
+        const n = how(whole(x));
         if (n && n[1] < x.title.length && (!top || n[0] < top[0])) top = [...n, 0];
       }
       if (!top) continue;
@@ -292,4 +296,6 @@ export function render(view) {
   });
   run();
   if (!query) setTimeout(() => input.focus(), 50);
+  // Before the first letters are typed; the user's own last, for the others are read once and for all.
+  setTimeout(() => readAhead([...index.list, ...own()].flatMap((x) => [...textsOf(x), x.title && whole(x)]).filter(Boolean), () => input.isConnected), 100);
 }

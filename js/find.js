@@ -84,6 +84,23 @@ function read(text) {
   return t;
 }
 
+// Reads texts that may be looked in, a few at a time so that nothing waits for them, as long as `wanted` says so.
+export function readAhead(texts, wanted) {
+  let i = 0;
+  const some = () => {
+    if (!wanted()) return;
+    const end = performance.now() + 8;
+    while (i < texts.length && performance.now() < end) read(texts[i++]);
+    if (i < texts.length) return setTimeout(some, 8);
+    // A note that was edited is another text: when most of those kept are of no use any more, they go.
+    if (known.size > 2 * texts.length) {
+      const now = new Set(texts);
+      for (const text of known.keys()) if (!now.has(text)) known.delete(text);
+    }
+  };
+  some();
+}
+
 // Where a word begins, with what may be joined to it: الصلاة، والصلاة، بالصلاة، للصلاة، يا حي، يَٰقَوۡمِ.
 const START = `(?:^| )(?:[وف]?ي[ا\\u0670])?(?:[وف]?[بكلس]?(?:ال)?|[وف]?لل)${UNTYPED}`;
 const AL = /^ٱل(?!(?:لهم|ذين)$)(?=...)/; // not that of اللهم، الذين
