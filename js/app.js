@@ -8,7 +8,7 @@ import { keepTajweed, qcfOn, tajweedOn } from './qcf.js';
 import { onChange, persistStorage, settlePictures, state, taken, takeIn } from './store.js';
 import { MENU, MENU_SETTINGS } from './menu.js';
 import { ordered } from './order.js';
-import { $, $$, busy, closeSheets, cover, esc, heights, isUthmani, onBack, setHeights, toast } from './ui.js';
+import { $, $$, busy, closeSheets, cover, esc, heights, isUthmani, onBack, setHeights, toast, whole } from './ui.js';
 import { arrived } from './a11y.js';
 import * as home from './views/home.js';
 import * as adhkar from './views/adhkar.js';
@@ -188,6 +188,7 @@ function route() {
   try {
     current = fn(view, ...m.slice(1)) || null;
     setHeights(view, cards);
+    if (opening) whole(); // the browser puts a page loaded again back where it was
     fixDigits(view);
   } catch (err) {
     // A screen that cannot be drawn shows why, instead of a blank page.

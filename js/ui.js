@@ -131,9 +131,10 @@ export function heights(root) {
     const s = getComputedStyle(el);
     of.set(el.dataset.note || el.dataset.id, parseFloat(s.height) - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom));
   }
-  return { of, width: window.innerWidth };
+  return { of, width: window.innerWidth, y: window.scrollY };
 }
 export function setHeights(root, was) {
+  seen = was?.y || 0;
   if (!was) return;
   if (was.width !== window.innerWidth) return whole(root); // turned on its side since: they are other heights now
   for (const el of $$(CARDS, root)) {
@@ -147,7 +148,16 @@ export function keepHeights(root, draw) {
   setHeights(root, was);
 }
 // Every card laid out, until the page is drawn anew: for a place in the middle whose way up was not seen.
-const whole = (root = $('#view')) => root.classList.add('whole');
+export const whole = (root = $('#view')) => root.classList.add('whole');
+let seen = 0; // how far down the page has been; past it at one go (the scroll bar pulled), the cards between were not laid out
+window.addEventListener(
+  'scroll',
+  () => {
+    if (window.scrollY > seen + 2 * window.innerHeight) whole();
+    seen = Math.max(seen, window.scrollY);
+  },
+  { passive: true }
+);
 window.matchMedia('(orientation: portrait)').addEventListener?.('change', () => whole());
 
 // Brings an element of the page into sight, marked for a moment, and holds it there until the first touch: the
