@@ -6,7 +6,7 @@ import { dayKey, daysBetween } from '../prayer.js';
 import { verse } from '../quotes.js';
 import { save, state, uid } from '../store.js';
 import { today } from '../today.js';
-import { confirmSheet, esc, openSheet, pageHeader, toast } from '../ui.js';
+import { confirmSheet, esc, keepHeights, openSheet, pageHeader, toast } from '../ui.js';
 
 // البقرة: ٢٨٢
 const AYAH = 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓاْ إِذَا تَدَايَنتُم بِدَيۡنٍ إِلَىٰٓ أَجَلٖ مُّسَمّٗى فَٱكۡتُبُوهُۚ';
@@ -84,7 +84,7 @@ export function render(view) {
           else state.debts.push({ id: uid(), paid: false, paidAt: 0, ...data });
           save();
           close();
-          draw();
+          keepHeights(view, draw);
         });
       },
       { title: debt ? 'تعديل الدين' : 'دين جديد' }
@@ -110,7 +110,7 @@ export function render(view) {
             state.debts = state.debts.filter((x) => x !== d);
           }
           save();
-          draw();
+          keepHeights(view, draw);
         }),
       { title: `${d.person} — ${price(d.amount)} ريال` }
     );

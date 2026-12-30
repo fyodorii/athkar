@@ -120,10 +120,41 @@ export const norm = (s) => String(s).replace(/[ً-ٰٟـۖ-ۭ]/g, '').replace(/[
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+// The cards of a long list are laid out as they come near the screen, and the height of the others is a guess
+// (css/app.css, at its end). A list drawn again further down gives its cards the heights they had: the page keeps its
+// place, and nothing jumps on the way up. Null at the top of the page, where there is none to keep.
+const CARDS = '.note, .mine, .db-row';
+export function heights(root) {
+  if (window.scrollY <= 0) return null;
+  const of = new Map();
+  for (const el of $$(CARDS, root)) {
+    const s = getComputedStyle(el);
+    of.set(el.dataset.note || el.dataset.id, parseFloat(s.height) - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom));
+  }
+  return { of, width: window.innerWidth };
+}
+export function setHeights(root, was) {
+  if (!was) return;
+  if (was.width !== window.innerWidth) return whole(root); // turned on its side since: they are other heights now
+  for (const el of $$(CARDS, root)) {
+    const h = was.of.get(el.dataset.note || el.dataset.id);
+    if (h) el.style.containIntrinsicHeight = `auto ${h}px`;
+  }
+}
+export function keepHeights(root, draw) {
+  const was = heights(root);
+  draw();
+  setHeights(root, was);
+}
+// Every card laid out, until the page is drawn anew: for a place in the middle whose way up was not seen.
+const whole = (root = $('#view')) => root.classList.add('whole');
+window.matchMedia('(orientation: portrait)').addEventListener?.('change', () => whole());
+
 // Brings an element of the page into sight, marked for a moment, and holds it there until the first touch: the
 // verses' fonts come after their page, and the lines above it grow with them.
 export function showAt(el) {
   if (!el) return;
+  whole();
   const show = () => {
     if (!el.isConnected) return free();
     el.classList.remove('flash');

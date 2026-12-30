@@ -3471,3 +3471,10 @@ h1:focus, #view:focus, :root:not(.keys) :is(a, button, summary, [role='button'])
 /* On the narrowest screens nothing reaches over the side. */
 .w-list { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 300px) { .walk-actions, .row:has(> .stepper), .row:has(> .seg-mini) { flex-wrap: wrap; } }
+
+/* The cards of a long list, after its first ones, are laid out as they come near the screen; until then their height
+   is a guess, or the one they had (keepHeights in js/ui.js). In `whole`, all of them are laid out. */
+.note:nth-child(n + 16) { content-visibility: auto; contain-intrinsic-height: auto 260px; }
+.mine:nth-child(n + 16) { content-visibility: auto; contain-intrinsic-height: auto 150px; }
+.db-row:nth-child(n + 16) { content-visibility: auto; contain-intrinsic-height: auto 68px; }
+.whole :is(.note, .mine, .db-row):nth-child(n) { content-visibility: visible; }

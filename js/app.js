@@ -8,7 +8,7 @@ import { keepTajweed, qcfOn, tajweedOn } from './qcf.js';
 import { onChange, persistStorage, settlePictures, state, taken, takeIn } from './store.js';
 import { MENU, MENU_SETTINGS } from './menu.js';
 import { ordered } from './order.js';
-import { $, $$, busy, closeSheets, cover, esc, isUthmani, onBack, toast } from './ui.js';
+import { $, $$, busy, closeSheets, cover, esc, heights, isUthmani, onBack, setHeights, toast } from './ui.js';
 import { arrived } from './a11y.js';
 import * as home from './views/home.js';
 import * as adhkar from './views/adhkar.js';
@@ -140,17 +140,18 @@ const PASSING = /^#\/(?:subs|tasbeeh)\/./;
 // Notes the page being left, and gives how far down to open the next one.
 function follow(to) {
   const i = move === 'menu' ? -1 : trail.findIndex((p) => pageOf(p.hash) === pageOf(to));
-  let y = 0;
+  let at = { y: 0 };
   if (i >= 0) {
-    if (move !== 'link') y = trail[i].y;
+    if (move !== 'link') at = trail[i];
     trail.length = i;
   } else if (move === 'link' || !move) {
-    if (stayed && !PASSING.test(currentHash) && pageOf(currentHash) !== pageOf(to)) trail.push({ hash: currentHash, y: window.scrollY });
+    if (stayed && !PASSING.test(currentHash) && pageOf(currentHash) !== pageOf(to)) trail.push({ hash: currentHash, ...here() });
   }
   if (move === 'menu' || to === '#/home') trail.length = 0;
   move = '';
-  return y;
+  return at;
 }
+const here = () => ({ y: window.scrollY, cards: heights(view) }); // and the heights of its cards (js/ui.js)
 // Screens whose content depends on the day: drawn again when it changes while they are open.
 const DAY_PAGES = /^#\/(mine|notebook|adhkar|mathur|ruqyah|karb|masjid|worship|prayers|ends|calendar|khatma|debts|subs$|ahzab|baqarah|rawatib|qailulah|nahy|day|jumuah|tasbeeh|ramadan|khuff|zakat|safar|pomodoro$|settings$)\b/;
 
@@ -170,7 +171,7 @@ function route() {
   const [m, tab, fn] = match;
   // Where to open it: before the page is emptied, and its scroll with it. One drawn again stays where it is.
   const [again, opening] = [hash === currentHash, !currentHash];
-  const y = again ? window.scrollY : opening ? 0 : follow(hash);
+  const { y, cards } = again ? here() : opening ? { y: 0 } : follow(hash);
   try {
     current?.destroy?.();
   } catch (err) {
@@ -186,6 +187,7 @@ function route() {
   closeNav(false);
   try {
     current = fn(view, ...m.slice(1)) || null;
+    setHeights(view, cards);
     fixDigits(view);
   } catch (err) {
     // A screen that cannot be drawn shows why, instead of a blank page.

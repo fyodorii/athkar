@@ -5,7 +5,7 @@ import { addressOf, fits, readAddress, sidesOf } from '../files.js';
 import { finder } from '../find.js';
 import { icon } from '../icons.js';
 import { save, settlePictures, state, uid } from '../store.js';
-import { $, confirmSheet, copyText, esc, openSheet, script, shareText, toast } from '../ui.js';
+import { $, confirmSheet, copyText, esc, keepHeights, openSheet, script, shareText, toast } from '../ui.js';
 import { editCustom } from './adhkar.js';
 
 // The list and its words.
@@ -49,9 +49,9 @@ export function render(view) {
     drawList();
   };
   const onClick = (e) => {
-    if (e.target.closest('[data-add]')) return editNote(kind, null, draw);
+    if (e.target.closest('[data-add]')) return editNote(kind, null, () => keepHeights(view, draw));
     const card = e.target.closest('[data-note]');
-    if (card) openNote(kind, list().find((n) => n.id === card.dataset.note), drawList);
+    if (card) openNote(kind, list().find((n) => n.id === card.dataset.note), () => keepHeights(view, drawList));
   };
   view.addEventListener('input', onInput);
   view.addEventListener('click', onClick);
@@ -60,7 +60,7 @@ export function render(view) {
       view.removeEventListener('input', onInput);
       view.removeEventListener('click', onClick);
     },
-    add: () => editNote(kind, null, draw),
+    add: () => editNote(kind, null, () => keepHeights(view, draw)),
   };
 }
 
