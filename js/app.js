@@ -187,8 +187,6 @@ function route() {
   closeNav(false);
   try {
     current = fn(view, ...m.slice(1)) || null;
-    setHeights(view, cards);
-    if (opening) whole(); // the browser puts a page loaded again back where it was
     fixDigits(view);
   } catch (err) {
     // A screen that cannot be drawn shows why, instead of a blank page.
@@ -197,6 +195,8 @@ function route() {
   }
   stayed = (location.hash || '#/home') === hash;
   cover();
+  setHeights(view, cards);
+  if (opening) whole(); // the browser puts a page loaded again back where it was
   measureHead();
   for (const a of $$('#tabs a')) a.classList.toggle('on', a.dataset.tab === tab);
   document.body.dataset.tab = tab;
