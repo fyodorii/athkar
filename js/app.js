@@ -456,7 +456,8 @@ async function keepOffline(delay = 6000) {
   let files = null;
   try {
     files = await offlineFiles(true);
-    if (files && qcfOn() && tajweedOn() && !navigator.connection?.saveData) await keepTajweed(null, true);
+    // The app's own files before the colours; but one that never comes does not hold the colours back for ever.
+    if (files && (files.kept >= files.total || offlineTries > 1) && qcfOn() && tajweedOn() && !navigator.connection?.saveData) await keepTajweed(null, true);
   } catch {
     // Tried again below.
   }
