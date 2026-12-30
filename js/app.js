@@ -3,7 +3,7 @@
 import { latinDigits, setDigits, toLatin } from './dates.js';
 import { FONTS, QURAN_COLORS, QURAN_FONTS, TEXT_COLORS } from './ui.js';
 import { icon } from './icons.js';
-import { checkForUpdate, isIOS, isStandalone, registerServiceWorker, offlineFiles } from './push.js';
+import { checkForUpdate, isIOS, isStandalone, registerServiceWorker, renewed, offlineFiles } from './push.js';
 import { keepTajweed, qcfOn, tajweedOn } from './qcf.js';
 import { onChange, persistStorage, settlePictures, state, taken, takeIn } from './store.js';
 import { MENU, MENU_SETTINGS } from './menu.js';
@@ -33,11 +33,11 @@ function later(get) {
   LATER.push(it);
   return it;
 }
-const counter = later(() => import('./views/counter.js'));
+const tools = later(() => import('./views/tools.js'));
 const search = later(() => import('./views/search.js'));
+const counter = later(() => import('./views/counter.js'));
 const settings = later(() => import('./views/settings.js'));
 const audioView = later(() => import('./views/audio.js'));
-const tools = later(() => import('./views/tools.js'));
 const khatma = later(() => import('./views/khatma.js'));
 const debts = later(() => import('./views/debts.js'));
 const subs = later(() => import('./views/subs.js'));
@@ -166,8 +166,10 @@ function follow(to) {
 // Screens whose content depends on the day: drawn again when it changes while they are open.
 const DAY_PAGES = /^#\/(mine|notebook|adhkar|mathur|ruqyah|karb|masjid|worship|prayers|ends|calendar|khatma|debts|subs$|ahzab|baqarah|rawatib|qailulah|nahy|day|jumuah|tasbeeh|ramadan|khuff|zakat|safar|pomodoro$|settings$)\b/;
 
+const COMING = 'جارٍ التحميل…';
 let waiting = ''; // the page whose file is on its way
-function route() {
+// `failed`: why the file of the page did not come; it says so in its place.
+function route(failed) {
   const hash = location.hash || '#/home';
   closeSheets(); // a sheet left open belongs to the page being left
   // Links to what the app no longer has (memorization, widget) open the home screen.
@@ -181,21 +183,27 @@ function route() {
     return;
   }
   const [m, tab, fn, file] = match;
-  if (file && !file.ready) {
-    // The page being left stays until then. An empty view would be taken for an app that did not start (index.html).
-    if (!view.children.length) view.innerHTML = '<p class="hint center">جارٍ التحميل…</p>';
+  if (file && !file.ready && !failed) {
+    if (renewed) return location.reload(); // a new release has taken over: its files are not for this older page
     if (waiting === hash) return;
     waiting = hash;
-    const here = () => {
-      waiting = waiting === hash ? '' : waiting;
-      return (location.hash || '#/home') === hash;
+    // The page being left stays until then. An empty view would be taken for an app that did not start (index.html).
+    if (!view.children.length) view.innerHTML = `<p class="hint center">${COMING}</p>`;
+    else setTimeout(() => waiting === hash && toast(COMING), 500);
+    const came = (err) => {
+      if (waiting !== hash) return; // the user has gone elsewhere meanwhile
+      waiting = '';
+      if (location.hash === hash) route(err);
     };
-    file.load().then(() => here() && route(), () => here() && notHere());
+    file.load().then(() => came(), (err) => came(err || new TypeError('import')));
     return;
   }
+  waiting = '';
+  if ($('#toast').textContent === COMING) $('#toast').className = 'toast';
   // Where to open it: before the page is emptied, and its scroll with it. One drawn again stays where it is.
   const [again, opening] = [hash === currentHash, !currentHash];
   const y = again ? window.scrollY : opening ? 0 : follow(hash);
+  if (again) move = ''; // back here from a page that had not come yet
   try {
     current?.destroy?.();
   } catch (err) {
@@ -210,7 +218,7 @@ function route() {
   shownDay = today().key;
   closeNav(false);
   try {
-    current = fn(view, ...m.slice(1)) || null;
+    current = (failed ? notHere(failed, file) : fn(view, ...m.slice(1))) || null;
     fixDigits(view);
   } catch (err) {
     // A screen that cannot be drawn shows why, instead of a blank page.
@@ -231,36 +239,41 @@ function route() {
   if (y) window.scrollTo(0, y);
   if (search.ready) search.arrive(view); // a page opened from the search, at what was found in it
 }
-// A page whose file did not come: the connection was lost before the app was whole on the device (sw.js).
-function notHere() {
-  try {
-    current?.destroy?.();
-  } catch (err) {
-    console.error(err);
-  }
-  current = null;
-  currentHash = location.hash;
-  view.onclick = view.onchange = view.oninput = view.onsubmit = view.onkeydown = null;
-  view.className = 'view';
+// In place of a page whose file did not come: the connection was lost before the app was whole on the device (sw.js).
+function notHere(err, file) {
+  if (!(err instanceof TypeError)) throw err; // it came, and cannot be run: shown as any other error
   view.innerHTML = `
     <section class="app-error">
       <b>لم تصل هذه الصفحة بعد</b>
       <p>تأكد من الاتصال بالإنترنت ثم أعد المحاولة.</p>
       <div>
         <a class="btn primary" href="#/home">الرئيسية</a>
-        <button class="btn ghost" data-again>إعادة المحاولة</button>
+        <button class="btn ghost" data-missing>إعادة المحاولة</button>
       </div>
     </section>`;
-  // Some browsers remember that a file failed until the page is loaded anew.
-  view.querySelector('[data-again]').onclick = () => (navigator.onLine === false ? toast('لا يوجد اتصال') : location.reload());
+  const button = view.querySelector('[data-missing]');
+  button.onclick = async () => {
+    button.disabled = true;
+    const came = await file.load().then(() => true, () => false);
+    if (!button.isConnected) return;
+    if (came) return route();
+    // Some browsers remember that a file failed until the app is loaded anew; without a connection that would lose it.
+    if (await inReach()) return location.reload();
+    button.disabled = false;
+    toast('لا يوجد اتصال');
+  };
 }
-// The rest of the pages, one after another, once the first is drawn and its pictures and fonts are here.
+// The rest of the pages, once the first is drawn and its pictures and fonts are here: the tools and the search (its
+// keyboard opens only if it is ready at the tap), then the others. One that does not come is asked for when it is opened.
+let resting = false;
 async function loadRest() {
-  try {
-    for (const page of LATER) if (!page.ready) await page.load();
-  } catch {
-    // No connection: each is asked for again when it is opened.
-  }
+  if (resting) return;
+  resting = true;
+  const get = (page) => page.ready || renewed || page.load().catch(() => {});
+  await get(tools);
+  await get(search);
+  await Promise.all(LATER.map(get));
+  resting = false;
 }
 // What sticks under the header (the adhkar progress line) needs its height; and again when the header changes, as it
 // does when its font arrives after it.
@@ -277,6 +290,9 @@ function measureHead() {
 window.addEventListener('app:hash', () => (currentHash = location.hash));
 
 // ---- When something fails: the error on the screen, with ways out ----
+
+// Whether the site answers now.
+const inReach = () => fetch(`sw.js?${Date.now()}`, { cache: 'no-store' }).then((r) => r.text()).then((t) => t.includes('const FILES'), () => false);
 
 function showError(err) {
   console.error(err);
@@ -296,7 +312,7 @@ function showError(err) {
   view.querySelector('[data-err-copy]').onclick = () => navigator.clipboard?.writeText(text).then(() => toast('نُسخ الخطأ'), () => {});
   view.querySelector('[data-err-repair]').onclick = async () => {
     // The saved copy is thrown away only when a new one can be had: without a connection it is all there is.
-    const online = await fetch(`sw.js?${Date.now()}`, { cache: 'no-store' }).then((r) => r.text()).then((t) => t.includes('const FILES'), () => false);
+    const online = await inReach();
     try {
       if (online) {
         for (const k of await caches.keys()) if (k.startsWith('adhkar-')) await caches.delete(k);
@@ -516,6 +532,8 @@ async function keepOffline(delay = 6000) {
 window.addEventListener('online', () => {
   checkForUpdate();
   keepOffline(1500);
+  if (view.querySelector('[data-missing]')) route(); // the page that had not come
+  loadRest();
 });
 
 // ---- Start ----
@@ -527,7 +545,7 @@ const signedIn = takeRedirect();
 if (signedIn) history.replaceState(null, '', location.pathname + signedIn.back); // without Google's ?code=… or #access_token=…
 route();
 if (signedIn?.error) toast(signedIn.error);
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => route());
 onChange(() => {
   applyTheme();
   renderTabs();
@@ -635,14 +653,19 @@ document.addEventListener('visibilitychange', () => {
   if (anyTimerRunning() || state.settings.awake || document.querySelector('.clock-full')) keepAwake(true);
 });
 
-registerServiceWorker();
-keepOffline();
 setTimeout(settlePictures, 4000);
 persistStorage();
 installHint();
 document.documentElement.classList.add('ready');
-if (document.readyState === 'complete') loadRest();
-else window.addEventListener('load', () => loadRest(), { once: true });
+const drawn = document.readyState === 'complete' ? Promise.resolve() : new Promise((ok) => window.addEventListener('load', ok, { once: true }));
+const rest = drawn.then(loadRest);
+// On a first visit the copy kept on the device (sw.js: every font too) waits for the pages, for on a slow connection
+// they would come many times later beside it; but not for ever, if one of them hangs.
+const newcomer = 'serviceWorker' in navigator && !navigator.serviceWorker.controller;
+Promise.race([newcomer ? rest : null, new Promise((ok) => setTimeout(ok, 30000))]).then(() => {
+  registerServiceWorker();
+  keepOffline();
+});
 
 // With Latin digits chosen, numbers written into the pages' text (references, counts, labels) follow
 // the choice too, everywhere, as each page is drawn.

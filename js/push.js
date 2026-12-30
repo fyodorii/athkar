@@ -10,17 +10,17 @@ export const isStandalone = () =>
   window.navigator.standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches;
 
 let registration;
+export let renewed = false; // a new release has taken over, and the page is about to be loaded again
 export function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return Promise.resolve(null);
   if (!registration) {
     // A new release takes over the page while it is open: reload once so the new
     // files show now rather than on the next launch. Not on the very first install.
     let controlled = !!navigator.serviceWorker.controller;
-    let reloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!controlled) return void (controlled = true); // the first install takes over quietly
-      if (reloading) return;
-      reloading = true;
+      if (renewed) return;
+      renewed = true;
       reloadWhenFree();
     });
     start();
