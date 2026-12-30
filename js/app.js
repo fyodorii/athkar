@@ -196,6 +196,7 @@ function route(failed) {
       if (location.hash === hash) route(err);
     };
     file.load().then(() => came(), (err) => came(err || new TypeError('import')));
+    setTimeout(() => came(new TypeError('no answer')), 20000); // a connection lost without a word
     return;
   }
   waiting = '';
@@ -252,6 +253,7 @@ function notHere(err, file) {
       </div>
     </section>`;
   const button = view.querySelector('[data-missing]');
+  file.load().then(() => button.isConnected && route(), () => {}); // it may still be on its way
   button.onclick = async () => {
     button.disabled = true;
     const came = await file.load().then(() => true, () => false);
