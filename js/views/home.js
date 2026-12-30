@@ -98,23 +98,23 @@ export function render(view) {
   const h = hijri(info.day, s.hijriAdjust);
   const sectionHtml = (id) =>
     ({
-      now: `<div data-period-tile>${nowTile(info)}</div>`,
-      wudu: `<div data-wudu-wrap>${wuduCard()}</div>`,
-      shortcuts: `<nav class="hx-grid" aria-label="اختصارات">${ordered('home', QUICK).map(([href, label, ic]) => `<a href="${href}"><span>${icon(ic, 21)}</span><b>${label}</b></a>`).join('')}</nav>`,
-      khatma: khatmaCard(),
-      prayers: prayersCard(info),
-      worship: worshipCard(info),
-      week: `<a class="card hx-week" href="#/calendar">
+      now: () => `<div data-period-tile>${nowTile(info)}</div>`,
+      wudu: () => `<div data-wudu-wrap>${wuduCard()}</div>`,
+      shortcuts: () => `<nav class="hx-grid" aria-label="اختصارات">${ordered('home', QUICK).map(([href, label, ic]) => `<a href="${href}"><span>${icon(ic, 21)}</span><b>${label}</b></a>`).join('')}</nav>`,
+      khatma: () => khatmaCard(),
+      prayers: () => prayersCard(info),
+      worship: () => worshipCard(info),
+      week: () => `<a class="card hx-week" href="#/calendar">
       <div class="hx-head"><h2>التقويم</h2><small>${GREG_MONTHS[info.day.m - 1]} ${num(info.day.y)} · ${HIJRI_MONTHS[h.month - 1]}</small></div>
       <ul>${weekStrip(info)}</ul>
     </a>`,
-      moments: momentsCard(info),
-      today: `<div><h3 class="section-title small h-title">${icon('stars', 16)} زاد اليوم</h3>
+      moments: () => momentsCard(info),
+      today: () => `<div><h3 class="section-title small h-title">${icon('stars', 16)} زاد اليوم</h3>
   <section class="today-cards" data-cards>
     ${CARDS.map(([kind, label, ic]) => todayCard(kind, label, ic, cards4[kind].html, cards4[kind].ref)).join('')}
   </section>
   <div class="dots" data-dots>${[0, 1, 2, 3].map((i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>`,
-    })[id] || '';
+    })[id]?.() || '';
   view.innerHTML = `
   <section class="hx-hero">
     <div class="hx-top">
