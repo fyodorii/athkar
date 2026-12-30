@@ -7,7 +7,7 @@ import { icon } from '../icons.js';
 import { newDay, onChange, save, state, uid } from '../store.js';
 import { today } from '../today.js';
 import { chime, tick, unlockAudio } from '../timers.js';
-import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwitch, isUthmani, joined, keepHeights, openSheet, pageHeader, pinchZoom, ring, script, segmented, shareText, shorten, showAt, toast, toggle } from '../ui.js';
+import { $, $$, confirmSheet, esc, FONT_NAMES, FONTS, WEIGHTS, haptic, hapticSwitch, isUthmani, joined, openSheet, pageHeader, pinchZoom, ring, script, segmented, shareText, shorten, showAt, toast, toggle } from '../ui.js';
 import * as notebook from './notebook.js';
 import { qcfRuns, qcfVerse } from '../qcf.js';
 
@@ -299,11 +299,11 @@ export function renderMine(view, focusId, tab) {
       if (e.target.closest('.page-head [data-add]')) duas?.add();
       return;
     }
-    if (e.target.closest('[data-add]')) return editCustom(null, () => keepHeights(view, draw));
+    if (e.target.closest('[data-add]')) return editCustom(null, draw);
     const card = e.target.closest('.mine');
     if (!card) return;
     const item = state.custom.find((c) => c.id === card.dataset.id);
-    if (e.target.closest('[data-more]')) return customMenu(item, () => keepHeights(view, draw));
+    if (e.target.closest('[data-more]')) return customMenu(item, draw);
     // Counting happens on the full-screen counter, so scrolling the list never adds a count.
     haptic();
     location.replace(`#/tasbeeh/${item.id}`);

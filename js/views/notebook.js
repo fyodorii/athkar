@@ -5,7 +5,7 @@ import { addressOf, fits, readAddress, sidesOf } from '../files.js';
 import { finder } from '../find.js';
 import { icon } from '../icons.js';
 import { save, settlePictures, state, uid } from '../store.js';
-import { $, confirmSheet, copyText, esc, keepHeights, openSheet, script, shareText, toast } from '../ui.js';
+import { $, confirmSheet, copyText, esc, keepHeights, nameCards, openSheet, script, shareText, toast } from '../ui.js';
 import { editCustom } from './adhkar.js';
 
 // The list and its words.
@@ -39,6 +39,7 @@ export function render(view) {
         ? empty('search', 'لا نتائج', 'جرّب كلمة أخرى.')
         : `${empty(...K.empty)}<div class="center"><button class="btn primary" data-add>${icon('plus', 20)} ${K.add}</button></div>`;
     showPictures(view);
+    nameCards(view);
   };
 
   draw();

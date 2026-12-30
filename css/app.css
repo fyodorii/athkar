@@ -3475,6 +3475,5 @@ h1:focus, #view:focus, :root:not(.keys) :is(a, button, summary, [role='button'])
 /* The cards of a long list, after its first ones, are laid out as they come near the screen; until then their height
    is a guess, or the one they had (keepHeights in js/ui.js). In `whole`, all of them are laid out. */
 .note:nth-child(n + 16) { content-visibility: auto; contain-intrinsic-height: auto 260px; }
-.mine:nth-child(n + 16) { content-visibility: auto; contain-intrinsic-height: auto 150px; }
 .db-row:nth-child(n + 16) { content-visibility: auto; contain-intrinsic-height: auto 68px; }
-.whole :is(.note, .mine, .db-row):nth-child(n) { content-visibility: visible; }
+.whole :is(.note, .db-row):nth-child(n) { content-visibility: visible; }

@@ -6,7 +6,7 @@ import { dayKey, daysBetween } from '../prayer.js';
 import { verse } from '../quotes.js';
 import { save, state, uid } from '../store.js';
 import { today } from '../today.js';
-import { confirmSheet, esc, keepHeights, openSheet, pageHeader, toast } from '../ui.js';
+import { confirmSheet, esc, keepHeights, nameCards, openSheet, pageHeader, toast } from '../ui.js';
 
 // البقرة: ٢٨٢
 const AYAH = 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓاْ إِذَا تَدَايَنتُم بِدَيۡنٍ إِلَىٰٓ أَجَلٖ مُّسَمّٗى فَٱكۡتُبُوهُۚ';
@@ -29,8 +29,8 @@ export function render(view) {
       }
       return `<button class="db-row ${d.dir} ${d.paid ? 'paid' : ''}" data-id="${d.id}">
         <span class="db-ic">${icon(d.paid ? 'check' : d.dir === 'owe' ? 'arrowDown' : 'arrowUp', 20)}</span>
-        <span class="db-text"><b>${esc(d.person)}</b><small>${d.dir === 'owe' ? 'عليّ' : 'لي'} • ${gregText(keyDay(d.date))}</small>${d.note ? `<small>${esc(d.note)}</small>` : ''}</span>
-        <span class="db-amt"><b>${price(d.amount)} <i>ريال</i></b>${due}</span>
+        <span class="db-text"><b>${esc(d.person)}</b> <small>${d.dir === 'owe' ? 'عليّ' : 'لي'} • ${gregText(keyDay(d.date))}</small>${d.note ? ` <small>${esc(d.note)}</small>` : ''}</span>
+        <span class="db-amt"><b>${price(d.amount)} <i>ريال</i></b> ${due}</span>
       </button>`;
     };
     view.innerHTML = `
@@ -47,6 +47,7 @@ export function render(view) {
       }
       <figure class="q q-ayah db-ayah"><p>${verse(AYAH)}</p><figcaption>البقرة: ٢٨٢</figcaption></figure>
       <button class="fab" data-add aria-label="دين جديد">${icon('plus', 26)}</button>`;
+    nameCards(view);
   };
 
   const form = (debt) => {
