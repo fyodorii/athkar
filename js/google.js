@@ -219,7 +219,7 @@ const inTurn = (fn) =>
 export const saveToDrive = (alone = false) => inTurn((check) => saveNow(check, alone === true));
 
 // The pictures go first, and the copy that names them last: whenever this stops, the copy in Drive has all of its own.
-async function saveNow(check, alone) {
+async function saveNow(check, alone, again) {
   if (!(await ensureToken())) throw Object.assign(new Error('سجّل الدخول بحساب Google أولاً'), { expired: true });
   if (alone && (await heldBack())) return;
   const sent = { check, files: null, there: new Set(), inside: new Map(), at: Date.now(), new: false };
@@ -236,7 +236,10 @@ async function saveNow(check, alone) {
     const named = new Set(keys());
     const body = copyWith(sent.inside);
     keep({ dirty: false, tried: Date.now() }); // a change from here on is for the next save
-    if (!(await sendToDrive(body))) return await saveNow(check, alone); // the pictures may be gone from Drive too
+    if (!(await sendToDrive(body))) {
+      if (again) throw new Error('تعذّر الاتصال بـ Google Drive');
+      return await saveNow(check, alone, true); // from the start: the pictures may be gone from Drive too
+    }
     if (sent.files) await tidy(sent.files, named).catch(() => {}); // the copy is saved, whatever becomes of this
   } catch (e) {
     if (account.email) keep({ dirty: true });

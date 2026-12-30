@@ -13,7 +13,7 @@ const when = (ms) => {
 
 // After a restore: how many pictures could not be had with it.
 const restored = (missing) =>
-  missing ? `استُعيدت بياناتك من حسابك، إلا ${counted(missing, 'صورة واحدة', 'صورتين', 'صور', 'صورة')} من صور أدعيتك تعذّر جلبها.` : 'استُعيدت بياناتك من حسابك';
+  missing ? `استُعيدت بياناتك من حسابك، إلا ${counted(missing, 'صورة واحدة', 'صورتين', 'صور', 'صورة')} من «أدعيتي» تعذّر جلبها.` : 'استُعيدت بياناتك من حسابك';
 
 export function render(view) {
   let busy = '';
