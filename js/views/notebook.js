@@ -55,10 +55,12 @@ export function render(view) {
   };
   view.addEventListener('input', onInput);
   view.addEventListener('click', onClick);
+  window.addEventListener('app:picture', drawList); // one has come from Drive (js/google.js)
   return {
     destroy() {
       view.removeEventListener('input', onInput);
       view.removeEventListener('click', onClick);
+      window.removeEventListener('app:picture', drawList);
     },
     add: () => editNote(kind, null, draw),
   };

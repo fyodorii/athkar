@@ -1,6 +1,6 @@
 // «حساب Google»: sign in, and keep a copy of the app's data in the user's Google Drive.
 
-import { clockText, GREG_MONTHS, num } from '../dates.js';
+import { clockText, counted, GREG_MONTHS, num } from '../dates.js';
 import { icon } from '../icons.js';
 import { ensureToken, finishSignIn, googleAccount, googleReady, lastingReady, restoreFromDrive, saveToDrive, setAuto, signIn, signOut } from '../google.js';
 import { state } from '../store.js';
@@ -10,6 +10,10 @@ const when = (ms) => {
   const d = new Date(ms);
   return `${num(d.getDate())} ${GREG_MONTHS[d.getMonth()]}، ${clockText(d.getHours() + d.getMinutes() / 60, state.settings.clock24)}`;
 };
+
+// After a restore: how many pictures could not be had with it.
+const restored = (missing) =>
+  missing ? `استُعيدت بياناتك من حسابك، إلا ${counted(missing, 'صورة واحدة', 'صورتين', 'صور', 'صورة')} من صور أدعيتك تعذّر جلبها.` : 'استُعيدت بياناتك من حسابك';
 
 export function render(view) {
   let busy = '';
@@ -61,8 +65,9 @@ export function render(view) {
     busy = kind;
     draw();
     try {
-      await fn();
-      toast(`${icon('check', 18)} ${done}`);
+      const missing = await fn();
+      if (missing) toast(restored(missing), 'reminder long');
+      else toast(`${icon('check', 18)} ${done}`);
     } catch (e) {
       toast(esc(e.message || 'تعذّر الاتصال'));
       if (e.expired) signIn('#/settings/account', true);
