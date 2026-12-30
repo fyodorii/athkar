@@ -442,25 +442,39 @@ function installHint() {
 
 // ---- Without a connection ----
 
-// A little after the app opens, and whenever the connection comes back: what is missing of the app on
-// the device is fetched, and the mushaf's colour fonts with it, so everything read opens offline.
+// A little after the app opens, once the first download has given the app a worker, and whenever the connection
+// comes back: what is missing of the app on the device is fetched, and the mushaf's colour fonts with it, so
+// everything read opens offline. What did not come is asked for again after a while, and when the app is come back to.
 let keepingOffline = false;
+let offlineTries = 0;
+let offlineAgain = 0;
 async function keepOffline(delay = 6000) {
   await new Promise((ok) => setTimeout(ok, delay));
   if (keepingOffline || navigator.onLine === false) return;
+  clearTimeout(offlineAgain);
   keepingOffline = true;
+  let files = null;
   try {
-    await offlineFiles(true);
-    if (qcfOn() && tajweedOn() && !navigator.connection?.saveData) await keepTajweed(null, true);
+    files = await offlineFiles(true);
+    if (files && qcfOn() && tajweedOn() && !navigator.connection?.saveData) await keepTajweed(null, true);
   } catch {
-    // The next opening tries again.
+    // Tried again below.
   }
   keepingOffline = false;
+  if (files?.kept >= files?.total) offlineTries = 0;
+  else if (offlineTries < 5) offlineAgain = setTimeout(keepOffline, [20, 60, 180, 600, 1800][offlineTries++] * 1000, 0);
+}
+function resumeOffline() {
+  if (!offlineTries) return; // all here, or not looked at yet
+  offlineTries = 0;
+  keepOffline(1500);
 }
 window.addEventListener('online', () => {
   checkForUpdate();
+  offlineTries = 0;
   keepOffline(1500);
 });
+navigator.serviceWorker?.addEventListener('controllerchange', () => keepOffline(1500));
 
 // ---- Start ----
 
@@ -574,6 +588,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   wake();
   checkForUpdate();
+  resumeOffline();
   // The screen lock is dropped when the app is hidden; take it again for a running timer
   // or the full-screen clock.
   if (anyTimerRunning() || state.settings.awake || document.querySelector('.clock-full')) keepAwake(true);

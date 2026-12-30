@@ -225,11 +225,12 @@ async function offlineShow(view, get = false) {
     say('جارٍ الحفظ…');
     checkForUpdate();
   }
-  const files = await offlineFiles(get);
+  const part = (f) => `${num(f.kept)} من ${counted(f.total, 'ملف', 'ملفين', 'ملفات', 'ملفاً')}`;
+  const files = await offlineFiles(get, (f) => say(`جارٍ الحفظ… ${part(f)}`));
   const tj = colours ? await (get ? keepTajweed((d, t) => say(`ألوان التجويد… ${num(d)} من ${num(t)}`)) : tajweedKept()) : null;
   if (!at()) return;
   if (!files) return say('لم يُحفظ التطبيق على جهازك بعد؛ أبقه مفتوحاً قليلاً وأنت متصل', true);
-  if (files.kept < files.total) return say(`حُفظ ${num(files.kept)} من ${counted(files.total, 'ملف', 'ملفين', 'ملفات', 'ملفاً')}`, true);
+  if (files.kept < files.total) return say(`${files.opens ? 'يفتح دون إنترنت؛ وبقيت خطوط وأيقونات: ' : ''}حُفظ ${part(files)}`, true);
   if (tj && tj.kept < tj.total) return say('التطبيق محفوظ كله؛ بقيت ألوان التجويد', true);
   say('محفوظ كله على جهازك. الإذاعة والصوتيات وحساب Google وحدها تحتاج اتصالاً');
 }

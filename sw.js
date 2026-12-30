@@ -255,6 +255,10 @@ const FILES = {
 const CACHE = `adhkar-${VERSION}-${print(Object.values(FILES).join(''))}`;
 const COLOURS = 'qcf4-fonts'; // the mushaf's colour fonts, from quran.com (js/qcf.js), kept across releases
 const INDEX = 'index.html';
+// What the app opens and works without, so a slow connection brings it after the rest: the fonts to choose from in the
+// settings, the mushaf's page fonts (until they come its verses show in the Hafs font) and the largest icons. Any other
+// file, and any new one, is needed: a release is not used before it is here. scripts/check.mjs looks after this list.
+const LATER = /^fonts\/(?:qcf2\/|(?:cairo|vazirmatn|lateef|scheherazade|markazi|noto-kufi|noto-naskh|kufam|el-messiri|readex)-|plex-\w+-[67]00|ruqaa-(?:latin|arabic-400))|^icons\/(?:icon-512|icon-maskable-512|apple-touch-icon)\.png$/;
 const BASE = new URL('./', self.location).href;
 
 function print(text) {
@@ -265,17 +269,33 @@ function print(text) {
 
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-// A request that gives up: on a weak network the browser would hold it for minutes.
-async function get(url, ms, options = {}) {
+// A request that gives up when nothing comes, however long the whole takes: a slow connection is let finish, and one
+// that has stopped, or lets a few bytes through now and then, is cut. Side by side, a file may wait for its turn while
+// the others come: `among` counts what they all bring.
+const LEAST = 4096; // bytes in each `ms`
+let moved = 0;
+async function get(url, ms, options = {}, among = false) {
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), ms);
+  let mine = 0;
+  let before = 0;
+  const timer = setInterval(() => {
+    const now = among ? moved : mine;
+    if (now - before < LEAST) stop.abort();
+    before = now;
+  }, ms);
+  if (among) before = moved;
   try {
     const res = await fetch(url, { ...options, signal: stop.signal });
-    // The whole of it within the time, not its beginning only.
-    const body = await res.arrayBuffer();
-    return { ok: res.ok, status: res.status, body, type: res.headers.get('content-type') || '' };
+    const parts = [];
+    const from = res.body?.getReader();
+    for (let part; from && !(part = await from.read()).done; ) {
+      parts.push(part.value);
+      mine += part.value.length;
+      moved += part.value.length;
+    }
+    return { ok: res.ok, status: res.status, body: await new Blob(parts).arrayBuffer(), type: res.headers.get('content-type') || '' };
   } finally {
-    clearTimeout(timer);
+    clearInterval(timer);
   }
 }
 
@@ -287,55 +307,99 @@ async function genuine(file, body) {
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2', ttf: 'font/ttf', webmanifest: 'application/manifest+json' };
 const answer = (file, body) => new Response(body, { headers: { 'content-type': TYPES[file.split('.').pop()] || 'application/octet-stream' } });
 
-// One file into the release's box: from an older box when it has the same one, else from the site.
-async function keep(cache, file, boxes) {
-  if (await cache.match(file)) return;
+const FILE_LIST = Object.keys(FILES);
+const boxesBut = async () => Promise.all((await caches.keys()).filter((k) => k !== CACHE && (k.startsWith('adhkar-') || k === 'qcf2-fonts')).map((k) => caches.open(k)));
+const held = async (box) => new Set((await box.keys()).map((r) => r.url.slice(BASE.length).split('?')[0]));
+
+// A file as this release has it, from another release's box: true when it was there.
+async function copied(cache, file, boxes) {
   for (const box of boxes) {
     const old = await box.match(file, { ignoreSearch: true, ignoreVary: true });
     const body = old && (await old.arrayBuffer());
-    if (body && (await genuine(file, body))) return void (await cache.put(file, answer(file, body)));
+    if (body && (await genuine(file, body))) return void (await cache.put(file, answer(file, body))) || true;
   }
-  for (let turn = 0; ; turn++) {
+  return false;
+}
+// The same, from what the browser itself has kept of the page's own requests. Nothing is asked of the network.
+async function stored(file) {
+  const res = await get(file, 30000, { cache: 'only-if-cached', mode: 'same-origin' }, true).catch(() => null);
+  return res?.ok && (await genuine(file, res.body)) ? res.body : null;
+}
+
+// One file from the site into the box: { body, kept }, `kept` false when the device has no room for it.
+// Two that ask for the same file at once get the one download.
+const coming = new Map();
+function bring(file, turns = 1, enough = () => false) {
+  if (!coming.has(file)) coming.set(file, download(file, turns, enough).finally(() => coming.delete(file)));
+  return coming.get(file);
+}
+async function download(file, turns, enough) {
+  let body = await stored(file);
+  for (let turn = 0; !body; turn++) {
     try {
       // The print in the address, so no copy on the way (the browser's, GitHub's) can be an older one.
-      const res = await get(`${file}?v=${FILES[file]}${turn ? `-${turn}` : ''}`, 30000, { cache: 'reload' });
+      const res = await get(`${file}?v=${FILES[file]}${turn ? `-${turn}` : ''}`, 30000, { cache: 'reload' }, true);
       if (!res.ok || !(await genuine(file, res.body))) throw new Error(`${file}: ${res.status}`);
-      return void (await cache.put(file, answer(file, res.body)));
+      body = res.body;
     } catch (e) {
-      if (turn === 2) throw e;
+      if (enough() || turn >= turns - 1) throw e;
       await wait(700 * (turn + 1));
     }
   }
+  const kept = await caches.open(CACHE).then((c) => c.put(file, answer(file, body))).then(() => true, () => false);
+  return { body, kept };
 }
 
-// All the files, a few at a time. What came stays, so a download cut short goes on from there.
-async function fill() {
+// The files into the box, `lanes` at a time, those of `first` before the others. What came stays, so a download cut
+// short goes on from there. It ends early when nothing comes any more (no connection, a public network's sign-in
+// page), when the device is full, or when `over` says so. Returns those that are not here.
+async function fill(files, lanes, first = [], over = () => false) {
   const cache = await caches.open(CACHE);
-  const others = (await caches.keys()).filter((k) => k !== CACHE && (k.startsWith('adhkar-') || k === 'qcf2-fonts'));
-  const boxes = await Promise.all(others.map((k) => caches.open(k)));
-  const queue = Object.keys(FILES);
+  const boxes = await boxesBut();
+  const here = await held(cache);
+  const queue = files.filter((f) => !here.has(f));
   const missing = [];
+  let failed = 0; // one after the other
+  let full = false;
+  const enough = () => full || failed >= lanes * 3 || over();
+  const next = () => {
+    const f = first.find((x) => queue.includes(x)) || queue[0];
+    if (f) queue.splice(queue.indexOf(f), 1);
+    return f;
+  };
   await Promise.all(
-    Array.from({ length: 6 }, async () => {
-      for (let f = queue.shift(); f; f = queue.shift()) {
+    Array.from({ length: lanes }, async () => {
+      for (let f; !enough() && (f = next()); ) {
         try {
-          await keep(cache, f, boxes);
-        } catch {
-          missing.push(f);
-        }
+          if (await copied(cache, f, boxes)) continue;
+          const { kept } = await bring(f, 3, () => ++failed && enough());
+          if (kept) failed = 0;
+          else full = true;
+          if (kept) continue;
+        } catch {}
+        missing.push(f);
       }
     })
   );
-  return missing;
+  return [...missing, ...queue];
 }
 
-// A release is taken whole or not at all: if a needed file did not come, the one on the device
-// stays, and the next try fetches only what is missing.
+// A release is taken whole or not at all: if a needed file did not come, the one on the device stays, and the next try
+// fetches only what is missing. Needed too is every file the release before has: an update takes nothing away.
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
-      const missing = await fill();
+      const had = new Set();
+      for (const box of await boxesBut()) for (const f of await held(box)) had.add(f);
+      const needed = FILE_LIST.filter((f) => !LATER.test(f) || had.has(f));
+      const missing = await fill(needed, 6);
       if (missing.length) throw new Error(`not complete: ${missing.join(', ')}`);
+      // Of the others, those the page has shown already.
+      const cache = await caches.open(CACHE);
+      for (const f of FILE_LIST) {
+        const body = LATER.test(f) && !had.has(f) && (await stored(f));
+        if (body) await cache.put(f, answer(f, body)).catch(() => {});
+      }
       await self.skipWaiting();
     })()
   );
@@ -344,29 +408,53 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
+      // What the release before went on fetching while this one was coming.
+      const cache = await caches.open(CACHE);
+      const boxes = await boxesBut();
+      const here = await held(cache);
+      for (const f of FILE_LIST) if (!here.has(f)) await copied(cache, f, boxes).catch(() => {});
       for (const key of await caches.keys()) if ((key.startsWith('adhkar-') && key !== CACHE) || key === 'qcf2-fonts') await caches.delete(key);
       await self.clients.claim();
     })()
   );
 });
 
-// The app asks how much of it is on the device, and has what the system removed fetched again.
+// The rest of the files, one download for whoever asks (two windows, the settings): those of the fonts in use first.
+// It leaves the connection to the page (two at a time), and stops for a new release that is ready to take over.
+let first = [];
+let rest = null;
+const bringRest = () => (rest ||= fill([...FILE_LIST].sort((a, b) => LATER.test(a) - LATER.test(b)), 2, first, () => !!self.registration.waiting).finally(() => (rest = null)));
+
+// The files of the font families a page names: css/app.css has them, and qcf2-p<n> is a page of the mushaf (js/qcf.js).
+async function fontFiles(families) {
+  const css = await (await (await caches.open(CACHE)).match('css/app.css'))?.text();
+  const faces = [...(css || '').matchAll(/@font-face\s*\{\s*font-family:\s*'([^']+)';\s*src:\s*url\('\.\.\/([^']+)'/g)];
+  return families.flatMap((name) => (/^qcf2-p\d+$/.test(name) ? [`fonts/qcf2/${name.slice(5)}.woff2`] : faces.filter((f) => f[1] === name).map((f) => f[2])));
+}
+
+// The app asks how much of it is on the device: { kept, total, opens, busy }, `opens` when all it needs to open is.
+// With `repair` the rest is fetched, and the answer comes within seconds; while `busy` it asks again, so it knows how
+// far that is, and the browser does not end a worker still at work.
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'go') return event.waitUntil(self.skipWaiting()); // js/push.js: this release is whole and still waiting
   if (event.data?.type !== 'offline') return;
+  const { repair, fonts = [] } = event.data;
   event.waitUntil(
     (async () => {
-      const files = Object.keys(FILES);
       const count = async () => {
-        const cache = await caches.open(CACHE);
-        return (await Promise.all(files.map((f) => cache.match(f)))).filter(Boolean).length;
+        const here = await held(await caches.open(CACHE));
+        const gone = FILE_LIST.filter((f) => !here.has(f));
+        return { kept: FILE_LIST.length - gone.length, total: FILE_LIST.length, opens: gone.every((f) => LATER.test(f)) };
       };
-      let kept = await count();
-      if (kept < files.length && event.data.repair) {
-        await fill();
-        kept = await count();
+      let now = await count();
+      if (now.kept < now.total && repair) {
+        first.unshift(...(await fontFiles(fonts)).filter((f) => !first.includes(f)));
+        const work = bringRest();
+        event.waitUntil(Promise.race([work, wait(240000)]));
+        await Promise.race([work, wait(4000)]);
+        now = await count();
       }
-      event.ports[0]?.postMessage({ kept, total: files.length });
+      event.ports[0]?.postMessage({ ...now, busy: !!rest });
     })()
   );
 });
@@ -394,6 +482,7 @@ self.addEventListener('fetch', (event) => {
       const cache = await caches.open(CACHE);
       const saved = await cache.match(file);
       if (saved) return saved;
+      if (LATER.test(file)) return laterFile(event, cache, file);
       // Removed by the system: fetched again, and kept when it is this release's own.
       try {
         const res = await get(`${file}?v=${FILES[file]}`, 15000);
@@ -406,6 +495,20 @@ self.addEventListener('fetch', (event) => {
     })()
   );
 });
+
+// A file that may not have come yet: only as this release has it, for a page font of another would draw other words.
+// A page of the mushaf is not waited for long (its verses show in their text instead), but it goes on into the box.
+async function laterFile(event, cache, file) {
+  try {
+    if (await copied(cache, file, await boxesBut())) return (await cache.match(file)) || Response.error();
+    const work = bring(file);
+    event.waitUntil(work.catch(() => {}));
+    const { body } = await (file.startsWith('fonts/qcf2/') ? Promise.race([work, wait(15000).then(() => Promise.reject(new Error('slow')))]) : work);
+    return answer(file, body);
+  } catch {
+    return Response.error();
+  }
+}
 
 // A colour font of the mushaf: from the device, else from quran.com, and not waited for long (the
 // verse shows in the plain font meanwhile).
