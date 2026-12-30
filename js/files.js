@@ -51,6 +51,7 @@ export async function getFile(key) {
   const v = await run('readonly', (s) => s.get(key));
   return v ? new Blob([v.data], { type: v.type }) : null;
 }
+export const fileKeys = () => run('readonly', (s) => s.getAllKeys());
 export const delFile = (key) => run('readwrite', (s) => s.delete(key)).catch(() => {});
 
 // ---- The pictures of «أدعيتي» ----
@@ -64,7 +65,7 @@ const letters = ({ image, pic }) => (image ? image.length : pic ? parseInt(pic.s
 // Whether one more fits (in the place of the one `n` has).
 export const fits = (image, notes, n) => notes.reduce((sum, x) => sum + (x === n ? 0 : letters(x)), image.length) <= MOST;
 
-function bytesOf(image) {
+export function bytesOf(image) {
   const text = atob(image.slice(image.indexOf(',') + 1));
   const data = new Uint8Array(text.length);
   for (let i = 0; i < text.length; i++) data[i] = text.charCodeAt(i);
@@ -84,20 +85,35 @@ function keyOf({ id, image }, data) {
   for (let i = 0; i < image.length; i++) x = (Math.imul(x, 33) ^ image.charCodeAt(i)) >>> 0;
   return `note:${id}:${image.length.toString(36)}-${x.toString(36)}-${sides(data).join('x')}`;
 }
+// Whether a picture (a data: address) is the very one a key was made of.
+export function isPicture(key, image) {
+  try {
+    return keyOf({ id: key.split(':')[1], image }, bytesOf(image)) === key;
+  } catch (e) {
+    return false;
+  }
+}
+// Whether a file of `size` bytes can be the whole of it: the key has the length of the data: address, which is
+// 22 or 23 letters, then four for every three bytes.
+export function isWhole(key, size) {
+  const most = Math.floor((parseInt(key.split(':')[2], 36) - 22) / 4) * 3;
+  return size <= most && size > most - 3;
+}
 // Its sides from its key, so that its place on the page is kept while it is being read.
 export const sidesOf = (key) => key.split('-').pop().split('x').map(Number);
 
 // A picture as a data: address, for a backup; empty when it is not there.
 export async function pictureText(key) {
   const blob = await getFile(key);
-  if (!blob) return '';
-  return new Promise((ok, no) => {
+  return blob ? textOf(blob) : '';
+}
+export const textOf = (blob) =>
+  new Promise((ok, no) => {
     const r = new FileReader();
     r.onload = () => ok(r.result);
     r.onerror = () => no(r.error);
     r.readAsDataURL(blob);
   });
-}
 
 // Puts here the pictures that are in the notes themselves. A note lets go of its picture only once it has been read back
 // from here the same, letter for letter. Returns how many were put.
