@@ -54,7 +54,10 @@ export function textZoom(view) {
   );
 }
 
-export const wirdDone = (cat) => cat.items.filter((x) => (counts()[x.id] || 0) >= x.count).length;
+export const wirdDone = (cat) => {
+  const c = counts();
+  return cat.items.filter((x) => (c[x.id] || 0) >= x.count).length;
+};
 
 export function renderWird(view, id) {
   const cat = CATEGORY_BY_ID[id];
