@@ -1,5 +1,6 @@
 // Looks for what would keep the app from starting, before it is published: a file that cannot be read as a module, an
-// import of a file or a name that is not there, two version numbers that differ, a font or an icon that is missing.
+// import of a file or a name that is not there, two version numbers that differ, a font or an icon that is missing, a file needed from the start that
+// sw.js leaves for later.
 // scripts/offline.mjs runs it first, and so does the deployment: an error stops both. It needs nothing but Node.
 //
 // Usage: node scripts/check.mjs
@@ -62,6 +63,15 @@ export function check() {
   for (const [, n] of icons.matchAll(/'([^']+)'/g)) if (!existsSync(join(ROOT, `icons/fluent/${n}.svg`))) wrong.push(`js/icons.js: icons/fluent/${n}.svg is not there`);
   for (const [, u] of read('css/app.css').matchAll(/url\(\s*['"]?\.\.\/([^'")?#]+)/g)) if (!existsSync(join(ROOT, u))) wrong.push(`css/app.css: ${u} is not there`);
   for (const [, u] of read('index.html').matchAll(/(?:href|src)="((?!https?:|#)[^"?]+)[^"]*"/g)) if (!existsSync(join(ROOT, u))) wrong.push(`index.html: ${u} is not there`);
+  // What sw.js leaves for later (LATER) is never something the app is drawn with from the start: its code, its page, or
+  // a font css/app.css names itself (not one chosen in the settings).
+  const rule = read('sw.js').match(/const LATER = \/(.*)\/;/)?.[1];
+  if (!rule) wrong.push('sw.js: LATER is not there');
+  const later = new RegExp(rule || '$^');
+  const css = read('css/app.css');
+  const faces = [...css.matchAll(/@font-face\s*\{\s*font-family:\s*'([^']+)';\s*src:\s*url\('\.\.\/([^']+)'/g)];
+  for (const f of [...Object.keys(all), 'css/app.css', 'index.html', ...[...read('index.html').matchAll(/(?:href|src)="((?!https?:|#)[^"?]+)/g)].map((m) => m[1])]) if (later.test(f)) wrong.push(`sw.js: ${f} is needed from the start, and LATER has it`);
+  for (const name of new Set([...css.replace(/@font-face\s*\{[^}]*\}/g, '').matchAll(/(?:font-family|--font-\w+):\s*'([^']+)'/g)].map((m) => m[1]))) if (!faces.some((f) => f[1] === name && !later.test(f[2]))) wrong.push(`sw.js: css/app.css draws with «${name}», and LATER has all its files`);
   return { wrong, count: Object.keys(all).length };
 }
 

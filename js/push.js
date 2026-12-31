@@ -1,7 +1,8 @@
 // The service worker keeps the app on the device (opens instantly, works offline) and
 // installs new releases; plus two checks for the iPhone home-screen install hint.
 
-import { busy } from './ui.js';
+import { busy, FONTS, QURAN_FONTS } from './ui.js';
+import { state } from './store.js';
 
 export const isIOS = () =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -98,19 +99,37 @@ export function checkForUpdate() {
   });
 }
 
-// How much of the app is on the device: { kept, total }, or null when it cannot be known (no service
-// worker). With `repair`, what the system has removed is fetched again first.
-export async function offlineFiles(repair = false) {
-  const reg = await registerServiceWorker();
+// The font families chosen in the settings, and those this page has shown: their files come first (sw.js).
+function fontsInUse() {
+  const s = state.settings;
+  const chosen = [FONTS[s.fontText], FONTS[s.fontUi], FONTS[s.fontTsb], QURAN_FONTS[s.fontQuran]?.[1]].map((f) => f?.match(/^'([^']+)'/)?.[1]);
+  const shown = [...(document.fonts || [])].filter((f) => f.status !== 'unloaded').map((f) => f.family.replace(/["']/g, ''));
+  return [...new Set([...chosen, ...shown].filter(Boolean))];
+}
+
+// How much of the app is on the device: { kept, total, opens } (`opens`: all it needs to open without a connection), or
+// null when it cannot be known (no service worker, or the first download is not over). With `repair`, what is missing is
+// fetched first, to its end or until no more comes; `onStep` is told how far it is.
+export async function offlineFiles(repair = false, onStep) {
+  const reg = await Promise.race([registerServiceWorker(), new Promise((ok) => setTimeout(ok, 5000))]);
   const worker = reg?.active;
   if (!worker) return null;
-  return new Promise((ok) => {
-    const line = new MessageChannel();
-    const timer = setTimeout(() => ok(null), repair ? 120000 : 5000);
-    line.port1.onmessage = (e) => {
-      clearTimeout(timer);
-      ok(e.data);
-    };
-    worker.postMessage({ type: 'offline', repair }, [line.port2]);
-  });
+  const ask = () =>
+    new Promise((ok) => {
+      const line = new MessageChannel();
+      const timer = setTimeout(() => ok(null), repair ? 30000 : 5000);
+      line.port1.onmessage = (e) => {
+        clearTimeout(timer);
+        ok(e.data);
+      };
+      worker.postMessage({ type: 'offline', repair, fonts: repair ? fontsInUse() : [] }, [line.port2]);
+    });
+  let last = null;
+  for (let silent = 0; silent < 3; ) {
+    const now = await ask();
+    if (!repair || (now && !now.busy)) return now;
+    if (now) onStep?.((last = now));
+    silent = now ? 0 : silent + 1; // a worker the system has ended starts again with the next question
+  }
+  return last;
 }
